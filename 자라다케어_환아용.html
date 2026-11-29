@@ -1862,6 +1862,9 @@ const FV_VIDEO_SITE = 'https://jaradacare.com/';
 // 초진 환자는 진료 전·후 동안 질문하기·챗봇·주사기록을 쓰지 않습니다 (검사/엑스레이·화상통화처럼 회색 비활성).
 var FV_LOCK_TABS = ['qa','bot','injection'];
 var FV_LOCKED = false;
+/* 초진 잠금은 '초진 진료 전'에만: 의사가 진료 후(post)·완료(done)로 넘기지 않았더라도 초진 날짜가 지나면 풀어 둡니다 (재진 환자가 계속 잠겨 있지 않게) */
+function fvVisitPassed(d){ const v = (d && d.visitDate) || NEXTCALL; if(!v) return false; return String(v).slice(0,10) < todayStr(); }
+function fvShouldLock(d){ if(d && (d.stage==='done' || d.stage==='post')) return false; if(!d && !FIRST_FLAG) return false; return !fvVisitPassed(d); }
 function setFirstVisitLock(on){
   FV_LOCKED = !!on;
   const tabbar = document.querySelector('.tabbar');
@@ -1937,7 +1940,7 @@ function renderFirstRoom(rows){
     const k = (x.updatedAt || '') + '|' + (r.timestamp || '');      // 예전 방식으로 쌓인 행이 섞여 있어도 가장 나중에 올린 안내를 씁니다
     if(!d || k > bestKey){ d = x; bestKey = k; }
   });
-  setFirstVisitLock((!!d || FIRST_FLAG) && !(d && (d.stage==='done' || d.stage==='post')));
+  setFirstVisitLock(fvShouldLock(d));
   window._frGuide = (d && d.guide) || null; try{ renderReceiptCard(); }catch(e){}   // 🎁 성장 리포트와 함께 온 보호자 안내서 1회용 코드   // 진료가 끝난 뒤(post)부터는 질문하기·챗봇·주사기록도 열어둡니다
   if(!d && !FIRST_FLAG){ tab.style.display = 'none'; return; }
   tab.style.display = '';
@@ -2142,7 +2145,7 @@ function renderReceiptCard(){
 renderReceiptCard();
 if(FIRST_FLAG){
   const fb = document.getElementById('tabFirstBtn'); if(fb) fb.style.display = '';
-  setFirstVisitLock(true); switchTab('first'); loadPastFiles();
+  setFirstVisitLock(fvShouldLock(null)); switchTab('first'); loadPastFiles();
 }
 
 async function submitQuestion(){
