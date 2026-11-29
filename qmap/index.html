@@ -114,7 +114,7 @@ const NODES=[{"id": "A1", "c": 0, "label": "키 잘 크나요", "q": "우리 아
 const BOOK_URL="https://smartstore.naver.com/ibhb/products/13308605263";
 // 전자책 = 자라다 케어 앱의 「보호자 안내서」. #reader=장번호|장제목 으로 열면 그 장으로 바로 갑니다.
 const EBOOK_URL="https://jaradacare.com/app.html";
-const ebookKey=n=>{const m=/^(\d-\d)장\s*「([^」]+)」/.exec(n.book||"");return m?m[1]+"|"+m[2]:""};
+const ebookKey=n=>{const m=/^(\d-\d)장\s*「([^」]+)」/.exec(n.book||"");return m?m[1]+"|"+m[2]+"|"+String(n.q||"").replace(/\|/g," "):""};
 const ebookHref=n=>EBOOK_URL+"#reader="+encodeURIComponent(ebookKey(n));
 let HOST_READER=false;   // 자라다 케어 앱 안에서 열렸으면 앱이 알려 줍니다 → 새 창 없이 앱의 전자책으로 바로
 addEventListener("message",e=>{if(e.data&&e.data.type==="jrd-host"&&e.data.reader)HOST_READER=true});
@@ -250,7 +250,7 @@ function open(id,fromHash){const n=byId[id];if(!n)return;sel=n;cat=-1;
  if(!fromHash&&location.hash!=="#"+n.id)history.replaceState(null,"",location.pathname+location.search+"#"+n.id);
  document.getElementById("x").onclick=close;hint.style.opacity=0}
 function close(){sheet.querySelectorAll("video").forEach(v=>v.pause());sel=null;sheet.classList.remove("on");cam.tz=1;lastInteract=performance.now()-1500;if(location.hash)history.replaceState(null,"",location.pathname+location.search)}
-sheet.addEventListener("click",e=>{const eb=e.target.closest("[data-ebook]");if(eb&&HOST_READER){e.preventDefault();parent.postMessage({type:"jrd-reader",q:eb.dataset.ebook},"*");return}
+sheet.addEventListener("click",e=>{const eb=e.target.closest("[data-ebook]");if(eb){e.preventDefault();if(HOST_READER){parent.postMessage({type:"jrd-reader",q:eb.dataset.ebook},"*");return}let w=null;try{w=window.open(eb.href,"_blank");if(w)w.opener=null}catch(_){}if(!w){try{top.location.href=eb.href}catch(_){location.href=eb.href}}return}
  const b=e.target.closest("[data-go]");if(b)open(b.dataset.go)});
 
 // list
