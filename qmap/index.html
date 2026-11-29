@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자라다 질문 지도</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 진료실의 차분함 — 밤하늘처럼 고요하고, 글씨는 또렷하게
+   IDEA: 아이 성장의 질문들로 그린 별자리 지도(플라네타리움)
+   PICTURE: 화면 전체를 채우는 3D 질문 성단, 주제마다 하나의 성운
+   COLOUR and TYPE: 깊은 숲빛 밤 #07140F, 주제별 6색 별, 크림 글씨 / IBM Plex Sans KR
+   LAYOUT: 지도 풀블리드, 위에 제목과 주제 칩, 질문을 누르면 아래(넓으면 오른쪽) 카드 */
+:root{color-scheme:dark;--bg:#07140f;--ink:#f2efe6;--mut:#9fb3aa;--line:rgba(242,239,230,.12);--card:#0f211b;--card2:#152c24;--or:#e9a23b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 90% at 50% 40%,#123127 0%,#0a1c16 45%,#050e0b 100%);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#cv:active{cursor:grabbing}
+header{position:fixed;top:0;left:0;right:0;padding:16px max(4vw,16px) 0;pointer-events:none;z-index:3}
+.top{display:flex;align-items:center;gap:12px}
+.logo{flex:none;width:34px;height:34px;border-radius:50%;background:var(--or);display:grid;place-items:center;font-weight:700;color:#fff;font-size:15px}
+h1{margin:0;font-size:20px;line-height:1.15;font-weight:700;letter-spacing:-.01em}
+.sub{margin:2px 0 0;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb{margin-left:auto;display:flex;gap:8px;pointer-events:auto}
+.ib{height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:rgba(10,28,22,.7);backdrop-filter:blur(8px);cursor:pointer;font-size:14px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.ib:hover{background:rgba(30,60,48,.8)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:14px 0 6px;pointer-events:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:rgba(10,28,22,.65);backdrop-filter:blur(8px);font-size:14px;cursor:pointer;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.chip[aria-pressed=true]{background:var(--ink);color:#0b1a15;border-color:var(--ink)}
+.chip small{opacity:.6;font-size:12px}
+:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+#hint{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:13px;color:var(--mut);background:rgba(10,28,22,.7);padding:8px 14px;border-radius:18px;border:1px solid var(--line);transition:opacity .6s;pointer-events:none;white-space:nowrap;z-index:2}
+#sheet{position:fixed;z-index:5;left:0;right:0;bottom:0;max-height:62vh;overflow-y:auto;background:var(--card);border-radius:22px 22px 0 0;border-top:1px solid var(--line);box-shadow:0 -20px 60px rgba(0,0,0,.45);transform:translateY(105%);transition:transform .45s cubic-bezier(.2,.8,.2,1);padding:10px 20px calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+#sheet.on{transform:none}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+.sh-top{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
+.sh-top i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.x{margin-left:auto;width:44px;height:44px;border-radius:50%;border:0;background:var(--card2);cursor:pointer;font-size:20px;line-height:1}
+#sheet h2{margin:6px 0 6px;font-size:24px;line-height:1.25;font-weight:700;text-wrap:balance}
+.ans{margin:0 0 16px;color:#d9e4de;font-size:16px}
+.vid{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#1e5b45,#0d2a20);display:grid;place-items:center;margin-bottom:18px;border:1px solid var(--line)}
+.vid video{position:absolute;inset:0;width:100%;height:100%;background:#000}
+.vid .pl{display:grid;justify-items:center;gap:8px;text-align:center;padding:12px}
+.vid .pb{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);display:grid;place-items:center}
+.vid .pb::after{content:"";border-left:16px solid rgba(255,255,255,.75);border-top:10px solid transparent;border-bottom:10px solid transparent;margin-left:4px}
+.vid b{font-size:15px}.vid span{font-size:13px;color:var(--mut)}
+.vmeta{margin:-10px 0 18px;font-size:13px;color:var(--mut)}
+.vid .doc{position:absolute;left:14px;bottom:12px;font-size:12px;color:#cfe0d7}
+h3{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--mut)}
+ol.rem{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:8px}
+ol.rem li{display:grid;grid-template-columns:26px 1fr;gap:8px;font-size:15px;line-height:1.5}
+ol.rem li::before{content:counter(r);counter-increment:r;width:24px;height:24px;border-radius:50%;background:var(--c);color:#0b1a15;font-weight:700;font-size:13px;display:grid;place-items:center;margin-top:1px}
+ol.rem{counter-reset:r}
+.book{display:flex;gap:14px;align-items:center;padding:14px;border-radius:14px;background:var(--card2);margin-bottom:18px;border:1px solid var(--line)}
+.cover{flex:none;width:44px;height:60px;border-radius:4px 7px 7px 4px;background:linear-gradient(90deg,#174a37 0 12%,#1e5b45 12%);display:grid;place-items:center;font-weight:700;color:var(--or);box-shadow:2px 3px 0 rgba(0,0,0,.3)}
+.book p{margin:0;font-size:14px;line-height:1.45}
+.book p b{display:block;font-size:15px}
+.book a{color:var(--or);font-size:13px;text-decoration:none;font-weight:600}
+.next{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.nx{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:transparent;cursor:pointer;text-align:left;font-size:14px}
+.nx:hover{background:var(--card2)}
+.nx i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.nx em{font-style:normal;color:var(--mut);font-size:12px}
+#list{position:fixed;inset:0;z-index:6;background:rgba(5,14,11,.96);backdrop-filter:blur(6px);display:none;overflow-y:auto;padding:18px max(5vw,16px) 40px}
+#list.on{display:block}
+.lh{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto 14px}
+.lh h2{margin:0;font-size:20px}
+#q{width:100%;max-width:760px;display:block;margin:0 auto 18px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;font:16px "IBM Plex Sans KR",sans-serif}
+.grp{max-width:760px;margin:0 auto 18px}
+.grp h3{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:15px}
+.grp h3 i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.grp button{display:flex;width:100%;gap:12px;align-items:baseline;padding:12px 4px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;text-align:left;font-size:15px}
+.grp button em{font-style:normal;color:var(--mut);font-size:13px;flex:none;width:26px}
+.foot{max-width:760px;margin:24px auto 0;font-size:13px;color:var(--mut)}
+@media(min-width:900px){
+ #sheet{left:auto;top:0;width:420px;max-height:none;border-radius:0;border-top:0;border-left:1px solid var(--line);transform:translateX(105%);padding:24px 28px 32px}
+ #sheet.on{transform:none}.grab{display:none}
+ h1{font-size:22px}
+}
+@media(prefers-reduced-motion:reduce){#sheet{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="질문 지도. 아래 목록 보기 버튼으로 모든 질문을 볼 수 있습니다."></canvas>
+<header>
+ <div class="top">
+  <div class="logo" aria-hidden="true">자</div>
+  <div><h1>자라다 질문 지도</h1><p class="sub">삼성자라다 소아청소년과</p></div>
+  <div class="tb"><button class="ib" id="openList" aria-label="질문 목록 보기">☰ 목록</button></div>
+ </div>
+ <nav class="chips" id="chips" aria-label="주제"></nav>
+</header>
+<div id="hint">끌어서 돌리고, 별을 눌러 질문을 열어 보세요</div>
+<aside id="sheet" aria-live="polite"></aside>
+<section id="list" aria-label="전체 질문 목록">
+ <div class="lh"><h2>전체 질문</h2><button class="x" id="closeList" aria-label="목록 닫기" style="margin-left:auto">×</button></div>
+ <input id="q" type="search" placeholder="질문 검색 (예: 뼈나이, 주사, 비타민)" autocomplete="off">
+ <div id="groups"></div>
+ <p class="foot">영상과 내용은 「자라다」(하재욱 저)를 바탕으로 합니다. 진료가 필요한 판단은 담당 의사와 상의하세요.</p>
+</section>
+<script>
+{
+const CATS=[{"name": "키 성장", "col": "#3CC2A0"}, {"name": "뼈나이", "col": "#F0B44C"}, {"name": "성조숙증", "col": "#EE6A8E"}, {"name": "억제 치료", "col": "#9A93F5"}, {"name": "성장호르몬", "col": "#4AA8E8"}, {"name": "생활", "col": "#AED65E"}, {"name": "소아비만", "col": "#F2895E"}, {"name": "대사 합병증", "col": "#D07AE0"}, {"name": "비만 치료", "col": "#F5D76E"}];
+const NODES=[{"id": "A1", "c": 0, "label": "키 잘 크나요", "q": "우리 아이 키, 잘 크고 있나요?", "sub": "키 한 번보다 1년에 몇 cm 컸는지가 답입니다", "rem": ["사춘기 전 정상 성장 속도는 1년에 5~7cm 정도입니다", "사춘기 전인데 1년에 4cm 미만으로 크면 원인을 찾아봅니다", "3~6개월마다 같은 조건으로 재고, 1년 단위로 계산하세요"], "links": ["A2", "A3"], "book": "1-2장 「우리 아이 키 측정하고 평가하기」 26–27쪽"}, {"id": "A2", "c": 0, "label": "이번에 덜 컸어요", "q": "이번에 덜 컸는데 문제인가요?", "sub": "키는 계단처럼 큽니다. 점 하나가 아니라 선으로 봅니다", "rem": ["키는 계단처럼 빨리 클 때와 천천히 클 때가 있습니다", "6개월마다 점을 찍어 선으로 흐름을 보세요", "백분위 선 두 칸 하락이나 1년 4cm 미만이면 확인합니다"], "links": ["A3", "B1"], "book": "1-2장 「우리 아이 키 측정하고 평가하기」 24–27쪽"}, {"id": "A3", "c": 0, "label": "하위 3% 미만", "q": "백분위가 3% 미만이면 어떻게 하나요?", "sub": "또래 100명 중 가장 작은 3명 안이라면, 원인을 확인합니다", "rem": ["백분위 3~97은 대부분 정상적인 차이입니다", "3% 미만이거나 선 두 칸 이상 떨어지면 원인을 찾습니다", "성장 속도, 뼈나이, 혈액, 자극검사 순서로 확인합니다"], "links": ["A4", "B1", "A5"], "book": "1-2장 「우리 아이 키 측정하고 평가하기」 22–23, 27쪽"}, {"id": "A4", "c": 0, "label": "부모가 늦게 컸어요", "q": "부모가 늦게 컸는데, 우리 아이도 그런가요?", "sub": "늦게 크는 체질은 유전됩니다. 늦게 시작해 늦게까지 큽니다", "rem": ["늦게 크는 체질은 유전되고, 늦게 시작해 늦게까지 큽니다", "뼈나이가 어리고 성장 속도가 정상이면 체질일 가능성이 큽니다", "성장 속도가 떨어지면 체질이라 단정하지 말고 원인을 확인하세요"], "links": ["B1", "C1"], "book": "1-4장 「골연령 검사 완전 가이드」 41–42쪽"}, {"id": "A5", "c": 0, "label": "성장호르몬 검사", "q": "성장호르몬 검사는 어떻게 하나요?", "sub": "약으로 자극해 성장호르몬이 충분히 나오는지 확인합니다", "rem": ["자극검사는 성장호르몬 결핍을 확진하는 표준 검사입니다", "8시간 공복이 지켜지지 않으면 결과가 틀릴 수 있습니다", "두 가지 약 검사에서 모두 낮게 나와야 급여 치료가 됩니다"], "links": ["E1", "E7", "A3"], "book": "2-2장 「성장호르몬 치료 전 검사」 61–64쪽"}, {"id": "B1", "c": 1, "label": "손 X-ray", "q": "손 X-ray는 왜 찍나요?", "sub": "손뼈 모양으로 몸의 나이, 뼈나이를 봅니다", "rem": ["뼈나이는 손뼈 모양으로 보는 몸의 나이입니다", "엄지 종자골은 사춘기가 가까워졌다는 신호입니다", "6개월~1년 간격으로 찍어 변화를 봅니다"], "links": ["B2"], "book": "1-4장 「골연령 검사 완전 가이드」 39–40쪽"}, {"id": "B2", "c": 1, "label": "뼈나이가 어려요", "q": "뼈나이가 어리면 다 키로 가나요?", "sub": "남은 시간이 늘어난 건 맞지만, 절반 정도만 키로 갑니다", "rem": ["뼈나이가 어리면 성장판이 더 오래 열려 있습니다", "늘어난 시간이 모두 키가 되지는 않고 절반 정도로 봅니다", "성장 속도가 느리면 원인을 확인해야 합니다"], "links": ["B3"], "book": "1-4장 「골연령 검사 완전 가이드」 40–42쪽"}, {"id": "B3", "c": 1, "label": "예측키", "q": "예측키, 믿어도 되나요?", "sub": "예측키는 확정이 아니라 방향을 보는 도구입니다", "rem": ["예측키는 사춘기 전 ±5~7cm, 후반 ±2~3cm의 오차가 있습니다", "부모 키는 반영되지 않으니 숫자보다 방향을 보세요", "정확해질수록 키를 바꿀 수 있는 시간은 줄어듭니다"], "links": ["A2", "F1"], "book": "1-3장 「키 예측: 얼마나 클까?」 31–32, 40쪽"}, {"id": "C1", "c": 2, "label": "사춘기는 언제", "q": "사춘기는 언제부터 정상인가요?", "sub": "여아 만 8세, 남아 만 9세가 기준선입니다", "rem": ["여아 만 8세 전 가슴 멍울, 남아 만 9세 전 고환 증대는 성조숙증 평가 대상입니다", "남아 사춘기의 시작점은 고환 4mL입니다", "남아는 고환이 커지고 1~2년 뒤 급성장이 옵니다"], "links": ["C2", "C7"], "book": "3-1장 「성조숙증이란 무엇인가요?」 91–92쪽"}, {"id": "C2", "c": 2, "label": "무조건 치료?", "q": "성조숙증이면 무조건 치료하나요?", "sub": "이른 것보다, 빠르게 진행하는지가 문제입니다", "rem": ["성조숙증은 이른 것보다 진행 속도가 더 중요합니다", "처음에는 3개월 간격으로 키·진찰·뼈나이를 봅니다", "진행이 느리면 6개월 간격으로 지켜볼 수 있습니다"], "links": ["C3", "B1"], "book": "3-1장 「성조숙증이란 무엇인가요?」 95–98쪽"}, {"id": "C3", "c": 2, "label": "LHRH 검사", "q": "LHRH 검사 수치는 어떻게 보나요?", "sub": "LH 최고치가 5 이상이면 진성 성조숙증입니다", "rem": ["LHRH 검사는 주사 후 90분 동안 채혈합니다", "LH 최고치가 5 이상이면 진성 성조숙증, 급여 기준입니다", "경계값이면 3~6개월 관찰 후 다시 판단합니다"], "links": ["C4", "C6"], "book": "3-2장 「진단과 검사」 100–102쪽"}, {"id": "C4", "c": 2, "label": "MRI 필요?", "q": "남자아이는 MRI를 꼭 찍어야 하나요?", "sub": "남아는 뇌에 원인이 있는 경우가 상대적으로 많아 권합니다", "rem": ["남아 성조숙증은 뇌에 원인이 있는 경우가 상대적으로 많아 MRI를 권합니다", "여아는 6세 미만이면 필수, 6~8세는 진행 속도와 증상에 따라 결정합니다", "MRI는 20~30분 움직이지 않아야 합니다"], "links": ["C5"], "book": "3-2장 「진단과 검사」 104쪽"}, {"id": "C5", "c": 2, "label": "치료 안 하면", "q": "치료 안 하면 얼마나 작아지나요?", "sub": "유전 목표 키보다 남아 약 20cm, 여아 약 10cm 덜 클 수 있습니다", "rem": ["치료하지 않으면 남아 약 20cm, 여아 약 10cm 손실이 보고됐습니다", "지금 커 보여도 성장판이 일찍 닫혀 최종 키가 줄어듭니다", "빠른 평가가 최종 키를 지키는 열쇠입니다"], "links": ["D1"], "book": "3-4장 「GnRH 아날로그 치료」 115쪽"}, {"id": "C6", "c": 2, "label": "왜 급여 기준", "q": "왜 급여 기준일 때 시작해야 하나요?", "sub": "치료가 수년 이어지기 때문에 총비용 차이가 큽니다", "rem": ["급여는 발현 나이, LH 5 이상, 뼈나이, 시작 나이를 모두 봅니다", "치료가 2~4년 이어져 급여 여부에 따라 총비용 차이가 큽니다", "의심되면 빨리 진료를 받아 기록을 남기세요"], "links": ["D1"], "book": "3-6장 「건강보험 급여와 비용」 137–140쪽"}, {"id": "C7", "c": 2, "label": "가슴만 나왔어요", "q": "가슴만 나왔는데 성조숙증인가요?", "sub": "가슴만 단독으로 나오는 조기 유방 발육증은 90% 이상 저절로 좋아집니다", "rem": ["가슴만 단독으로 나오는 조기 유방 발육증은 90% 이상 저절로 좋아집니다", "음모·급성장이 없고 뼈나이가 정상, LH 2 미만이면 조기 유방 발육증입니다", "3~6개월마다 지켜보고, 변화가 빠르면 바로 다시 평가합니다"], "links": ["C3", "C2"], "book": "3-3장 「조기 유방 발육증」 107–113쪽"}, {"id": "D1", "c": 3, "label": "억제주사란", "q": "억제 주사를 맞으면 키가 크나요?", "sub": "키를 더 키우는 주사가 아니라, 줄어드는 걸 막는 주사입니다", "rem": ["억제 주사는 키를 키우는 주사가 아니라 줄어드는 걸 막는 주사입니다", "뼈나이 진행을 늦춰 성장판이 더 오래 열리게 합니다", "40년 이상 쓰인 치료로, 끝나면 사춘기는 정상으로 돌아옵니다"], "links": ["D2"], "book": "3-4장 「GnRH 아날로그 치료」 114–118쪽"}, {"id": "D2", "c": 3, "label": "잘 되고 있나요", "q": "억제가 잘 되는지 어떻게 확인하나요?", "sub": "뼈나이와 실제 나이의 차이가 벌어지지 않으면 잘 되고 있습니다", "rem": ["억제의 핵심 지표는 뼈나이와 실제 나이의 차이 유지입니다", "3개월 뒤 주사 30분 후 채혈로 억제를 확인합니다", "첫 주사 뒤 소량 출혈은 정상이지만 2주 넘으면 연락하세요"], "links": ["D3", "D5"], "book": "3-4장 「GnRH 아날로그 치료」 116–117, 125쪽"}, {"id": "D3", "c": 3, "label": "1개월 vs 3개월", "q": "1개월 주사와 3개월 주사, 뭐가 다른가요?", "sub": "효과는 같습니다. 생활에 맞는 쪽을 고르면 됩니다", "rem": ["1개월형과 3개월형의 효과와 안전성은 같습니다", "간격을 늦추면 호르몬이 다시 올라올 수 있으니 날짜를 지키세요", "처음 3~6개월은 키가 더 커 보일 수 있습니다"], "links": ["D4"], "book": "3-4장 「GnRH 아날로그 치료」 121–122쪽"}, {"id": "D4", "c": 3, "label": "언제까지", "q": "억제 치료는 언제까지 하나요?", "sub": "또래가 사춘기를 맞는 뼈나이에 맞춰 마칩니다", "rem": ["억제 치료는 여아 뼈나이 12세, 남아 13세 전후에 마칩니다", "치료를 마치면 사춘기가 다시 시작되는 것이 정상입니다", "급여는 여아 만 11세, 남아 만 12세까지입니다"], "links": ["E1"], "book": "3-4장 「GnRH 아날로그 치료」 123–124쪽"}, {"id": "D5", "c": 3, "label": "체중이 늘면", "q": "치료 중에 체중이 늘면 어떻게 되나요?", "sub": "지방은 성호르몬의 재료이자 사춘기 스위치입니다", "rem": ["지방은 성호르몬의 재료이고, 렙틴은 사춘기를 앞당깁니다", "치료 중 체중이 늘면 억제 효과가 줄 수 있습니다", "굶기지 말고, 키는 크면서 체중은 유지하는 것이 목표입니다"], "links": ["F1", "F3", "G1"], "book": "5-2장 「비만이 성조숙증을 일으키는 이유와 치료」 196–202쪽"}, {"id": "E1", "c": 4, "label": "병용 치료", "q": "성장호르몬을 같이 맞아야 하나요?", "sub": "억제 치료 중 키가 너무 안 크거나 예측키가 낮을 때 고려합니다", "rem": ["억제 중 1년 4cm 미만이거나 예측키 3백분위 미만이면 병용을 고려합니다", "억제 단독 6~12개월 반응을 보고 결정합니다", "병용 성장호르몬은 대부분 비급여라 충분히 상의하세요"], "links": ["E2"], "book": "3-5장 「성장호르몬 병행 치료」 129–135쪽"}, {"id": "E2", "c": 4, "label": "시작 전 검사", "q": "성장호르몬 시작 전에 무슨 검사를 하나요?", "sub": "척추 X-ray로 측만부터 확인합니다", "rem": ["성장호르몬 시작 전 척추 X-ray로 측만을 확인합니다", "IGF-1, 갑상선, 혈당으로 기본 상태를 봅니다", "치료 중에도 3~6개월마다 혈액, 6~12개월마다 뼈나이를 봅니다"], "links": ["E3"], "book": "2-5장 「부작용과 모니터링」 76–78쪽"}, {"id": "E3", "c": 4, "label": "용량과 방법", "q": "성장호르몬 용량과 맞는 방법은?", "sub": "낮게 시작해 IGF-1을 보며 올립니다. 주 6~7회, 자기 전에", "rem": ["성장호르몬은 낮게 시작해 IGF-1을 보며 용량을 조절합니다", "주 6~7회, 자기 직전에 맞습니다", "부위를 돌아가며 맞고, 누른 뒤 10초 유지하세요"], "links": ["E4"], "book": "2-6장 「성장호르몬 어떻게 맞나요?」 81–85쪽"}, {"id": "E4", "c": 4, "label": "빠뜨리면", "q": "주사를 이틀 빠뜨리면 어떡하죠?", "sub": "하루는 괜찮습니다. 연속으로 빠지는 게 문제입니다", "rem": ["하루 빠지면 다음 날 평소 용량을 맞습니다", "두 배로 몰아서 맞지 마세요", "연속으로 빠지면 효과가 떨어지니 루틴과 기록으로 지키세요"], "links": ["E5"], "book": "2-6장 「성장호르몬 어떻게 맞나요?」 86쪽"}, {"id": "E5", "c": 4, "label": "열이 나면", "q": "열이 나도 주사를 맞아도 되나요?", "sub": "컨디션이 괜찮으면 맞아도 됩니다", "rem": ["가벼운 감기에 컨디션이 괜찮으면 평소처럼 맞습니다", "많이 처지거나 토하면 하루 쉬고 문의하세요", "두통과 구토, 절뚝거림, 시야 이상은 바로 연락하세요"], "links": [], "book": "2-6장 「성장호르몬 어떻게 맞나요?」 86쪽"}, {"id": "E6", "c": 4, "label": "얼마나 더 크나", "q": "성장호르몬을 맞으면 얼마나 더 크나요?", "sub": "진단, 시작 시기, 꾸준함에 따라 효과가 크게 다릅니다", "rem": ["성장호르몬 효과는 진단에 따라 다르고, 결핍증이 가장 큽니다", "특발성 저신장은 효과가 평균 3~5cm로 제한적이라 신중히 정합니다", "일찍 시작하고, 매일 같은 시간에 꾸준히 맞을수록 효과가 큽니다"], "links": ["E7", "E1"], "book": "2-3장 「성장호르몬 치료의 효과」 66–71쪽"}, {"id": "E7", "c": 4, "label": "급여 받기", "q": "성장호르몬 급여는 어떻게 받나요?", "sub": "진단명에 따라 급여가 정해지고, 따로 신청하지 않아도 됩니다", "rem": ["성장호르몬 급여는 결핍증 등 진단명에 따라 정해집니다", "급여와 비급여는 한 달 비용이 3~4배 차이 납니다", "따로 신청할 필요 없이 의사가 급여로 처방합니다"], "links": ["A5", "E3"], "book": "2-4장 「건강보험 급여」 72–74쪽"}, {"id": "F1", "c": 5, "label": "뭘 먹이나요", "q": "뭘 먹여야 키가 크나요?", "sub": "단백질을 세 끼에 나눠서, 동물성 위주로", "rem": ["단백질은 하루 체중 1kg당 약 1g이 필요합니다", "세 끼에 나눠 먹어야 잘 쓰입니다", "흡수율이 높은 동물성 단백질 위주로 챙기세요"], "links": ["F2", "F3"], "book": "4-2장 「단백질」 157–162쪽"}, {"id": "F2", "c": 5, "label": "성장 영양제", "q": "성장 영양제를 먹이면 키가 크나요?", "sub": "키를 키우는 영양제는 없습니다. 건강기능식품일 뿐입니다", "rem": ["키를 키우는 영양제는 없습니다", "영양제는 약이 아닌 건강기능식품입니다", "검사로 부족한 것만 확인해 보충하고, 식사가 먼저입니다"], "links": ["F4"], "book": "4-3장 「필수 비타민과 미네랄」 171쪽"}, {"id": "F3", "c": 5, "label": "피할 음식", "q": "피해야 할 음식이 있나요?", "sub": "단 음식·액상과당·가공식품을 줄이고, 먹는 순서를 바꿉니다", "rem": ["단 음식, 액상과당, 가공식품을 줄이세요", "채소, 단백질, 탄수화물 순서로 먹습니다", "흰쌀에 잡곡을 30~50% 섞어 주세요"], "links": ["F1"], "book": "4-4장 「성장을 위한 실전 식단 구성」 175–177쪽"}, {"id": "F4", "c": 5, "label": "비타민D·철분", "q": "비타민D와 철분, 꼭 먹여야 하나요?", "sub": "검사해서 부족할 때 보충합니다", "rem": ["비타민D는 20 미만이면 부족, 하루 800~1,000IU를 식사와 함께 보충합니다", "철분은 빈혈이 확인될 때 의사가 정한 용량만 먹입니다", "철분제는 중독 위험이 있으니 아이 손 닿지 않는 곳에 두세요"], "links": ["F5"], "book": "4-1장 「비타민 D, 칼슘, 마그네슘」 145–150쪽"}, {"id": "F5", "c": 5, "label": "잠", "q": "잠은 몇 시간 재워야 하나요?", "sub": "초등학생은 9시간 이상. 잘 때 성장호르몬이 나옵니다", "rem": ["성장호르몬은 대부분 잘 때, 특히 첫 깊은 잠에서 나옵니다", "초등학생은 9시간 이상, 밤 9~10시에 재우세요", "어둡고 서늘한 방, 자기 전 화면과 야식은 피하세요"], "links": ["A1"], "book": "1-1장 「키 성장의 기본 원리」 16–17, 21쪽"}, {"id": "G1", "c": 6, "label": "비만인가요", "q": "우리 아이, 비만인가요?", "sub": "BMI 백분위로 판단하고, 95백분위 이상이면 비만입니다", "rem": ["소아비만은 BMI 백분위로 보고, 95백분위 이상이면 비만입니다", "소아비만의 75~80%는 성인 비만으로 이어집니다", "비만인데 키가 작거나 목이 검게 변하면 꼭 진료를 받으세요"], "links": ["G2", "H1", "D5"], "book": "5-1장 「소아비만의 이해와 진단」 188–195쪽"}, {"id": "G2", "c": 6, "label": "오늘부터 바꾸기", "q": "오늘부터 무엇을 바꾸면 되나요?", "sub": "아이의 의지보다 가족과 집 환경을 바꾸는 것이 먼저입니다", "rem": ["성장기 비만은 체중 유지만 해도 키가 크면서 좋아집니다", "식판 절반은 채소, 아침은 꼭, 하루 60분 움직이세요", "아이 혼자가 아니라 온 가족이 함께 바꿉니다"], "links": ["G3", "F3"], "book": "5-3장 「비만 예방과 관리의 실천 원칙」 203–209쪽"}, {"id": "G3", "c": 6, "label": "나이별 예방", "q": "나이별로 무엇을 조심하나요?", "sub": "지방세포가 늘어나는 영아기와 5~7세가 예방의 골든타임입니다", "rem": ["지방세포는 영아기와 5~7세에 늘고, 한번 늘면 평생 유지됩니다", "이유식은 채소부터, 유아기에는 화면 시간을 줄이세요", "5~7세에는 BMI 흐름을 성장곡선과 함께 확인하세요"], "links": ["G1"], "book": "5-4장 「생애주기별 비만 예방」 210–216쪽"}, {"id": "H1", "c": 7, "label": "인슐린 저항성", "q": "인슐린 저항성이 뭔가요?", "sub": "모든 대사 질환의 출발점. 비만 아이의 약 70%에게 있습니다", "rem": ["인슐린 저항성은 모든 대사 질환의 출발점입니다", "목·겨드랑이가 검고 두꺼워지면 가장 중요한 신호입니다", "4~6개월 생활습관 개선으로 충분히 좋아질 수 있습니다"], "links": ["H2", "H3"], "book": "6-1장 「인슐린 저항성의 이해」 221–226쪽"}, {"id": "H2", "c": 7, "label": "SPISE 지표", "q": "SPISE 지표가 뭔가요?", "sub": "인슐린 검사 없이 기본 검사 세 가지로 인슐린 민감도를 봅니다", "rem": ["SPISE는 BMI·중성지방·HDL 세 가지로 계산합니다", "높을수록 좋고, 숫자보다 변화 추세를 봅니다", "체중, 운동, 음료를 바꾸면 숫자로 좋아지는 걸 확인할 수 있습니다"], "links": ["H6"], "book": "6-2장 「SPISE 지표」 227–230쪽"}, {"id": "H3", "c": 7, "label": "아이도 당뇨?", "q": "아이도 당뇨가 생기나요?", "sub": "제2형 당뇨병은 이제 새로 진단받는 소아·청소년 3명 중 1명입니다", "rem": ["제2형 당뇨병은 이제 아이에게도 흔하고, 증상 없이 진행합니다", "10세 이상 과체중에 가족력이나 피부 신호가 있으면 검사하세요", "당뇨 전단계에서 생활습관을 바꾸면 58%를 예방합니다"], "links": ["I1", "I2"], "book": "6-3장 「제2형 당뇨병」 231–234쪽"}, {"id": "H4", "c": 7, "label": "지방간", "q": "지방간이라고 들었어요", "sub": "비만 아이의 약 40%에게 있고, 증상이 없어 침묵의 질환입니다", "rem": ["지방간은 비만 아이의 약 40%에게 있고 증상이 없습니다", "체중 3~5%만 줄여도 간 지방이 좋아집니다", "탄산음료와 과일주스를 물로 바꾸세요"], "links": ["H6"], "book": "6-4장 「지방간」 235–239쪽"}, {"id": "H5", "c": 7, "label": "혈압·콜레스테롤", "q": "혈압·콜레스테롤도 봐야 하나요?", "sub": "비만 아이의 10~30%는 고혈압, 40~50%는 이상지질혈증이 있습니다", "rem": ["비만 아이는 혈압과 콜레스테롤이 증상 없이 높을 수 있습니다", "모든 아이는 9~11세에 한 번 검사하고, 비만·가족력이 있으면 더 일찍 봅니다", "체중 10% 감량으로 혈압과 중성지방이 크게 좋아집니다"], "links": ["H6"], "book": "6-5장 「고혈압과 이상지질혈증」 240–243쪽"}, {"id": "H6", "c": 7, "label": "대사증후군", "q": "대사증후군이란 무엇인가요?", "sub": "다섯 가지 중 세 가지 이상이면 대사증후군. 청소년기가 되돌릴 골든타임입니다", "rem": ["허리둘레, 중성지방, HDL, 혈압, 혈당 중 세 가지 이상이면 대사증후군입니다", "비만 청소년의 30%가 대사증후군입니다", "1년에 체중 7~10%를 천천히 줄이면 크게 좋아집니다"], "links": ["I2"], "book": "6-6장 「대사증후군」 244–249쪽"}, {"id": "I1", "c": 8, "label": "연속혈당측정기", "q": "연속혈당측정기는 왜 하나요?", "sub": "팔에 붙인 센서로 24시간 혈당을 보며, 아이 스스로 깨닫게 합니다", "rem": ["연속혈당측정기는 팔의 센서로 24시간 혈당을 보여 줍니다", "먹은 음식에 혈당이 어떻게 오르는지 아이가 직접 보고 바뀝니다", "2~4주 집중 사용으로도 효과가 있습니다"], "links": ["G2"], "book": "7-1장 「연속혈당측정기」 253–257쪽"}, {"id": "I2", "c": 8, "label": "약을 먹어야?", "q": "비만도 약을 먹어야 하나요?", "sub": "약은 생활습관을 대신하지 못합니다. 6개월 노력 후 조건이 맞을 때 고려합니다", "rem": ["약은 생활습관을 6개월 이상 바꿔 본 뒤 조건이 맞을 때 고려합니다", "대부분 메트포르민으로 시작하고, 필요하면 GLP-1을 씁니다", "6개월마다 효과를 평가해 계속할지 정합니다"], "links": ["I3"], "book": "7-2장 「약물 치료의 적응증」 258–263쪽"}, {"id": "I3", "c": 8, "label": "GLP-1 주사", "q": "위고비 같은 GLP-1 주사는 어떤가요?", "sub": "몸의 포만 호르몬을 이용한, 가장 효과적인 비만 치료제입니다", "rem": ["GLP-1 주사는 포만 호르몬을 이용해 체중을 10~15% 줄입니다", "12세 이상에서 성장기를 고려해 신중히 결정합니다", "비싸고 오래 써야 하며, 식사와 운동을 반드시 함께합니다"], "links": ["I4"], "book": "7-3장 「GLP-1 수용체 작용제」 264–266쪽"}, {"id": "I4", "c": 8, "label": "수술까지?", "q": "수술까지 해야 하나요?", "sub": "되돌릴 수 없는 최후의 선택으로, 극단적인 경우에만 고려합니다", "rem": ["비만 수술은 되돌릴 수 없는 최후의 선택입니다", "성장 종료, 고도비만, 다른 치료 실패, 심한 합병증이 모두 맞아야 고려합니다", "수술 후에도 평생 식사법과 영양제, 정기 검진이 필요합니다"], "links": ["G2"], "book": "7-4장 「고도비만의 수술적 치료」 267–270쪽"}];
+const BOOK_URL="https://smartstore.naver.com/ibhb/products/13308605263";
+const VIDEO_BASE="videos/";            // 영상 업로드 후: videos/node_A1_ko.mp4
+const VIDEO_READY=new Set(["A1", "A2", "A3", "A4", "A5", "B1", "B2", "B3", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "D1", "D2", "D3", "D4", "D5", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "F1", "F2", "F3", "F4", "F5", "G1", "G2", "G3", "H1", "H2", "H3", "H4", "H5", "H6", "I1", "I2", "I3", "I4"]);   // 영상이 있는 노드
+const DUR={"A1": 121, "A2": 104, "A3": 107, "A4": 105, "A5": 120, "B1": 101, "B2": 101, "B3": 106, "C1": 110, "C2": 106, "C3": 105, "C4": 105, "C5": 95, "C6": 109, "C7": 127, "D1": 110, "D2": 110, "D3": 97, "D4": 100, "D5": 102, "E1": 106, "E2": 103, "E3": 112, "E4": 96, "E5": 95, "E6": 125, "E7": 114, "F1": 92, "F2": 90, "F3": 87, "F4": 107, "F5": 102, "G1": 110, "G2": 109, "G3": 110, "H1": 106, "H2": 115, "H3": 112, "H4": 117, "H5": 125, "H6": 114, "I1": 114, "I2": 115, "I3": 116, "I4": 113};                      // 노드별 영상 길이(초)
+const mmss=t=>`${Math.floor(t/60)}분 ${String(Math.round(t%60)).padStart(2,"0")}초`;
+
+const byId=Object.fromEntries(NODES.map(n=>[n.id,n]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// 3D layout: cluster centres on a sphere, nodes around them
+const fib=(n,i)=>{const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),t=i*2.399963;return[Math.cos(t)*r,y,Math.sin(t)*r]};
+CATS.forEach((c,i)=>{c.p=fib(CATS.length,i).map(v=>v*1.32)});
+CATS.forEach((c,ci)=>{const ms=NODES.filter(n=>n.c===ci);ms.forEach((n,k)=>{const f=fib(ms.length+1,k+(ci%2?0:1));n.p=c.p.map((v,j)=>v+f[j]*.36)})});
+const EDGES=[];const seen=new Set();
+NODES.forEach(n=>n.links.forEach(l=>{const k=[n.id,l].sort().join();if(!seen.has(k)&&byId[l]){seen.add(k);EDGES.push([n,byId[l]])}}));
+NODES.forEach(n=>{n.inc=NODES.filter(m=>m.links.includes(n.id)).map(m=>m.id)});
+const STARS=Array.from({length:180},(_,i)=>{const f=fib(180,i),r=3.2+((i*37)%17)/10;return{p:f.map(v=>v*r),a:.15+((i*13)%10)/22}});
+
+const cv=document.getElementById("cv"),g=cv.getContext("2d");
+let W=0,H=0,DPR=1;
+if(!g.roundRect)g.roundRect=function(x,y,w,h){this.rect(x,y,w,h)};
+const cam={yaw:.5,pitch:-.25,zoom:1,ty:.5,tp:-.25,tz:1};
+let sel=null,cat=-1,dragging=false,lastInteract=performance.now(),screen=[],labelHits=[];
+
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;g.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener("resize",resize);resize();
+
+function rot(p){const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
+ let x=p[0]*cy+p[2]*sy,z=-p[0]*sy+p[2]*cy,y=p[1];const y2=y*cp-z*sp,z2=y*sp+z*cp;return[x,y2,z2]}
+function view(){const wide=W>=900,sheet=document.getElementById("sheet").classList.contains("on");
+ const cx=wide&&sheet?(W-420)/2:W/2;const top=150,bot=sheet&&!wide?H*.62:0;const cy=top+(H-top-bot)/2+ (wide?0:10);
+ const f=Math.min(wide&&sheet?W-420:W,H-top-bot)*(W<600?.25:.30)*cam.zoom;return{cx,cy,f}}
+function proj(p,v){const r=rot(p),d=3.4,s=v.f*d/(d-r[2]);return{x:v.cx+r[0]*s,y:v.cy-r[1]*s,z:r[2],s}}
+function rgba(hex,a){const n=parseInt(hex.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
+function focusSet(){if(sel){return new Set([sel.id,...sel.links,...sel.inc])}if(cat>=0)return new Set(NODES.filter(n=>n.c===cat).map(n=>n.id));return null}
+
+function aimAt(p){const r=Math.hypot(p[0],p[2]);cam.ty=Math.atan2(-p[0],p[2]);cam.tp=Math.atan2(p[1],r);
+ // shortest yaw turn
+ while(cam.ty-cam.yaw>Math.PI)cam.ty-=2*Math.PI;while(cam.ty-cam.yaw<-Math.PI)cam.ty+=2*Math.PI}
+
+function draw(t){
+ const idle=!dragging&&!sel&&cat<0&&t-lastInteract>2500&&!RM;
+ if(idle){cam.yaw+=.0016;cam.ty=cam.yaw}
+ const k=RM?1:.08;cam.yaw+=(cam.ty-cam.yaw)*k;cam.pitch+=(cam.tp-cam.pitch)*k;cam.zoom+=(cam.tz-cam.zoom)*k;
+ g.clearRect(0,0,W,H);const v=view(),F=focusSet();
+ for(const s of STARS){const q=proj(s.p,v);if(q.s<=0)continue;g.fillStyle=`rgba(230,240,235,${s.a*(.4+.6*(q.z+4)/8)})`;g.fillRect(q.x,q.y,1.3,1.3)}
+ const dep=z=>Math.max(.25,Math.min(1,.62+z*.38));
+ // nebulae
+ CATS.forEach((c,i)=>{const q=proj(c.p,v);c.P=q;const on=!F||(cat===i)||(sel&&sel.c===i);const R=q.s*.52;
+  const gr=g.createRadialGradient(q.x,q.y,0,q.x,q.y,R);gr.addColorStop(0,rgba(c.col,(on?.16:.05)*dep(q.z)));gr.addColorStop(1,rgba(c.col,0));g.fillStyle=gr;g.beginPath();g.arc(q.x,q.y,R,0,7);g.fill()});
+ NODES.forEach(n=>n.P=proj(n.p,v));
+ // edges
+ for(const[a,b]of EDGES){const hot=sel&&(a===sel||b===sel),dim=F&&!(F.has(a.id)&&F.has(b.id));
+  const al=hot?.85:dim?.04:.16*dep((a.P.z+b.P.z)/2);
+  if(hot){const gr=g.createLinearGradient(a.P.x,a.P.y,b.P.x,b.P.y);gr.addColorStop(0,rgba(CATS[a.c].col,al));gr.addColorStop(1,rgba(CATS[b.c].col,al));g.strokeStyle=gr;g.lineWidth=1.8}
+  else{g.strokeStyle=`rgba(220,235,228,${al})`;g.lineWidth=1}
+  g.beginPath();g.moveTo(a.P.x,a.P.y);g.lineTo(b.P.x,b.P.y);g.stroke()}
+ // nodes back to front
+ const order=[...NODES].sort((a,b)=>a.P.z-b.P.z);screen=[];
+ for(const n of order){const q=n.P,c=CATS[n.c].col,dim=F&&!F.has(n.id),d=dep(q.z),isS=n===sel;
+  const r=Math.max(3,q.s*(isS?.05:.034)),al=dim?.18:d;
+  const gl=g.createRadialGradient(q.x,q.y,0,q.x,q.y,r*3.4);gl.addColorStop(0,rgba(c,(isS?.55:.32)*al));gl.addColorStop(1,rgba(c,0));
+  g.fillStyle=gl;g.beginPath();g.arc(q.x,q.y,r*3.4,0,7);g.fill();
+  const body=g.createRadialGradient(q.x-r*.35,q.y-r*.4,r*.1,q.x,q.y,r);body.addColorStop(0,rgba("#ffffff",.9*al));body.addColorStop(.35,rgba(c,al));body.addColorStop(1,rgba(c,.75*al));
+  g.fillStyle=body;g.beginPath();g.arc(q.x,q.y,r,0,7);g.fill();
+  if(isS){g.strokeStyle=rgba("#ffffff",.9);g.lineWidth=2;g.beginPath();g.arc(q.x,q.y,r+5+Math.sin(t/300)*1.5,0,7);g.stroke()}
+  screen.push({n,x:q.x,y:q.y,r:Math.max(r*1.8,24),rv:Math.max(r+6,12),z:q.z,dim})}
+ // cluster titles
+ g.textAlign="center";g.textBaseline="middle";
+ CATS.forEach((c,i)=>{const q=c.P,on=!F||cat===i||(sel&&sel.c===i);const a=(on?.95:.25)*Math.max(0,Math.min(1,.4+q.z*.7));if(a<.05)return;
+  g.font=`700 ${Math.round(Math.max(13,q.s*.055))}px "IBM Plex Sans KR",sans-serif`;g.fillStyle=rgba(c.col,a);g.fillText(c.name,q.x,q.y-q.s*.44)});
+ // labels, greedy no-overlap, front first
+ const boxes=[];labelHits=[];const pri=n=>(n===sel?3:F&&F.has(n.id)?2:0)+n.P.z;
+ const cand=[...NODES].sort((a,b)=>pri(b)-pri(a));
+ g.font='500 13px "IBM Plex Sans KR",sans-serif';
+ for(const n of cand){const q=n.P,forced=F&&F.has(n.id);if(F&&!forced)continue;if(!forced&&q.z<-.15)continue;
+  const tw=g.measureText(n.label).width+14,bx=q.x-tw/2,by=q.y+Math.max(9,q.s*.04)+4,bh=22;
+  if(boxes.some(b=>bx<b[0]+b[2]&&bx+tw>b[0]&&by<b[1]+b[3]&&by+bh>b[1]))continue;boxes.push([bx,by,tw,bh]);labelHits.push({n,x:bx-4,y:by-4,w:tw+8,h:bh+8});
+  const a=forced?1:Math.max(.35,Math.min(1,.55+q.z*.6));
+  g.fillStyle=`rgba(7,20,15,${.72*a})`;g.beginPath();g.roundRect(bx,by,tw,bh,11);g.fill();
+  g.fillStyle=n===sel?"#ffffff":`rgba(242,239,230,${a})`;g.fillText(n.label,q.x,by+bh/2+.5)}
+ requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+
+// pointer: drag / pinch / tap
+const pts=new Map();let down=null,pinch0=0,zoom0=1;
+cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);lastInteract=performance.now();
+ if(pts.size===1)down={x:e.clientX,y:e.clientY,moved:false,yaw:cam.ty,pitch:cam.tp,tol:e.pointerType==="mouse"?6:14};
+ if(pts.size===2){const[a,b]=[...pts.values()];pinch0=Math.hypot(a[0]-b[0],a[1]-b[1]);zoom0=cam.tz}});
+cv.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pts.size===2){const[a,b]=[...pts.values()];cam.tz=Math.max(.6,Math.min(2.4,zoom0*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch0));if(down)down.moved=true;return}
+ if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.hypot(dx,dy)>down.tol){down.moved=true;dragging=true}
+ if(down.moved){cam.ty=down.yaw+dx*.0065;cam.tp=Math.max(-1.3,Math.min(1.3,down.pitch+dy*.0065));if(RM){cam.yaw=cam.ty;cam.pitch=cam.tp}}});
+const up=e=>{pts.delete(e.pointerId);lastInteract=performance.now();
+ if(down&&!down.moved&&pts.size===0){const X=down.x,Y=down.y,near=(lim,w)=>{let h=null,bd=1e9;for(const s of screen){const d=Math.hypot(s.x-X,s.y-Y)/s[lim]+(s.dim?.35:0)-(s.z>0?w:0);if(d<1&&d<bd){bd=d;h=s}}return h};
+  let hit=near("rv",.1)||labelHits.find(b=>X>=b.x&&X<=b.x+b.w&&Y>=b.y&&Y<=b.y+b.h)||near("r",.15);
+  if(hit)open(hit.n.id);else if(sel)close()}
+ if(pts.size===0){down=null;dragging=false}};
+cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+cv.addEventListener("wheel",e=>{e.preventDefault();cam.tz=Math.max(.6,Math.min(2.4,cam.tz*Math.exp(-e.deltaY*.0012)));lastInteract=performance.now()},{passive:false});
+addEventListener("keydown",e=>{if(e.key==="Escape"){if(listEl.classList.contains("on"))closeList();else close()}
+ if(e.target.tagName==="INPUT")return;if(e.key==="ArrowLeft")cam.ty-=.3;if(e.key==="ArrowRight")cam.ty+=.3;if(e.key==="ArrowUp")cam.tp-=.2;if(e.key==="ArrowDown")cam.tp+=.2;lastInteract=performance.now()});
+
+// chips
+const chipsEl=document.getElementById("chips");
+chipsEl.innerHTML=`<button class="chip" data-c="-1" aria-pressed="true">전체 보기</button>`+CATS.map((c,i)=>`<button class="chip" data-c="${i}" aria-pressed="false" style="--c:${c.col}"><i></i>${esc(c.name)} <small>${NODES.filter(n=>n.c===i).length}</small></button>`).join("");
+function setCat(i){cat=i;sel=null;sheet.classList.remove("on");if(location.hash)history.replaceState(null,"",location.pathname+location.search);
+ chipsEl.querySelectorAll(".chip").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.c===i)));
+ if(i>=0){aimAt(CATS[i].p);cam.tz=1.55}else cam.tz=1;lastInteract=performance.now()}
+chipsEl.addEventListener("click",e=>{const b=e.target.closest(".chip");if(b)setCat(+b.dataset.c)});
+
+// sheet
+const sheet=document.getElementById("sheet");
+function chipBtn(id,tag){const m=byId[id];return`<button class="nx" data-go="${m.id}" style="--c:${CATS[m.c].col}"><i></i><span>${esc(m.q)}${tag?` <em>${tag}</em>`:""}</span></button>`}
+function open(id,fromHash){const n=byId[id];if(!n)return;sel=n;cat=-1;
+ chipsEl.querySelectorAll(".chip").forEach(b=>b.setAttribute("aria-pressed","false"));
+ const c=CATS[n.c];const ready=VIDEO_READY.has(n.id);
+ sheet.style.setProperty("--c",c.col);
+ sheet.innerHTML=`<div class="grab"></div>
+ <div class="sh-top"><i></i>${esc(c.name)} · ${esc(n.id)}<button class="x" id="x" aria-label="닫기">×</button></div>
+ <h2>${esc(n.q)}</h2><p class="ans">${esc(n.sub)}</p>
+ <div class="vid">${ready?`<video controls playsinline preload="none" poster="${VIDEO_BASE}node_${n.id}.jpg" src="${VIDEO_BASE}node_${n.id}_ko.mp4"></video>`:`<div class="pl"><div class="pb"></div><b>원장님 설명 영상 준비 중</b><span>약 1분 30초 · 곧 이 자리에서 볼 수 있어요</span></div><div class="doc">하재욱 원장 · 삼성자라다 소아청소년과</div>`}</div>
+ ${ready&&DUR[n.id]?`<p class="vmeta">하재욱 원장 설명 영상 · ${mmss(DUR[n.id])}</p>`:""}
+ <h3>꼭 기억하세요</h3><ol class="rem">${n.rem.map(r=>`<li>${esc(r)}</li>`).join("")}</ol>
+ <div class="book"><div class="cover" aria-hidden="true">자</div><p><b>책에서 더 자세히</b>「자라다」 ${esc(n.book)}<br><a href="${BOOK_URL}" target="_blank" rel="noopener">책 구매하기 →</a></p></div>
+ ${n.links.length?`<h3>이어서 보기</h3><div class="next">${n.links.map(l=>chipBtn(l)).join("")}</div>`:""}
+ ${n.inc.length?`<h3 style="margin-top:14px">이 질문 전에</h3><div class="next">${n.inc.filter(x=>!n.links.includes(x)).map(l=>chipBtn(l)).join("")}</div>`:""}`;
+ sheet.classList.add("on");sheet.scrollTop=0;aimAt(n.p);cam.tz=1.45;
+ if(!fromHash&&location.hash!=="#"+n.id)history.replaceState(null,"",location.pathname+location.search+"#"+n.id);
+ document.getElementById("x").onclick=close;hint.style.opacity=0}
+function close(){sheet.querySelectorAll("video").forEach(v=>v.pause());sel=null;sheet.classList.remove("on");cam.tz=1;lastInteract=performance.now()-1500;if(location.hash)history.replaceState(null,"",location.pathname+location.search)}
+sheet.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)open(b.dataset.go)});
+
+// list
+const listEl=document.getElementById("list"),qEl=document.getElementById("q"),groups=document.getElementById("groups");
+function renderList(f=""){const s=f.trim();groups.innerHTML=CATS.map((c,i)=>{const ms=NODES.filter(n=>n.c===i&&(!s||(n.q+n.sub+n.label+n.rem.join(" ")).includes(s)));
+ return ms.length?`<div class="grp" style="--c:${c.col}"><h3><i></i>${esc(c.name)}</h3>${ms.map(n=>`<button data-open="${n.id}"><em>${n.id}</em><span>${esc(n.q)}</span></button>`).join("")}</div>`:""}).join("")||`<p class="foot">"${esc(s)}"에 맞는 질문이 없어요. 다른 낱말로 찾아보세요.</p>`}
+function closeList(){listEl.classList.remove("on")}
+document.getElementById("openList").onclick=()=>{renderList(qEl.value);listEl.classList.add("on");qEl.focus()};
+document.getElementById("closeList").onclick=closeList;
+qEl.addEventListener("input",()=>renderList(qEl.value));
+groups.addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b){closeList();open(b.dataset.open)}});
+
+const hint=document.getElementById("hint");setTimeout(()=>hint.style.opacity=0,6000);
+function route(){const h=location.hash.slice(1);if(byId[h])open(h,true)}
+addEventListener("hashchange",route);route();
+}
+</script>
+</body>
+</html>
