@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="vi" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bản đồ câu hỏi Jarada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+.vid .dv{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;background:#000 center/cover no-repeat;display:grid;place-items:center;cursor:pointer}.vid .dv .pb{background:rgba(0,0,0,.45)}.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+
+/* VOICE: 진료실의 차분함 — 밤하늘처럼 고요하고, 글씨는 또렷하게
+   IDEA: 아이 성장의 질문들로 그린 별자리 지도(플라네타리움)
+   PICTURE: 화면 전체를 채우는 3D 질문 성단, 주제마다 하나의 성운
+   COLOUR and TYPE: 깊은 숲빛 밤 #07140F, 주제별 6색 별, 크림 글씨 / IBM Plex Sans KR
+   LAYOUT: 지도 풀블리드, 위에 제목과 주제 칩, 질문을 누르면 아래(넓으면 오른쪽) 카드 */
+:root{color-scheme:dark;--bg:#07140f;--ink:#f2efe6;--mut:#9fb3aa;--line:rgba(242,239,230,.12);--card:#0f211b;--card2:#152c24;--or:#e9a23b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 90% at 50% 40%,#123127 0%,#0a1c16 45%,#050e0b 100%);color:var(--ink);font:16px/1.55 "Noto Sans",system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#cv:active{cursor:grabbing}
+header{position:fixed;top:0;left:0;right:0;padding:16px max(4vw,16px) 0;pointer-events:none;z-index:3}
+.top{display:flex;align-items:center;gap:12px}
+.logo{flex:none;width:34px;height:34px;border-radius:50%;background:var(--or);display:grid;place-items:center;font-weight:700;color:#fff;font-size:15px}
+h1{margin:0;font-size:20px;line-height:1.15;font-weight:700;letter-spacing:-.01em}
+.sub{margin:2px 0 0;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb{margin-left:auto;display:flex;gap:8px;pointer-events:auto}
+.ib{height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:rgba(10,28,22,.7);backdrop-filter:blur(8px);cursor:pointer;font-size:14px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.ib:hover{background:rgba(30,60,48,.8)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:14px 0 6px;pointer-events:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:rgba(10,28,22,.65);backdrop-filter:blur(8px);font-size:14px;cursor:pointer;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.chip[aria-pressed=true]{background:var(--ink);color:#0b1a15;border-color:var(--ink)}
+.chip small{opacity:.6;font-size:12px}
+:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+#hint{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:13px;color:var(--mut);background:rgba(10,28,22,.7);padding:8px 14px;border-radius:18px;border:1px solid var(--line);transition:opacity .6s;pointer-events:none;white-space:nowrap;z-index:2}
+#sheet{position:fixed;z-index:5;left:0;right:0;bottom:0;max-height:62vh;overflow-y:auto;background:var(--card);border-radius:22px 22px 0 0;border-top:1px solid var(--line);box-shadow:0 -20px 60px rgba(0,0,0,.45);transform:translateY(105%);transition:transform .45s cubic-bezier(.2,.8,.2,1);padding:10px 20px calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+#sheet.on{transform:none}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+.sh-top{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
+.sh-top i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.x{margin-left:auto;width:44px;height:44px;border-radius:50%;border:0;background:var(--card2);cursor:pointer;font-size:20px;line-height:1}
+#sheet h2{margin:6px 0 6px;font-size:24px;line-height:1.25;font-weight:700;text-wrap:balance}
+.ans{margin:0 0 16px;color:#d9e4de;font-size:16px}
+.vid{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#1e5b45,#0d2a20);display:grid;place-items:center;margin-bottom:18px;border:1px solid var(--line)}
+.vid video{position:absolute;inset:0;width:100%;height:100%;background:#000}
+.vid .pl{display:grid;justify-items:center;gap:8px;text-align:center;padding:12px}
+.vid .pb{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);display:grid;place-items:center}
+.vid .pb::after{content:"";border-left:16px solid rgba(255,255,255,.75);border-top:10px solid transparent;border-bottom:10px solid transparent;margin-left:4px}
+.vid b{font-size:15px}.vid span{font-size:13px;color:var(--mut)}
+.vmeta{margin:-10px 0 18px;font-size:13px;color:var(--mut)}
+.vid .doc{position:absolute;left:14px;bottom:12px;font-size:12px;color:#cfe0d7}
+h3{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--mut)}
+ol.rem{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:8px}
+ol.rem li{display:grid;grid-template-columns:26px 1fr;gap:8px;font-size:15px;line-height:1.5}
+ol.rem li::before{content:counter(r);counter-increment:r;width:24px;height:24px;border-radius:50%;background:var(--c);color:#0b1a15;font-weight:700;font-size:13px;display:grid;place-items:center;margin-top:1px}
+ol.rem{counter-reset:r}
+.book{display:flex;gap:14px;align-items:center;padding:14px;border-radius:14px;background:var(--card2);margin-bottom:18px;border:1px solid var(--line)}
+.cover{flex:none;width:44px;height:60px;border-radius:4px 7px 7px 4px;background:linear-gradient(90deg,#174a37 0 12%,#1e5b45 12%);display:grid;place-items:center;font-weight:700;color:var(--or);box-shadow:2px 3px 0 rgba(0,0,0,.3)}
+.book p{margin:0;font-size:14px;line-height:1.45}
+.book p b{display:block;font-size:15px}
+.book a{color:var(--or);font-size:13px;text-decoration:none;font-weight:600}
+.bk-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bk-acts a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);font-size:13.5px}
+.bk-acts a.eb{background:var(--or);color:#1b1206;border-color:var(--or)}
+.bk-note{display:block;margin-top:6px;font-size:12px;color:var(--mut)}
+.next{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.nx{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:transparent;cursor:pointer;text-align:left;font-size:14px}
+.nx:hover{background:var(--card2)}
+.nx i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.nx em{font-style:normal;color:var(--mut);font-size:12px}
+#list{position:fixed;inset:0;z-index:6;background:rgba(5,14,11,.96);backdrop-filter:blur(6px);display:none;overflow-y:auto;padding:18px max(5vw,16px) 40px}
+#list.on{display:block}
+.lh{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto 14px}
+.lh h2{margin:0;font-size:20px}
+#q{width:100%;max-width:760px;display:block;margin:0 auto 18px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;font:16px "Noto Sans",sans-serif}
+.grp{max-width:760px;margin:0 auto 18px}
+.grp h3{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:15px}
+.grp h3 i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.grp button{display:flex;width:100%;gap:12px;align-items:baseline;padding:12px 4px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;text-align:left;font-size:15px}
+.grp button em{font-style:normal;color:var(--mut);font-size:13px;flex:none;width:26px}
+.foot{max-width:760px;margin:24px auto 0;font-size:13px;color:var(--mut)}
+@media(min-width:900px){
+ #sheet{left:auto;top:0;width:420px;max-height:none;border-radius:0;border-top:0;border-left:1px solid var(--line);transform:translateX(105%);padding:24px 28px 32px}
+ #sheet.on{transform:none}.grab{display:none}
+ h1{font-size:22px}
+}
+@media(prefers-reduced-motion:reduce){#sheet{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Bản đồ câu hỏi. Dùng nút Danh sách để xem mọi câu hỏi."></canvas>
+<header>
+ <div class="top">
+  <div class="logo" aria-hidden="true">J</div>
+  <div><h1>Bản đồ câu hỏi Jarada</h1><p class="sub">Phòng khám Nhi khoa Samsung Jarada</p></div>
+  <div class="tb" style="gap:8px;display:flex"><label class="lgw" style="position:relative;flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(10,28,22,.7);display:grid;place-items:center;color:inherit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg><select id="lng" aria-label="Language" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px"><option value="../">한국어</option><option value="../en/">English</option><option value="../zh_hans/">简体中文</option><option value="../zh_hant/">繁體中文</option><option value="../ja/">日本語</option><option value="../vi/" selected>Tiếng Việt</option><option value="../th/">ไทย</option><option value="../id/">Bahasa Indonesia</option><option value="../es/">Español</option><option value="../ar/">العربية</option><option value="../mn/">Монгол</option></select></label><button class="ib" id="openList" aria-label="Xem danh sách câu hỏi">☰ Danh sách</button></div>
+ </div>
+ <nav class="chips" id="chips" aria-label="Chủ đề"></nav>
+</header>
+<div id="hint">Kéo để xoay, chạm vào ngôi sao để mở câu hỏi</div>
+<aside id="sheet" aria-live="polite"></aside>
+<section id="list" aria-label="Tất cả câu hỏi">
+ <div class="lh"><h2>Tất cả câu hỏi</h2><button class="x" id="closeList" aria-label="Đóng" style="margin-left:auto">×</button></div>
+ <input id="q" type="search" placeholder="Tìm câu hỏi (vd: tuổi xương, tiêm, vitamin)" autocomplete="off">
+ <div id="groups"></div>
+ <p class="foot">Video và nội dung dựa trên sách «Jarada» của BS. Ha Jae-wook. Những quyết định cần khám, xin trao đổi với bác sĩ điều trị.</p>
+</section>
+<script>
+{
+const CATS=[{"name": "Tăng trưởng chiều cao", "col": "#3CC2A0"}, {"name": "Tuổi xương", "col": "#F0B44C"}, {"name": "Dậy thì sớm", "col": "#EE6A8E"}, {"name": "Điều trị ức chế", "col": "#9A93F5"}, {"name": "Hormone tăng trưởng", "col": "#4AA8E8"}, {"name": "Lối sống", "col": "#AED65E"}, {"name": "Béo phì trẻ em", "col": "#F2895E"}, {"name": "Biến chứng chuyển hóa", "col": "#D07AE0"}, {"name": "Điều trị béo phì", "col": "#F5D76E"}];
+const NODES=[{"id": "A1", "c": 0, "label": "Con lớn tốt không?", "q": "Con tôi có đang lớn tốt không?", "sub": "Không phải một lần đo, mà là mỗi năm cao thêm bao nhiêu cm", "rem": ["Trước dậy thì, trẻ thường cao thêm khoảng 5–7 cm mỗi năm", "Dưới 4 cm/năm trước dậy thì nghĩa là cần tìm nguyên nhân", "Đo mỗi 3–6 tháng theo cùng một cách và quy ra một năm"], "links": ["A2", "A3"], "book": "Chương 1-2 «Đo và đánh giá chiều cao của trẻ»"}, {"id": "A2", "c": 0, "label": "Lần này cao ít", "q": "Lần này con cao ít hơn. Có sao không?", "sub": "Chiều cao tăng theo bậc. Hãy nhìn đường, không nhìn một điểm", "rem": ["Chiều cao tăng theo bậc, có lúc nhanh, có lúc chậm", "Chấm điểm mỗi 6 tháng và nhìn cả đường", "Cần kiểm tra nếu tụt hai đường bách phân vị hoặc dưới 4 cm/năm"], "links": ["A3", "B1"], "book": "Chương 1-2 «Đo và đánh giá chiều cao của trẻ»"}, {"id": "A3", "c": 0, "label": "Dưới BPV thứ 3", "q": "Con dưới bách phân vị thứ 3 thì sao?", "sub": "Nằm trong 3 bạn thấp nhất trên 100 bạn cùng tuổi thì cần tìm nguyên nhân", "rem": ["Bách phân vị 3 đến 97 phần lớn là khác biệt bình thường", "Dưới 3%, hoặc tụt hai đường, nghĩa là cần tìm nguyên nhân", "Kiểm tra tốc độ tăng, tuổi xương, máu, rồi nghiệm pháp kích thích"], "links": ["A4", "B1", "A5"], "book": "Chương 1-2 «Đo và đánh giá chiều cao của trẻ»"}, {"id": "A4", "c": 0, "label": "Bố mẹ lớn muộn", "q": "Tôi lớn muộn. Con tôi cũng vậy?", "sub": "Lớn muộn có tính gia đình. Bắt đầu muộn, cao đến muộn", "rem": ["Lớn muộn có tính gia đình: bắt đầu muộn và kéo dài hơn", "Tuổi xương nhỏ với tốc độ tăng bình thường gợi ý trẻ lớn muộn", "Nếu tốc độ tăng giảm, đừng tự kết luận; hãy kiểm tra nguyên nhân"], "links": ["B1", "C1"], "book": "Chương 1-4 «Toàn tập về tuổi xương»"}, {"id": "A5", "c": 0, "label": "Xét nghiệm GH", "q": "Xét nghiệm hormone tăng trưởng làm thế nào?", "sub": "Dùng thuốc kích thích để xem cơ thể có tiết đủ hormone tăng trưởng không", "rem": ["Nghiệm pháp kích thích là xét nghiệm chuẩn để xác định thiếu GH", "Không nhịn ăn 8 giờ, kết quả có thể sai", "Cả hai lần đều phải thấp mới được điều trị có bảo hiểm"], "links": ["E1", "E7", "A3"], "book": "Chương 2-2 «Xét nghiệm trước khi điều trị hormone tăng trưởng»"}, {"id": "B1", "c": 1, "label": "X-quang bàn tay", "q": "Vì sao phải chụp X-quang bàn tay?", "sub": "Hình dạng xương bàn tay cho biết tuổi của cơ thể: tuổi xương", "rem": ["Tuổi xương là tuổi của cơ thể đọc từ hình dạng xương bàn tay", "Xương vừng ở ngón cái báo hiệu dậy thì sắp đến", "Chụp mỗi 6 tháng đến 1 năm để theo dõi thay đổi"], "links": ["B2"], "book": "Chương 1-4 «Toàn tập về tuổi xương»"}, {"id": "B2", "c": 1, "label": "Tuổi xương nhỏ", "q": "Tuổi xương nhỏ có thành chiều cao hết không?", "sub": "Còn nhiều thời gian hơn, nhưng chỉ khoảng một nửa thành chiều cao", "rem": ["Tuổi xương nhỏ nghĩa là sụn tăng trưởng mở lâu hơn", "Thời gian thêm không thành chiều cao hết, chỉ khoảng một nửa", "Nếu tốc độ tăng chậm, cần tìm nguyên nhân"], "links": ["B3"], "book": "Chương 1-4 «Toàn tập về tuổi xương»"}, {"id": "B3", "c": 1, "label": "Chiều cao dự đoán", "q": "Chiều cao dự đoán có đáng tin không?", "sub": "Dự đoán không phải là định mệnh, mà cho biết hướng đi", "rem": ["Sai số: ±5–7 cm trước dậy thì, ±2–3 cm cuối dậy thì", "Không tính chiều cao bố mẹ, nên nhìn hướng đi hơn là con số", "Càng chính xác, càng ít thời gian để thay đổi"], "links": ["A2", "F1"], "book": "Chương 1-3 «Chiều cao dự đoán: con sẽ cao bao nhiêu?»"}, {"id": "C1", "c": 2, "label": "Khi nào dậy thì", "q": "Dậy thì bắt đầu ở tuổi nào là bình thường?", "sub": "Mốc là 8 tuổi với bé gái và 9 tuổi với bé trai", "rem": ["Nhú ngực trước 8 tuổi (gái) hay tinh hoàn to trước 9 tuổi (trai) cần đánh giá", "Ở bé trai, dậy thì bắt đầu khi thể tích tinh hoàn đạt 4 mL", "Bé trai tăng vọt 1–2 năm sau khi tinh hoàn to ra"], "links": ["C2", "C7"], "book": "Chương 3-1 «Dậy thì sớm là gì?»"}, {"id": "C2", "c": 2, "label": "Luôn điều trị?", "q": "Dậy thì sớm có phải luôn điều trị không?", "sub": "Vấn đề không phải bắt đầu sớm, mà là tiến triển nhanh", "rem": ["Trong dậy thì sớm, tốc độ tiến triển quan trọng hơn tuổi bắt đầu", "Lúc đầu, kiểm tra chiều cao, khám và tuổi xương mỗi 3 tháng", "Nếu tiến triển chậm, có thể theo dõi mỗi 6 tháng"], "links": ["C3", "B1"], "book": "Chương 3-1 «Dậy thì sớm là gì?»"}, {"id": "C3", "c": 2, "label": "Nghiệm pháp LHRH", "q": "Đọc kết quả nghiệm pháp LHRH thế nào?", "sub": "Đỉnh LH từ 5 trở lên là dậy thì sớm trung ương", "rem": ["Nghiệm pháp LHRH lấy máu trong 90 phút sau mũi tiêm", "Đỉnh LH từ 5 là dậy thì sớm thật và đủ tiêu chuẩn bảo hiểm", "Kết quả ranh giới: theo dõi 3–6 tháng rồi quyết định"], "links": ["C4", "C6"], "book": "Chương 3-2 «Chẩn đoán và xét nghiệm»"}, {"id": "C4", "c": 2, "label": "Cần MRI?", "q": "Con trai tôi có cần chụp MRI não không?", "sub": "Ở bé trai, nguyên nhân ở não tương đối thường gặp nên chúng tôi khuyên chụp", "rem": ["Dậy thì sớm ở bé trai tương đối hay do não, nên khuyên chụp MRI", "Bé gái: bắt buộc dưới 6 tuổi; 6–8 tuổi tùy tốc độ và triệu chứng", "MRI cần nằm yên 20–30 phút"], "links": ["C5"], "book": "Chương 3-2 «Chẩn đoán và xét nghiệm»"}, {"id": "C5", "c": 2, "label": "Nếu không điều trị", "q": "Không điều trị thì mất bao nhiêu chiều cao?", "sub": "Bé trai khoảng 20 cm, bé gái khoảng 10 cm, thấp hơn chiều cao di truyền", "rem": ["Không điều trị, ghi nhận mất khoảng 20 cm ở bé trai và 10 cm ở bé gái", "Dù bây giờ cao, sụn đóng sớm làm chiều cao cuối cùng giảm", "Đánh giá sớm là chìa khóa bảo vệ chiều cao cuối cùng"], "links": ["D1"], "book": "Chương 3-4 «Điều trị bằng chất tương tự GnRH»"}, {"id": "C6", "c": 2, "label": "Vì sao theo bảo hiểm", "q": "Vì sao nên bắt đầu khi còn đủ tiêu chuẩn bảo hiểm?", "sub": "Điều trị kéo dài nhiều năm, nên chênh lệch tổng chi phí rất lớn", "rem": ["Bảo hiểm cần đủ tuổi khởi phát, LH từ 5, tuổi xương và tuổi bắt đầu điều trị", "Điều trị kéo dài 2–4 năm, nên có hay không bảo hiểm chênh lệch lớn", "Nếu lo lắng, hãy đi khám sớm để lưu hồ sơ"], "links": ["D1"], "book": "Chương 3-6 «Bảo hiểm và chi phí»"}, {"id": "C7", "c": 2, "label": "Chỉ nhú ngực", "q": "Chỉ nhú ngực thôi, có phải dậy thì sớm?", "sub": "Nhú ngực sớm đơn thuần: hơn 90% tự hết", "rem": ["Nhú ngực sớm đơn thuần: hơn 90% tự hết", "Không lông mu, không tăng vọt, tuổi xương bình thường, LH dưới 2 gợi ý nhú ngực sớm", "Theo dõi mỗi 3–6 tháng; đánh giá lại sớm nếu thay đổi nhanh"], "links": ["C3", "C2"], "book": "Chương 3-3 «Nhú ngực sớm đơn thuần»"}, {"id": "D1", "c": 3, "label": "Mũi ức chế", "q": "Mũi ức chế có giúp con cao hơn không?", "sub": "Không làm tăng chiều cao, mà ngăn mất chiều cao", "rem": ["Mũi ức chế không làm tăng chiều cao mà ngăn mất chiều cao", "Nó làm chậm tuổi xương và giữ sụn tăng trưởng mở lâu hơn", "Đã dùng hơn 40 năm; dậy thì trở lại bình thường sau điều trị"], "links": ["D2"], "book": "Chương 3-4 «Điều trị bằng chất tương tự GnRH»"}, {"id": "D2", "c": 3, "label": "Có hiệu quả?", "q": "Làm sao biết ức chế có hiệu quả?", "sub": "Khoảng cách giữa tuổi xương và tuổi thật không tăng thêm là có hiệu quả", "rem": ["Dấu hiệu quan trọng là khoảng cách tuổi xương và tuổi thật giữ ổn định", "Ở tháng 3, xét nghiệm máu 30 phút sau tiêm để xác nhận ức chế", "Ra máu nhẹ sau mũi đầu là bình thường; quá 2 tuần hãy liên hệ"], "links": ["D3", "D5"], "book": "Chương 3-4 «Điều trị bằng chất tương tự GnRH»"}, {"id": "D3", "c": 3, "label": "1 tháng vs 3 tháng", "q": "Loại 1 tháng và 3 tháng khác nhau thế nào?", "sub": "Hiệu quả như nhau; chọn loại phù hợp với cuộc sống gia đình", "rem": ["Loại 1 tháng và 3 tháng có hiệu quả và độ an toàn như nhau", "Trễ hẹn làm hormone tăng lại, nên hãy giữ đúng lịch", "Trong 3–6 tháng đầu, con có thể trông lớn nhanh hơn"], "links": ["D4"], "book": "Chương 3-4 «Điều trị bằng chất tương tự GnRH»"}, {"id": "D4", "c": 3, "label": "Đến khi nào", "q": "Điều trị ức chế kéo dài bao lâu?", "sub": "Kết thúc khi tuổi xương đến lúc các bạn cùng tuổi dậy thì bình thường", "rem": ["Ngừng điều trị khi tuổi xương khoảng 12 (gái) và 13 (trai)", "Dậy thì bắt đầu lại sau khi ngừng là bình thường", "Bảo hiểm chi trả đến 11 tuổi (gái) và 12 tuổi (trai)"], "links": ["E1"], "book": "Chương 3-4 «Điều trị bằng chất tương tự GnRH»"}, {"id": "D5", "c": 3, "label": "Khi tăng cân", "q": "Con tăng cân khi đang điều trị thì sao?", "sub": "Mỡ là nguyên liệu của hormone sinh dục và là công tắc dậy thì", "rem": ["Mỡ là nguyên liệu hormone sinh dục, và leptin làm dậy thì đến sớm", "Tăng cân khi điều trị có thể làm yếu tác dụng ức chế", "Đừng bỏ đói con; mục tiêu là cao lên mà giữ cân"], "links": ["F1", "F3", "G1"], "book": "Chương 5-2 «Vì sao béo phì gây dậy thì sớm»"}, {"id": "E1", "c": 4, "label": "Điều trị phối hợp", "q": "Con có cần dùng thêm hormone tăng trưởng không?", "sub": "Cân nhắc khi con lớn quá chậm hoặc chiều cao dự đoán quá thấp lúc đang ức chế", "rem": ["Cân nhắc thêm GH nếu dưới 4 cm/năm hoặc dự đoán dưới bách phân vị 3", "Quyết định sau 6–12 tháng ức chế đơn thuần", "GH thêm vào hầu như không bảo hiểm, nên cần trao đổi kỹ"], "links": ["E2"], "book": "Chương 3-5 «Điều trị phối hợp hormone tăng trưởng»"}, {"id": "E2", "c": 4, "label": "Xét nghiệm trước", "q": "Cần xét nghiệm gì trước khi dùng hormone tăng trưởng?", "sub": "Trước tiên chụp X-quang cột sống để kiểm tra vẹo cột sống", "rem": ["Trước khi dùng GH, chụp X-quang cột sống kiểm tra vẹo cột sống", "IGF-1, tuyến giáp và đường huyết làm giá trị nền", "Trong điều trị: máu mỗi 3–6 tháng, tuổi xương mỗi 6–12 tháng"], "links": ["E3"], "book": "Chương 2-5 «Tác dụng phụ và theo dõi»"}, {"id": "E3", "c": 4, "label": "Liều và cách tiêm", "q": "Liều và cách tiêm hormone tăng trưởng?", "sub": "Bắt đầu liều thấp, chỉnh theo IGF-1. Tiêm 6–7 lần/tuần, trước khi ngủ", "rem": ["Hormone tăng trưởng bắt đầu liều thấp, chỉnh theo IGF-1", "Tiêm 6–7 lần mỗi tuần, ngay trước khi ngủ", "Đổi vị trí, ấn hết rồi giữ 10 giây"], "links": ["E4"], "book": "Chương 2-6 «Cách tiêm hormone tăng trưởng»"}, {"id": "E4", "c": 4, "label": "Quên tiêm", "q": "Quên tiêm hai ngày thì sao?", "sub": "Quên một ngày không sao; quên liên tiếp mới là vấn đề", "rem": ["Quên một ngày: hôm sau tiêm liều thường", "Tuyệt đối không tiêm gấp đôi", "Quên liên tiếp làm giảm hiệu quả; hãy tạo thói quen và ghi chép"], "links": ["E5"], "book": "Chương 2-6 «Cách tiêm hormone tăng trưởng»"}, {"id": "E5", "c": 4, "label": "Khi bị sốt", "q": "Con bị sốt có tiêm được không?", "sub": "Nếu con vẫn khỏe khoắn thì có thể tiêm như thường", "rem": ["Cảm nhẹ mà con vẫn khỏe: tiêm như thường", "Rất mệt hoặc nôn: nghỉ một ngày và hỏi chúng tôi", "Đau đầu kèm nôn, đi khập khiễng hoặc rối loạn thị lực: liên hệ ngay"], "links": [], "book": "Chương 2-6 «Cách tiêm hormone tăng trưởng»"}, {"id": "E6", "c": 4, "label": "Cao thêm bao nhiêu", "q": "Hormone tăng trưởng giúp con cao thêm bao nhiêu?", "sub": "Phụ thuộc nhiều vào chẩn đoán, tuổi bắt đầu và sự đều đặn", "rem": ["Hiệu quả GH tùy chẩn đoán; thiếu GH đáp ứng tốt nhất", "Lùn vô căn chỉ thêm khoảng 3–5 cm, nên quyết định thận trọng", "Bắt đầu sớm và tiêm đều mỗi ngày cho kết quả tốt nhất"], "links": ["E7", "E1"], "book": "Chương 2-3 «Hiệu quả của điều trị hormone tăng trưởng»"}, {"id": "E7", "c": 4, "label": "Bảo hiểm GH", "q": "Bảo hiểm chi trả hormone tăng trưởng thế nào?", "sub": "Bảo hiểm phụ thuộc chẩn đoán, không cần nộp đơn riêng", "rem": ["Bảo hiểm GH phụ thuộc chẩn đoán như thiếu GH", "Có và không bảo hiểm chênh 3–4 lần mỗi tháng", "Không cần nộp đơn; bác sĩ kê đơn theo bảo hiểm"], "links": ["A5", "E3"], "book": "Chương 2-4 «Bảo hiểm»"}, {"id": "F1", "c": 5, "label": "Ăn gì", "q": "Ăn gì để con cao lớn?", "sub": "Chia đạm vào ba bữa, chủ yếu là đạm động vật", "rem": ["Trẻ cần khoảng 1 g đạm mỗi kg cân nặng mỗi ngày", "Chia vào ba bữa giúp cơ thể sử dụng tốt", "Chủ yếu là đạm động vật, hấp thu tốt hơn"], "links": ["F2", "F3"], "book": "Chương 4-2 «Chất đạm»"}, {"id": "F2", "c": 5, "label": "TPCN tăng chiều cao", "q": "Thực phẩm chức năng có giúp con cao lên không?", "sub": "Không có sản phẩm nào làm con cao lên; đó chỉ là thực phẩm chức năng", "rem": ["Không có sản phẩm nào làm con cao lên", "Đó là thực phẩm chức năng, không phải thuốc", "Kiểm tra thiếu gì thì bổ sung cái đó; bữa ăn là trước hết"], "links": ["F4"], "book": "Chương 4-3 «Vitamin và khoáng chất thiết yếu»"}, {"id": "F3", "c": 5, "label": "Thực phẩm nên tránh", "q": "Nên tránh những thực phẩm nào?", "sub": "Giảm đồ ngọt, nước ngọt, thực phẩm chế biến và thay đổi thứ tự ăn", "rem": ["Giảm đồ ngọt, nước ngọt và thực phẩm chế biến", "Ăn rau trước, rồi đạm, tinh bột sau cùng", "Trộn 30–50% ngũ cốc nguyên hạt vào cơm trắng"], "links": ["F1"], "book": "Chương 4-4 «Kế hoạch ăn uống thực tế cho tăng trưởng»"}, {"id": "F4", "c": 5, "label": "Vitamin D · sắt", "q": "Con có cần bổ sung vitamin D và sắt không?", "sub": "Kiểm tra trước, chỉ bổ sung khi thấp", "rem": ["Vitamin D dưới 20 là thiếu; bổ sung 800–1.000 IU/ngày cùng bữa ăn", "Chỉ bổ sung sắt khi đã xác định thiếu máu, theo liều bác sĩ", "Quá liều sắt rất nguy hiểm; để xa tầm tay trẻ"], "links": ["F5"], "book": "Chương 4-1 «Vitamin D, canxi và magiê»"}, {"id": "F5", "c": 5, "label": "Giấc ngủ", "q": "Con nên ngủ bao nhiêu tiếng?", "sub": "Học sinh tiểu học 9 tiếng trở lên; hormone tăng trưởng tiết ra khi ngủ", "rem": ["Phần lớn GH tiết khi ngủ, nhất là giấc ngủ sâu đầu tiên", "Học sinh tiểu học cần từ 9 tiếng, đi ngủ lúc 9–10 giờ tối", "Giữ phòng tối và mát; tránh màn hình và ăn khuya"], "links": ["A1"], "book": "Chương 1-1 «Nền tảng tăng trưởng chiều cao»"}, {"id": "G1", "c": 6, "label": "Con béo phì?", "q": "Con tôi có bị béo phì không?", "sub": "Đánh giá theo bách phân vị BMI; từ bách phân vị 95 là béo phì", "rem": ["Béo phì trẻ em đánh giá theo bách phân vị BMI; từ 95 là béo phì", "75–80% béo phì trẻ em kéo dài đến tuổi trưởng thành", "Béo mà thấp, hoặc cổ sẫm màu: hãy đi khám"], "links": ["G2", "H1", "D5"], "book": "Chương 5-1 «Hiểu và chẩn đoán béo phì trẻ em»"}, {"id": "G2", "c": 6, "label": "Đổi từ hôm nay", "q": "Từ hôm nay có thể thay đổi gì?", "sub": "Thay đổi gia đình và môi trường trong nhà trước khi trông vào ý chí của con", "rem": ["Trong tuổi lớn, chỉ cần giữ cân, béo phì cải thiện khi con cao lên", "Nửa đĩa rau, luôn ăn sáng, vận động 60 phút mỗi ngày", "Cả nhà cùng thay đổi, không chỉ riêng con"], "links": ["G3", "F3"], "book": "Chương 5-3 «Nguyên tắc thực hành phòng ngừa và quản lý»"}, {"id": "G3", "c": 6, "label": "Phòng theo tuổi", "q": "Mỗi độ tuổi cần chú ý gì?", "sub": "Tuổi nhũ nhi và 5–7 tuổi, khi tế bào mỡ tăng, là thời điểm vàng", "rem": ["Tế bào mỡ tăng ở tuổi nhũ nhi và 5–7 tuổi, và tồn tại suốt đời", "Ăn dặm bắt đầu bằng rau; hạn chế màn hình ở tuổi tập đi", "Lúc 5–7 tuổi, theo dõi BMI trên biểu đồ tăng trưởng"], "links": ["G1"], "book": "Chương 5-4 «Phòng ngừa béo phì suốt vòng đời»"}, {"id": "H1", "c": 7, "label": "Kháng insulin", "q": "Kháng insulin là gì?", "sub": "Điểm khởi đầu của mọi bệnh chuyển hóa, gặp ở khoảng 70% trẻ béo phì", "rem": ["Kháng insulin là điểm khởi đầu của mọi bệnh chuyển hóa", "Da cổ và nách sẫm, dày là dấu hiệu chính", "4–6 tháng thay đổi lối sống có thể cải thiện rõ rệt"], "links": ["H2", "H3"], "book": "Chương 6-1 «Hiểu về kháng insulin»"}, {"id": "H2", "c": 7, "label": "Chỉ số SPISE", "q": "Chỉ số SPISE là gì?", "sub": "Phản ánh độ nhạy insulin từ ba chỉ số cơ bản, không cần xét nghiệm insulin", "rem": ["SPISE tính từ BMI, triglyceride và HDL", "Càng cao càng tốt; xem xu hướng hơn là một con số", "Thay đổi cân nặng, vận động và đồ uống sẽ cải thiện chỉ số"], "links": ["H6"], "book": "Chương 6-2 «Chỉ số SPISE»"}, {"id": "H3", "c": 7, "label": "Trẻ bị tiểu đường?", "q": "Trẻ em cũng bị tiểu đường sao?", "sub": "Tiểu đường type 2 nay chiếm một phần ba ca mới ở trẻ em và thiếu niên", "rem": ["Tiểu đường type 2 nay phổ biến ở trẻ em và tiến triển không triệu chứng", "Từ 10 tuổi, thừa cân kèm tiền sử gia đình hoặc dấu hiệu da: hãy xét nghiệm", "Thay đổi lối sống ở giai đoạn tiền tiểu đường ngừa được 58%"], "links": ["I1", "I2"], "book": "Chương 6-3 «Tiểu đường type 2»"}, {"id": "H4", "c": 7, "label": "Gan nhiễm mỡ", "q": "Bác sĩ nói con bị gan nhiễm mỡ", "sub": "Gặp ở khoảng 40% trẻ béo phì, là bệnh thầm lặng không triệu chứng", "rem": ["Gan nhiễm mỡ gặp ở khoảng 40% trẻ béo phì, không triệu chứng", "Chỉ cần giảm 3–5% cân nặng, mỡ gan đã giảm", "Thay nước ngọt và nước ép bằng nước lọc"], "links": ["H6"], "book": "Chương 6-4 «Gan nhiễm mỡ»"}, {"id": "H5", "c": 7, "label": "Huyết áp · cholesterol", "q": "Có cần kiểm tra huyết áp và cholesterol không?", "sub": "10–30% trẻ béo phì bị tăng huyết áp, 40–50% rối loạn mỡ máu", "rem": ["Trẻ béo phì có thể bị tăng huyết áp, cholesterol cao mà không triệu chứng", "Mọi trẻ kiểm tra một lần lúc 9–11 tuổi; sớm hơn nếu béo phì hay có tiền sử gia đình", "Giảm 10% cân nặng cải thiện rõ huyết áp và triglyceride"], "links": ["H6"], "book": "Chương 6-5 «Tăng huyết áp và rối loạn mỡ máu»"}, {"id": "H6", "c": 7, "label": "HC chuyển hóa", "q": "Hội chứng chuyển hóa là gì?", "sub": "Từ 3 trên 5 tiêu chuẩn. Tuổi thiếu niên là thời điểm vàng để đảo ngược", "rem": ["Từ 3 trong: vòng eo, triglyceride, HDL, huyết áp, đường huyết là hội chứng chuyển hóa", "30% thiếu niên béo phì có hội chứng chuyển hóa", "Giảm từ từ 7–10% cân nặng trong một năm tạo khác biệt lớn"], "links": ["I2"], "book": "Chương 6-6 «Hội chứng chuyển hóa»"}, {"id": "I1", "c": 8, "label": "Máy đo đường huyết", "q": "Vì sao dùng máy đo đường huyết liên tục?", "sub": "Cảm biến trên tay hiển thị đường huyết 24 giờ, để con tự nhìn thấy", "rem": ["Máy đo liên tục hiển thị đường huyết 24 giờ qua cảm biến trên tay", "Khi tự thấy món ăn làm đường huyết tăng, trẻ sẽ thay đổi", "Dùng tập trung 2–4 tuần cũng có hiệu quả"], "links": ["G2"], "book": "Chương 7-1 «Máy đo đường huyết liên tục»"}, {"id": "I2", "c": 8, "label": "Cần dùng thuốc?", "q": "Béo phì có cần dùng thuốc không?", "sub": "Thuốc không thay thế lối sống. Cân nhắc sau 6 tháng cố gắng nếu đủ tiêu chuẩn", "rem": ["Chỉ cân nhắc thuốc sau ít nhất 6 tháng thay đổi lối sống và khi đủ tiêu chuẩn", "Phần lớn bắt đầu bằng metformin; dùng GLP-1 khi cần", "Đánh giá hiệu quả mỗi 6 tháng để quyết định tiếp tục"], "links": ["I3"], "book": "Chương 7-2 «Chỉ định điều trị bằng thuốc»"}, {"id": "I3", "c": 8, "label": "Tiêm GLP-1", "q": "Thuốc tiêm GLP-1 như Wegovy thì sao?", "sub": "Thuốc giảm béo hiệu quả nhất, dùng chính hormone no của cơ thể", "rem": ["Thuốc GLP-1 dùng hormone no, giảm 10–15% cân nặng", "Dùng từ 12 tuổi, quyết định thận trọng vì trẻ đang lớn", "Chi phí cao, dùng lâu dài; vẫn phải tiếp tục ăn uống và vận động"], "links": ["I4"], "book": "Chương 7-3 «Thuốc đồng vận thụ thể GLP-1»"}, {"id": "I4", "c": 8, "label": "Phẫu thuật?", "q": "Có khi nào phải phẫu thuật không?", "sub": "Biện pháp cuối cùng không thể đảo ngược, chỉ cân nhắc trong trường hợp cực đoan", "rem": ["Phẫu thuật béo phì là biện pháp cuối cùng không thể đảo ngược", "Cần đủ: tăng trưởng gần xong, béo phì nặng, điều trị thất bại, biến chứng nặng", "Sau mổ cần suốt đời giữ nguyên tắc ăn, bổ sung và khám định kỳ"], "links": ["G2"], "book": "Chương 7-4 «Điều trị phẫu thuật béo phì nặng»"}];
+const BOOK_URL="https://smartstore.naver.com/ibhb/products/13308605263";
+// 전자책 = 자라다 케어 앱의 「보호자 안내서」. #reader=장번호|장제목 으로 열면 그 장으로 바로 갑니다.
+const EBOOK_URL="https://jaradacare.com/app.html";
+const ebookKey=n=>{const m=/^(\d-\d)장\s*「([^」]+)」/.exec(n.book||"");return m?m[1]+"|"+m[2]+"|"+String(n.q||"").replace(/\|/g," "):""};
+const ebookHref=n=>EBOOK_URL+"#reader="+encodeURIComponent(ebookKey(n));
+let HOST_READER=false;   // 자라다 케어 앱 안에서 열렸으면 앱이 알려 줍니다 → 새 창 없이 앱의 전자책으로 바로
+addEventListener("message",e=>{if(e.data&&e.data.type==="jrd-host"&&e.data.reader)HOST_READER=true});
+try{if(parent!==window)parent.postMessage({type:"jrd-qmap-ready"},"*")}catch(e){}
+const VIDEO_BASE="videos/";
+const DRV={"H6": "1a2h7s401pxxcP6w29kwWQUT0EzmoXMaf", "H5": "1sWR6hxpSG1enDKDAT-4kSmbSfL_hl9sR", "G2": "1_wPMTfVNnXoKpm-c_9tEEawERS4YCsM1", "E6": "1en2hh9iaTwR3PpccvrVjBPvVY1uPJPa7", "I4": "1Clm6VYKRryOkhIlvSjcaiJAlYMzWf8UN", "I3": "1dlnBUU1u4UYFpWCoWrCsSNXHaNBeawTR", "I2": "1y8JQD4jxm20txMkr0PBS_Oe9CvorT_Cj", "I1": "1s1iZ2iggPIiD54s69Ka7E2wtWKKuihf0", "H4": "1gFXYwkUbLQM4MIyOqTkowWJjgDTO_3Q0", "H3": "1mh1AgMST9c8chl4HIJ9DGhrq_DL4cHHG", "H2": "1pHmTlyij3j2D4Cr0k76M-tqJEbaDwS4g", "H1": "1Ttl77-fonzFAfF_2cTsB7Pr_GwQOIUiQ", "G3": "1aR2lvGszQUVEGFQ2sNnWV_R-TE-z1JAB", "G1": "1lGztwUwL-Gs56ajPntzOCXv2brNL-E3a", "F5": "1V4-r5Fojja4HnbsTEJhPqHT76mycyhLk", "F4": "1I1EEOrhpTkhGfBIBkvgHuCYBLf93CB39", "F3": "11gWwRag036XAk8EpTD6VDxrGcbJ7b-Q1", "F2": "1oPHQqyH3j24DinXvg2ZlRtzq7UEvCcSE", "F1": "1q3y1JmQ-gM-oB1mNFu5RQTmgYm6SRCr7", "E7": "1H7U0Kc-J8ReWS2Pd0kOu17ZONyuPqVFk", "E5": "1WFN_HaGqy_MHJ0fAtwMXV5KWrsE9oQh0", "E4": "1nLKTTUnvbB0J6mP7xA2TEHCFuad4E7wj", "E3": "13P6YS94k80HtQ_RLyQzy9KDgRvGVjPZD", "E2": "1Mm3CRcUT15Vgw4jPg4RENBTGWlAfJk4u", "E1": "10sac56AHX47WRoSgegB_YYi9QyvtXxlj", "D5": "1SDMLX1fqPEr5R3GVQ_SWMKWtJkxhqtRA", "D4": "14rwZjP71HHe6AkMseSmhoK77O569YTUj", "D3": "1ucj_HWuWPdvwpfcHDgRVh-i1o-XaAaFC", "D2": "149dXFCv1txszvabpwvbXRBHSbS-1Up6K", "D1": "1k5avgTeSrkd02JhFSwIGTHKI-YfN9Ht5", "C7": "1xP_qDG7Dso-vjqj-7Pn1QMG4gBDwU5DU", "C6": "1FlmVZDGrg25wjYg_njY7ZbBAYhEx3ZJT", "C5": "1TuuuS5M6PmQroPpcat_uhNKIZ4AdcHiM", "C4": "1rEOhqmIXyJvnWlmGEUPSb8ILnA2FQz_D", "C3": "14KY67Jcpye8kVW0IxiFaWvSPcMCdXc7l", "C2": "1E_eMSOhmlqT1BZaeZ_AQjAmPbyzMFQx3", "C1": "1EPVfuudubcNE0HIg8RGguCeHyqb-S_2a", "B3": "1ZmcDFuQLZu9gknd7CThXp1efRj-yFrml", "B2": "1Vp4CRkVgTlTv1jEtPbzw44GM9B2HFA_1", "B1": "1Tsetg32gnXqHKwd86d8HgXt992tIZttZ", "A5": "1Ez36qv1zQdVn341vstwDE4Xsx9b8F2zs", "A4": "1jvvE2vsPIcTBblzXOY_JE_VAxnqz6nr9", "A3": "1Ned29fye-Ky81hCIOR3x8XDPm0470x8O", "A2": "1hit6oFZLG2BGdmc7ajqQSeTS_ns2ByHw", "A1": "1HG4e9HE29fpblhQnGRZ13GrQfQ5L72xl"};            // 영상 업로드 후: videos/node_A1_ko.mp4
+const VIDEO_READY=new Set(["A1", "A2", "A3", "A4", "A5", "B1", "B2", "B3", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "D1", "D2", "D3", "D4", "D5", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "F1", "F2", "F3", "F4", "F5", "G1", "G2", "G3", "H1", "H2", "H3", "H4", "H5", "H6", "I1", "I2", "I3", "I4"]);   // 영상이 있는 노드
+const DUR={"A1": 97, "A2": 89, "A3": 88, "A4": 87, "A5": 106, "B1": 84, "B2": 84, "B3": 91, "C1": 90, "C2": 85, "C3": 88, "C4": 87, "C5": 83, "C6": 93, "C7": 102, "D1": 91, "D2": 94, "D3": 82, "D4": 88, "D5": 85, "E1": 97, "E2": 88, "E3": 99, "E4": 76, "E5": 83, "E6": 106, "E7": 111, "F1": 81, "F2": 74, "F3": 82, "F4": 89, "F5": 84, "G1": 100, "G2": 97, "G3": 95, "H1": 98, "H2": 96, "H3": 99, "H4": 101, "H5": 116, "H6": 103, "I1": 99, "I2": 97, "I3": 101, "I4": 99};                      // 노드별 영상 길이(초)
+const mmss=t=>"{m} phút {s} giây".replace("{m}",Math.floor(t/60)).replace("{s}",String(Math.round(t%60)).padStart(2,"0"));
+
+const byId=Object.fromEntries(NODES.map(n=>[n.id,n]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// 3D layout: cluster centres on a sphere, nodes around them
+const fib=(n,i)=>{const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),t=i*2.399963;return[Math.cos(t)*r,y,Math.sin(t)*r]};
+CATS.forEach((c,i)=>{c.p=fib(CATS.length,i).map(v=>v*1.32)});
+CATS.forEach((c,ci)=>{const ms=NODES.filter(n=>n.c===ci);ms.forEach((n,k)=>{const f=fib(ms.length+1,k+(ci%2?0:1));n.p=c.p.map((v,j)=>v+f[j]*.36)})});
+const EDGES=[];const seen=new Set();
+NODES.forEach(n=>n.links.forEach(l=>{const k=[n.id,l].sort().join();if(!seen.has(k)&&byId[l]){seen.add(k);EDGES.push([n,byId[l]])}}));
+NODES.forEach(n=>{n.inc=NODES.filter(m=>m.links.includes(n.id)).map(m=>m.id)});
+const STARS=Array.from({length:180},(_,i)=>{const f=fib(180,i),r=3.2+((i*37)%17)/10;return{p:f.map(v=>v*r),a:.15+((i*13)%10)/22}});
+
+const cv=document.getElementById("cv"),g=cv.getContext("2d");
+let W=0,H=0,DPR=1;
+if(!g.roundRect)g.roundRect=function(x,y,w,h){this.rect(x,y,w,h)};
+const cam={yaw:.5,pitch:-.25,zoom:1,ty:.5,tp:-.25,tz:1};
+let sel=null,cat=-1,dragging=false,lastInteract=performance.now(),screen=[],labelHits=[];
+
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;g.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener("resize",resize);resize();
+
+function rot(p){const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
+ let x=p[0]*cy+p[2]*sy,z=-p[0]*sy+p[2]*cy,y=p[1];const y2=y*cp-z*sp,z2=y*sp+z*cp;return[x,y2,z2]}
+function view(){const wide=W>=900,sheet=document.getElementById("sheet").classList.contains("on");
+ const cx=wide&&sheet?(W-420)/2:W/2;const top=150,bot=sheet&&!wide?H*.62:0;const cy=top+(H-top-bot)/2+ (wide?0:10);
+ const f=Math.min(wide&&sheet?W-420:W,H-top-bot)*(W<600?.25:.30)*cam.zoom;return{cx,cy,f}}
+function proj(p,v){const r=rot(p),d=3.4,s=v.f*d/(d-r[2]);return{x:v.cx+r[0]*s,y:v.cy-r[1]*s,z:r[2],s}}
+function rgba(hex,a){const n=parseInt(hex.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
+function focusSet(){if(sel){return new Set([sel.id,...sel.links,...sel.inc])}if(cat>=0)return new Set(NODES.filter(n=>n.c===cat).map(n=>n.id));return null}
+
+function aimAt(p){const r=Math.hypot(p[0],p[2]);cam.ty=Math.atan2(-p[0],p[2]);cam.tp=Math.atan2(p[1],r);
+ // shortest yaw turn
+ while(cam.ty-cam.yaw>Math.PI)cam.ty-=2*Math.PI;while(cam.ty-cam.yaw<-Math.PI)cam.ty+=2*Math.PI}
+
+function draw(t){
+ const idle=!dragging&&!sel&&cat<0&&t-lastInteract>2500&&!RM;
+ if(idle){cam.yaw+=.0016;cam.ty=cam.yaw}
+ const k=RM?1:.08;cam.yaw+=(cam.ty-cam.yaw)*k;cam.pitch+=(cam.tp-cam.pitch)*k;cam.zoom+=(cam.tz-cam.zoom)*k;
+ g.clearRect(0,0,W,H);const v=view(),F=focusSet();
+ for(const s of STARS){const q=proj(s.p,v);if(q.s<=0)continue;g.fillStyle=`rgba(230,240,235,${s.a*(.4+.6*(q.z+4)/8)})`;g.fillRect(q.x,q.y,1.3,1.3)}
+ const dep=z=>Math.max(.25,Math.min(1,.62+z*.38));
+ // nebulae
+ CATS.forEach((c,i)=>{const q=proj(c.p,v);c.P=q;const on=!F||(cat===i)||(sel&&sel.c===i);const R=q.s*.52;
+  const gr=g.createRadialGradient(q.x,q.y,0,q.x,q.y,R);gr.addColorStop(0,rgba(c.col,(on?.16:.05)*dep(q.z)));gr.addColorStop(1,rgba(c.col,0));g.fillStyle=gr;g.beginPath();g.arc(q.x,q.y,R,0,7);g.fill()});
+ NODES.forEach(n=>n.P=proj(n.p,v));
+ // edges
+ for(const[a,b]of EDGES){const hot=sel&&(a===sel||b===sel),dim=F&&!(F.has(a.id)&&F.has(b.id));
+  const al=hot?.85:dim?.04:.16*dep((a.P.z+b.P.z)/2);
+  if(hot){const gr=g.createLinearGradient(a.P.x,a.P.y,b.P.x,b.P.y);gr.addColorStop(0,rgba(CATS[a.c].col,al));gr.addColorStop(1,rgba(CATS[b.c].col,al));g.strokeStyle=gr;g.lineWidth=1.8}
+  else{g.strokeStyle=`rgba(220,235,228,${al})`;g.lineWidth=1}
+  g.beginPath();g.moveTo(a.P.x,a.P.y);g.lineTo(b.P.x,b.P.y);g.stroke()}
+ // nodes back to front
+ const order=[...NODES].sort((a,b)=>a.P.z-b.P.z);screen=[];
+ for(const n of order){const q=n.P,c=CATS[n.c].col,dim=F&&!F.has(n.id),d=dep(q.z),isS=n===sel;
+  const r=Math.max(3,q.s*(isS?.05:.034)),al=dim?.18:d;
+  const gl=g.createRadialGradient(q.x,q.y,0,q.x,q.y,r*3.4);gl.addColorStop(0,rgba(c,(isS?.55:.32)*al));gl.addColorStop(1,rgba(c,0));
+  g.fillStyle=gl;g.beginPath();g.arc(q.x,q.y,r*3.4,0,7);g.fill();
+  const body=g.createRadialGradient(q.x-r*.35,q.y-r*.4,r*.1,q.x,q.y,r);body.addColorStop(0,rgba("#ffffff",.9*al));body.addColorStop(.35,rgba(c,al));body.addColorStop(1,rgba(c,.75*al));
+  g.fillStyle=body;g.beginPath();g.arc(q.x,q.y,r,0,7);g.fill();
+  if(isS){g.strokeStyle=rgba("#ffffff",.9);g.lineWidth=2;g.beginPath();g.arc(q.x,q.y,r+5+Math.sin(t/300)*1.5,0,7);g.stroke()}
+  screen.push({n,x:q.x,y:q.y,r:Math.max(r*1.8,24),rv:Math.max(r+6,12),z:q.z,dim})}
+ // cluster titles
+ g.textAlign="center";g.textBaseline="middle";
+ CATS.forEach((c,i)=>{const q=c.P,on=!F||cat===i||(sel&&sel.c===i);const a=(on?.95:.25)*Math.max(0,Math.min(1,.4+q.z*.7));if(a<.05)return;
+  g.font=`700 ${Math.round(Math.max(13,q.s*.055))}px "Noto Sans",sans-serif`;g.fillStyle=rgba(c.col,a);g.fillText(c.name,q.x,q.y-q.s*.44)});
+ // labels, greedy no-overlap, front first
+ const boxes=[];labelHits=[];const pri=n=>(n===sel?3:F&&F.has(n.id)?2:0)+n.P.z;
+ const cand=[...NODES].sort((a,b)=>pri(b)-pri(a));
+ g.font='500 13px "Noto Sans",sans-serif';
+ for(const n of cand){const q=n.P,forced=F&&F.has(n.id);if(F&&!forced)continue;if(!forced&&q.z<-.15)continue;
+  const tw=g.measureText(n.label).width+14,bx=q.x-tw/2,by=q.y+Math.max(9,q.s*.04)+4,bh=22;
+  if(boxes.some(b=>bx<b[0]+b[2]&&bx+tw>b[0]&&by<b[1]+b[3]&&by+bh>b[1]))continue;boxes.push([bx,by,tw,bh]);labelHits.push({n,x:bx-4,y:by-4,w:tw+8,h:bh+8});
+  const a=forced?1:Math.max(.35,Math.min(1,.55+q.z*.6));
+  g.fillStyle=`rgba(7,20,15,${.72*a})`;g.beginPath();g.roundRect(bx,by,tw,bh,11);g.fill();
+  g.fillStyle=n===sel?"#ffffff":`rgba(242,239,230,${a})`;g.fillText(n.label,q.x,by+bh/2+.5)}
+ requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+
+// pointer: drag / pinch / tap
+const pts=new Map();let down=null,pinch0=0,zoom0=1;
+cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);lastInteract=performance.now();
+ if(pts.size===1)down={x:e.clientX,y:e.clientY,moved:false,yaw:cam.ty,pitch:cam.tp,tol:e.pointerType==="mouse"?6:14};
+ if(pts.size===2){const[a,b]=[...pts.values()];pinch0=Math.hypot(a[0]-b[0],a[1]-b[1]);zoom0=cam.tz}});
+cv.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pts.size===2){const[a,b]=[...pts.values()];cam.tz=Math.max(.6,Math.min(2.4,zoom0*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch0));if(down)down.moved=true;return}
+ if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.hypot(dx,dy)>down.tol){down.moved=true;dragging=true}
+ if(down.moved){cam.ty=down.yaw+dx*.0065;cam.tp=Math.max(-1.3,Math.min(1.3,down.pitch+dy*.0065));if(RM){cam.yaw=cam.ty;cam.pitch=cam.tp}}});
+const up=e=>{pts.delete(e.pointerId);lastInteract=performance.now();
+ if(down&&!down.moved&&pts.size===0){const X=down.x,Y=down.y,near=(lim,w)=>{let h=null,bd=1e9;for(const s of screen){const d=Math.hypot(s.x-X,s.y-Y)/s[lim]+(s.dim?.35:0)-(s.z>0?w:0);if(d<1&&d<bd){bd=d;h=s}}return h};
+  let hit=near("rv",.1)||labelHits.find(b=>X>=b.x&&X<=b.x+b.w&&Y>=b.y&&Y<=b.y+b.h)||near("r",.15);
+  if(hit)open(hit.n.id);else if(sel)close()}
+ if(pts.size===0){down=null;dragging=false}};
+cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+cv.addEventListener("wheel",e=>{e.preventDefault();cam.tz=Math.max(.6,Math.min(2.4,cam.tz*Math.exp(-e.deltaY*.0012)));lastInteract=performance.now()},{passive:false});
+addEventListener("keydown",e=>{if(e.key==="Escape"){if(listEl.classList.contains("on"))closeList();else close()}
+ if(e.target.tagName==="INPUT")return;if(e.key==="ArrowLeft")cam.ty-=.3;if(e.key==="ArrowRight")cam.ty+=.3;if(e.key==="ArrowUp")cam.tp-=.2;if(e.key==="ArrowDown")cam.tp+=.2;lastInteract=performance.now()});
+
+// chips
+const chipsEl=document.getElementById("chips");
+chipsEl.innerHTML=`<button class="chip" data-c="-1" aria-pressed="true">Tất cả</button>`+CATS.map((c,i)=>`<button class="chip" data-c="${i}" aria-pressed="false" style="--c:${c.col}"><i></i>${esc(c.name)} <small>${NODES.filter(n=>n.c===i).length}</small></button>`).join("");
+function setCat(i){cat=i;sel=null;sheet.classList.remove("on");if(location.hash)history.replaceState(null,"",location.pathname+location.search);
+ chipsEl.querySelectorAll(".chip").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.c===i)));
+ if(i>=0){aimAt(CATS[i].p);cam.tz=1.55}else cam.tz=1;lastInteract=performance.now()}
+chipsEl.addEventListener("click",e=>{const b=e.target.closest(".chip");if(b)setCat(+b.dataset.c)});
+
+// sheet
+const sheet=document.getElementById("sheet");
+function chipBtn(id,tag){const m=byId[id];return`<button class="nx" data-go="${m.id}" style="--c:${CATS[m.c].col}"><i></i><span>${esc(m.q)}${tag?` <em>${tag}</em>`:""}</span></button>`}
+function open(id,fromHash){const n=byId[id];if(!n)return;sel=n;cat=-1;
+ chipsEl.querySelectorAll(".chip").forEach(b=>b.setAttribute("aria-pressed","false"));
+ const c=CATS[n.c];const ready=VIDEO_READY.has(n.id);
+ sheet.style.setProperty("--c",c.col);
+ sheet.innerHTML=`<div class="grab"></div>
+ <div class="sh-top"><i></i>${esc(c.name)} · ${esc(n.id)}<button class="x" id="x" aria-label="Đóng">×</button></div>
+ <h2>${esc(n.q)}</h2><p class="ans">${esc(n.sub)}</p>
+ <div class="vid">${ready?`<button type="button" class="dv" data-d="${DRV[n.id]}" style="background-image:url(${VIDEO_BASE}node_${n.id}.jpg)" aria-label="Video giải thích của BS. Ha Jae-wook"><span class="pb"></span></button>`:`<div class="pl"><div class="pb"></div><b>Video giải thích của bác sĩ đang chuẩn bị</b><span>Khoảng 1 phút 30 giây · sắp xem được tại đây</span></div><div class="doc">BS. Ha Jae-wook · Phòng khám Nhi khoa Samsung Jarada</div>`}</div>
+ ${ready&&DUR[n.id]?`<p class="vmeta">Video giải thích của BS. Ha Jae-wook · ${mmss(DUR[n.id])}</p>`:""}
+ <h3>Xin hãy nhớ</h3><ol class="rem">${n.rem.map(r=>`<li>${esc(r)}</li>`).join("")}</ol>
+ <div class="book"><div class="cover" aria-hidden="true">J</div><p><b>Xem thêm trong sách</b>«Jarada» ${esc(n.book)}</p></div>
+ ${n.links.length?`<h3>Xem tiếp</h3><div class="next">${n.links.map(l=>chipBtn(l)).join("")}</div>`:""}
+ ${n.inc.length?`<h3 style="margin-top:14px">Trước câu hỏi này</h3><div class="next">${n.inc.filter(x=>!n.links.includes(x)).map(l=>chipBtn(l)).join("")}</div>`:""}`;
+ sheet.classList.add("on");sheet.scrollTop=0;aimAt(n.p);cam.tz=1.45;
+ if(!fromHash&&location.hash!=="#"+n.id)history.replaceState(null,"",location.pathname+location.search+"#"+n.id);
+ document.getElementById("x").onclick=close;hint.style.opacity=0}
+function close(){sheet.querySelectorAll("video").forEach(v=>v.pause());sheet.querySelectorAll(".vid iframe").forEach(f=>f.remove());sel=null;sheet.classList.remove("on");cam.tz=1;lastInteract=performance.now()-1500;if(location.hash)history.replaceState(null,"",location.pathname+location.search)}
+sheet.addEventListener("click",e=>{const eb=e.target.closest("[data-ebook]");if(eb){e.preventDefault();if(HOST_READER){parent.postMessage({type:"jrd-reader",q:eb.dataset.ebook},"*");return}let w=null;try{w=window.open(eb.href,"_blank");if(w)w.opener=null}catch(_){}if(!w){try{top.location.href=eb.href}catch(_){location.href=eb.href}}return}
+ const b=e.target.closest("[data-go]");if(b)open(b.dataset.go)});
+
+// list
+const listEl=document.getElementById("list"),qEl=document.getElementById("q"),groups=document.getElementById("groups");
+function renderList(f=""){const s=f.trim();groups.innerHTML=CATS.map((c,i)=>{const ms=NODES.filter(n=>n.c===i&&(!s||(n.q+n.sub+n.label+n.rem.join(" ")).includes(s)));
+ return ms.length?`<div class="grp" style="--c:${c.col}"><h3><i></i>${esc(c.name)}</h3>${ms.map(n=>`<button data-open="${n.id}"><em>${n.id}</em><span>${esc(n.q)}</span></button>`).join("")}</div>`:""}).join("")||`<p class="foot">Không có câu hỏi nào khớp với «${esc(s)}». Hãy thử từ khác.</p>`}
+function closeList(){listEl.classList.remove("on")}
+document.getElementById("openList").onclick=()=>{renderList(qEl.value);listEl.classList.add("on");qEl.focus()};
+document.getElementById("closeList").onclick=closeList;
+qEl.addEventListener("input",()=>renderList(qEl.value));
+groups.addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b){closeList();open(b.dataset.open)}});
+
+const hint=document.getElementById("hint");setTimeout(()=>hint.style.opacity=0,6000);
+function route(){const h=location.hash.slice(1);if(byId[h])open(h,true)}
+addEventListener("hashchange",route);route();
+}
+</script>
+<script>document.getElementById("lng").onchange=e=>{location.href=e.target.value+location.hash}</script>
+<script>document.addEventListener("click",e=>{const b=e.target.closest(".vid .dv");if(!b)return;const f=document.createElement("iframe");f.src="https://drive.google.com/file/d/"+b.dataset.d+"/preview";f.allow="autoplay; fullscreen";f.allowFullscreen=true;f.title=b.getAttribute("aria-label");b.replaceWith(f)})</script>
+</body>
+</html>

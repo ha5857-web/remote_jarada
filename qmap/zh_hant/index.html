@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>佳拉達問題地圖</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+.vid .dv{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;background:#000 center/cover no-repeat;display:grid;place-items:center;cursor:pointer}.vid .dv .pb{background:rgba(0,0,0,.45)}.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+
+/* VOICE: 진료실의 차분함 — 밤하늘처럼 고요하고, 글씨는 또렷하게
+   IDEA: 아이 성장의 질문들로 그린 별자리 지도(플라네타리움)
+   PICTURE: 화면 전체를 채우는 3D 질문 성단, 주제마다 하나의 성운
+   COLOUR and TYPE: 깊은 숲빛 밤 #07140F, 주제별 6색 별, 크림 글씨 / IBM Plex Sans KR
+   LAYOUT: 지도 풀블리드, 위에 제목과 주제 칩, 질문을 누르면 아래(넓으면 오른쪽) 카드 */
+:root{color-scheme:dark;--bg:#07140f;--ink:#f2efe6;--mut:#9fb3aa;--line:rgba(242,239,230,.12);--card:#0f211b;--card2:#152c24;--or:#e9a23b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 90% at 50% 40%,#123127 0%,#0a1c16 45%,#050e0b 100%);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#cv:active{cursor:grabbing}
+header{position:fixed;top:0;left:0;right:0;padding:16px max(4vw,16px) 0;pointer-events:none;z-index:3}
+.top{display:flex;align-items:center;gap:12px}
+.logo{flex:none;width:34px;height:34px;border-radius:50%;background:var(--or);display:grid;place-items:center;font-weight:700;color:#fff;font-size:15px}
+h1{margin:0;font-size:20px;line-height:1.15;font-weight:700;letter-spacing:-.01em}
+.sub{margin:2px 0 0;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb{margin-left:auto;display:flex;gap:8px;pointer-events:auto}
+.ib{height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:rgba(10,28,22,.7);backdrop-filter:blur(8px);cursor:pointer;font-size:14px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.ib:hover{background:rgba(30,60,48,.8)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:14px 0 6px;pointer-events:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:rgba(10,28,22,.65);backdrop-filter:blur(8px);font-size:14px;cursor:pointer;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.chip[aria-pressed=true]{background:var(--ink);color:#0b1a15;border-color:var(--ink)}
+.chip small{opacity:.6;font-size:12px}
+:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+#hint{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:13px;color:var(--mut);background:rgba(10,28,22,.7);padding:8px 14px;border-radius:18px;border:1px solid var(--line);transition:opacity .6s;pointer-events:none;white-space:nowrap;z-index:2}
+#sheet{position:fixed;z-index:5;left:0;right:0;bottom:0;max-height:62vh;overflow-y:auto;background:var(--card);border-radius:22px 22px 0 0;border-top:1px solid var(--line);box-shadow:0 -20px 60px rgba(0,0,0,.45);transform:translateY(105%);transition:transform .45s cubic-bezier(.2,.8,.2,1);padding:10px 20px calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+#sheet.on{transform:none}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+.sh-top{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
+.sh-top i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.x{margin-left:auto;width:44px;height:44px;border-radius:50%;border:0;background:var(--card2);cursor:pointer;font-size:20px;line-height:1}
+#sheet h2{margin:6px 0 6px;font-size:24px;line-height:1.25;font-weight:700;text-wrap:balance}
+.ans{margin:0 0 16px;color:#d9e4de;font-size:16px}
+.vid{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#1e5b45,#0d2a20);display:grid;place-items:center;margin-bottom:18px;border:1px solid var(--line)}
+.vid video{position:absolute;inset:0;width:100%;height:100%;background:#000}
+.vid .pl{display:grid;justify-items:center;gap:8px;text-align:center;padding:12px}
+.vid .pb{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);display:grid;place-items:center}
+.vid .pb::after{content:"";border-left:16px solid rgba(255,255,255,.75);border-top:10px solid transparent;border-bottom:10px solid transparent;margin-left:4px}
+.vid b{font-size:15px}.vid span{font-size:13px;color:var(--mut)}
+.vmeta{margin:-10px 0 18px;font-size:13px;color:var(--mut)}
+.vid .doc{position:absolute;left:14px;bottom:12px;font-size:12px;color:#cfe0d7}
+h3{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--mut)}
+ol.rem{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:8px}
+ol.rem li{display:grid;grid-template-columns:26px 1fr;gap:8px;font-size:15px;line-height:1.5}
+ol.rem li::before{content:counter(r);counter-increment:r;width:24px;height:24px;border-radius:50%;background:var(--c);color:#0b1a15;font-weight:700;font-size:13px;display:grid;place-items:center;margin-top:1px}
+ol.rem{counter-reset:r}
+.book{display:flex;gap:14px;align-items:center;padding:14px;border-radius:14px;background:var(--card2);margin-bottom:18px;border:1px solid var(--line)}
+.cover{flex:none;width:44px;height:60px;border-radius:4px 7px 7px 4px;background:linear-gradient(90deg,#174a37 0 12%,#1e5b45 12%);display:grid;place-items:center;font-weight:700;color:var(--or);box-shadow:2px 3px 0 rgba(0,0,0,.3)}
+.book p{margin:0;font-size:14px;line-height:1.45}
+.book p b{display:block;font-size:15px}
+.book a{color:var(--or);font-size:13px;text-decoration:none;font-weight:600}
+.bk-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bk-acts a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);font-size:13.5px}
+.bk-acts a.eb{background:var(--or);color:#1b1206;border-color:var(--or)}
+.bk-note{display:block;margin-top:6px;font-size:12px;color:var(--mut)}
+.next{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.nx{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:transparent;cursor:pointer;text-align:left;font-size:14px}
+.nx:hover{background:var(--card2)}
+.nx i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.nx em{font-style:normal;color:var(--mut);font-size:12px}
+#list{position:fixed;inset:0;z-index:6;background:rgba(5,14,11,.96);backdrop-filter:blur(6px);display:none;overflow-y:auto;padding:18px max(5vw,16px) 40px}
+#list.on{display:block}
+.lh{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto 14px}
+.lh h2{margin:0;font-size:20px}
+#q{width:100%;max-width:760px;display:block;margin:0 auto 18px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;font:16px "Noto Sans TC",sans-serif}
+.grp{max-width:760px;margin:0 auto 18px}
+.grp h3{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:15px}
+.grp h3 i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.grp button{display:flex;width:100%;gap:12px;align-items:baseline;padding:12px 4px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;text-align:left;font-size:15px}
+.grp button em{font-style:normal;color:var(--mut);font-size:13px;flex:none;width:26px}
+.foot{max-width:760px;margin:24px auto 0;font-size:13px;color:var(--mut)}
+@media(min-width:900px){
+ #sheet{left:auto;top:0;width:420px;max-height:none;border-radius:0;border-top:0;border-left:1px solid var(--line);transform:translateX(105%);padding:24px 28px 32px}
+ #sheet.on{transform:none}.grab{display:none}
+ h1{font-size:22px}
+}
+@media(prefers-reduced-motion:reduce){#sheet{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="問題地圖。點選下方列表按鈕可查看所有問題。"></canvas>
+<header>
+ <div class="top">
+  <div class="logo" aria-hidden="true">佳</div>
+  <div><h1>佳拉達問題地圖</h1><p class="sub">三星佳拉達小兒青少年科</p></div>
+  <div class="tb" style="gap:8px;display:flex"><label class="lgw" style="position:relative;flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(10,28,22,.7);display:grid;place-items:center;color:inherit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg><select id="lng" aria-label="Language" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px"><option value="../">한국어</option><option value="../en/">English</option><option value="../zh_hans/">简体中文</option><option value="../zh_hant/" selected>繁體中文</option><option value="../ja/">日本語</option><option value="../vi/">Tiếng Việt</option><option value="../th/">ไทย</option><option value="../id/">Bahasa Indonesia</option><option value="../es/">Español</option><option value="../ar/">العربية</option><option value="../mn/">Монгол</option></select></label><button class="ib" id="openList" aria-label="查看問題列表">☰ 列表</button></div>
+ </div>
+ <nav class="chips" id="chips" aria-label="主題"></nav>
+</header>
+<div id="hint">拖曳旋轉，點選星星開啟問題</div>
+<aside id="sheet" aria-live="polite"></aside>
+<section id="list" aria-label="全部問題">
+ <div class="lh"><h2>全部問題</h2><button class="x" id="closeList" aria-label="關閉" style="margin-left:auto">×</button></div>
+ <input id="q" type="search" placeholder="搜尋問題（例如：骨齡、打針、維生素）" autocomplete="off">
+ <div id="groups"></div>
+ <p class="foot">影片與內容依據河在旭院長所著《成長》一書。需要醫療判斷時，請諮詢主治醫師。</p>
+</section>
+<script>
+{
+const CATS=[{"name": "身高成長", "col": "#3CC2A0"}, {"name": "骨齡", "col": "#F0B44C"}, {"name": "性早熟", "col": "#EE6A8E"}, {"name": "抑制治療", "col": "#9A93F5"}, {"name": "生長激素", "col": "#4AA8E8"}, {"name": "生活習慣", "col": "#AED65E"}, {"name": "兒童肥胖", "col": "#F2895E"}, {"name": "代謝併發症", "col": "#D07AE0"}, {"name": "肥胖治療", "col": "#F5D76E"}];
+const NODES=[{"id": "A1", "c": 0, "label": "長得好嗎", "q": "我的孩子長得好嗎？", "sub": "不看一次身高，要看一年長了幾公分", "rem": ["青春期前正常生長速度約為每年5–7公分", "青春期前每年不到4公分，就要查詢原因", "每3–6個月用同樣方式測量，並換算成一年"], "links": ["A2", "A3"], "book": "第1-2章《測量和評估孩子的身高》"}, {"id": "A2", "c": 0, "label": "這次長得少", "q": "孩子這次長得少，有問題嗎？", "sub": "身高是階梯式增長的，看線不看點", "rem": ["身高是階梯式增長的，有快有慢", "每6個月記一個點，看整條線", "下降兩條百分位線或每年不到4公分，請檢查"], "links": ["A3", "B1"], "book": "第1-2章《測量和評估孩子的身高》"}, {"id": "A3", "c": 0, "label": "低於第3百分位", "q": "孩子身高低於第3百分位怎麼辦？", "sub": "同齡100人中最矮的3人，要查詢原因", "rem": ["第3到第97百分位大多是正常差異", "低於3%或下降兩條線，就要查詢原因", "依次檢查生長速度、骨齡、血液，再做激發試驗"], "links": ["A4", "B1", "A5"], "book": "第1-2章《測量和評估孩子的身高》"}, {"id": "A4", "c": 0, "label": "父母晚長", "q": "我小時候晚長，孩子也會嗎？", "sub": "晚長有家族性：開始得晚，也長得久", "rem": ["晚長有家族性：開始得晚，長得更久", "骨齡小、生長速度正常，提示晚長", "生長速度下降時，不要想當然，要查原因"], "links": ["B1", "C1"], "book": "第1-4章《骨齡完全指南》"}, {"id": "A5", "c": 0, "label": "生長激素檢查", "q": "生長激素檢查怎麼做？", "sub": "用藥物刺激，看生長激素分泌是否足夠", "rem": ["激發試驗是確診生長激素缺乏的標準檢查", "不禁食8小時，結果可能不準", "兩次檢查都偏低才符合健保治療"], "links": ["E1", "E7", "A3"], "book": "第2-2章《生長激素治療前的檢查》"}, {"id": "B1", "c": 1, "label": "手部X光", "q": "為什麼要拍手部X光？", "sub": "手骨的形狀顯示身體的年齡：骨齡", "rem": ["骨齡是從手骨形狀讀出的身體年齡", "拇指種子骨提示青春期臨近", "每6個月到1年拍一次，觀察變化"], "links": ["B2"], "book": "第1-4章《骨齡完全指南》"}, {"id": "B2", "c": 1, "label": "骨齡偏小", "q": "骨齡小，都能變成身高嗎？", "sub": "剩餘時間更多，但只有約一半會變成身高", "rem": ["骨齡小意味著生長板開放得更久", "多出的時間不會全變成身高，約一半", "如果生長速度慢，需要查詢原因"], "links": ["B3"], "book": "第1-4章《骨齡完全指南》"}, {"id": "B3", "c": 1, "label": "預測身高", "q": "預測身高可信嗎？", "sub": "預測不是定論，它顯示的是方向", "rem": ["預測誤差：青春期前±5–7公分，青春期後期±2–3公分", "沒有反映父母身高，看方向而不是數字", "越準確，能改變的時間越少"], "links": ["A2", "F1"], "book": "第1-3章《預測身高：孩子能長多高？》"}, {"id": "C1", "c": 2, "label": "青春期何時開始", "q": "幾歲開始青春期才正常？", "sub": "女孩8歲、男孩9歲是分界線", "rem": ["女孩8歲前乳房發育、男孩9歲前睪丸增大，需要評估", "男孩睪丸體積達到4毫升即青春期開始", "男孩快速長高在睪丸增大後1–2年到來"], "links": ["C2", "C7"], "book": "第3-1章《什麼是性早熟？》"}, {"id": "C2", "c": 2, "label": "一定要治療？", "q": "性早熟一定要治療嗎？", "sub": "問題不在於開始得早，而在於進展得快", "rem": ["性早熟中，進展多快比開始多早更重要", "起初每3個月檢查身高、體格和骨齡", "進展慢的話，可以每6個月觀察"], "links": ["C3", "B1"], "book": "第3-1章《什麼是性早熟？》"}, {"id": "C3", "c": 2, "label": "LHRH檢查", "q": "LHRH激發試驗結果怎麼看？", "sub": "LH峰值達到5以上即為真性性早熟", "rem": ["LHRH激發試驗在打針後抽血90分鐘", "LH峰值5以上為真性性早熟，符合健保標準", "臨界值時觀察3–6個月再決定"], "links": ["C4", "C6"], "book": "第3-2章《診斷與檢查》"}, {"id": "C4", "c": 2, "label": "需要MRI？", "q": "兒子需要做腦部MRI嗎？", "sub": "男孩由腦部原因引起的相對多見，所以建議做", "rem": ["男孩性早熟由腦部原因引起的相對多見，建議做MRI", "女孩6歲前必須做，6–8歲根據進展速度和症狀決定", "MRI需要躺著不動20–30分鐘"], "links": ["C5"], "book": "第3-2章《診斷與檢查》"}, {"id": "C5", "c": 2, "label": "不治療的話", "q": "不治療會少長多少？", "sub": "男孩約20公分、女孩約10公分，低於遺傳身高", "rem": ["不治療時，有報告稱男孩損失約20公分、女孩約10公分", "即使現在個子高，生長板提前閉合，最終身高也會降低", "儘快評估是守住最終身高的關鍵"], "links": ["D1"], "book": "第3-4章《GnRH類似物治療》"}, {"id": "C6", "c": 2, "label": "為何按健保標準", "q": "為什麼要在符合健保標準時開始？", "sub": "治療持續數年，總費用差距很大", "rem": ["給付需要開始年齡、LH 5以上、骨齡和治療開始年齡都符合", "治療持續2–4年，是否給付費用差別很大", "如有擔心，請儘早就診留下記錄"], "links": ["D1"], "book": "第3-6章《健保給付與費用》"}, {"id": "C7", "c": 2, "label": "只有乳房發育", "q": "只有乳房發育，是性早熟嗎？", "sub": "單純乳房早發育90%以上會自行消退", "rem": ["單純乳房早發育90%以上會自行消退", "無陰毛、無猛長、骨齡正常、LH低於2，提示單純乳房早發育", "每3–6個月觀察，變化加快時儘快重新評估"], "links": ["C3", "C2"], "book": "第3-3章《單純乳房早發育》"}, {"id": "D1", "c": 3, "label": "抑制針", "q": "抑制針能讓孩子長高嗎？", "sub": "它不會增加身高，而是防止身高損失", "rem": ["抑制針不會增加身高，而是防止身高損失", "它減慢骨齡，讓生長板開放更久", "已使用40多年，停藥後青春期恢復正常"], "links": ["D2"], "book": "第3-4章《GnRH類似物治療》"}, {"id": "D2", "c": 3, "label": "有效嗎", "q": "怎麼知道抑制有效？", "sub": "骨齡與實際年齡的差距不再擴大，就說明有效", "rem": ["關鍵訊號是骨齡與實際年齡的差距保持穩定", "3個月時，打針30分鐘後抽血確認抑制效果", "第一針後少量出血是正常的，超過2周請聯絡我們"], "links": ["D3", "D5"], "book": "第3-4章《GnRH類似物治療》"}, {"id": "D3", "c": 3, "label": "1個月vs3個月", "q": "1個月劑型和3個月劑型有什麼區別？", "sub": "效果相同，選擇適合您生活的即可", "rem": ["1個月和3個月劑型的效果和安全性相同", "拖延會讓荷爾蒙再次升高，請按時打針", "最初3–6個月，可能看起來長得更快"], "links": ["D4"], "book": "第3-4章《GnRH類似物治療》"}, {"id": "D4", "c": 3, "label": "持續多久", "q": "抑制治療要持續多久？", "sub": "在同齡人正常進入青春期的骨齡時結束", "rem": ["抑制治療在女孩骨齡約12歲、男孩約13歲時結束", "停藥後青春期重新開始是正常的", "健保給付到女孩11歲、男孩12歲"], "links": ["E1"], "book": "第3-4章《GnRH類似物治療》"}, {"id": "D5", "c": 3, "label": "體重增加", "q": "治療期間體重增加怎麼辦？", "sub": "脂肪是性荷爾蒙的原料，也是青春期的開關", "rem": ["脂肪是性荷爾蒙的原料，瘦體素讓青春期提前", "治療期間體重增加會削弱抑制效果", "不要讓孩子捱餓，目標是長個子的同時保持體重"], "links": ["F1", "F3", "G1"], "book": "第5-2章《肥胖為什麼導致性早熟》"}, {"id": "E1", "c": 4, "label": "合併治療", "q": "孩子需要同時用生長激素嗎？", "sub": "抑制治療期間長得太慢或預測身高太低時考慮", "rem": ["每年長不到4公分或預測身高低於第3百分位時，考慮加用生長激素", "單用抑制6–12個月後再決定", "加用的生長激素多數不給付，請慎重商量"], "links": ["E2"], "book": "第3-5章《聯合生長激素治療》"}, {"id": "E2", "c": 4, "label": "治療前檢查", "q": "用生長激素前要做哪些檢查？", "sub": "首先拍脊椎X光檢查有沒有脊椎側彎", "rem": ["開始生長激素前，拍脊椎X光檢查脊椎側彎", "IGF-1、甲狀腺和血糖作為基線", "治療期間每3–6個月抽血，每6–12個月查骨齡"], "links": ["E3"], "book": "第2-5章《副作用與監測》"}, {"id": "E3", "c": 4, "label": "劑量和方法", "q": "生長激素的劑量和注射方法？", "sub": "從低劑量開始，按IGF-1調整。每週6–7次，睡前注射", "rem": ["生長激素從低劑量開始，按IGF-1調整", "每週注射6–7次，睡前", "輪換部位，按到底後停留10秒"], "links": ["E4"], "book": "第2-6章《生長激素的注射方法》"}, {"id": "E4", "c": 4, "label": "漏打", "q": "漏打兩天針怎麼辦？", "sub": "漏一天沒關係，連續漏打才是問題", "rem": ["漏了一天，第二天照常劑量", "絕不要打雙倍劑量", "連續漏打會降低效果，請養成習慣並做記錄"], "links": ["E5"], "book": "第2-6章《生長激素的注射方法》"}, {"id": "E5", "c": 4, "label": "發燒時", "q": "孩子發燒能打針嗎？", "sub": "如果孩子精神還好，可以照常打", "rem": ["輕微感冒且精神還好，照常打", "非常沒精神或嘔吐時，停一天並諮詢我們", "頭痛伴嘔吐、跛行或視力問題：立即聯絡"], "links": [], "book": "第2-6章《生長激素的注射方法》"}, {"id": "E6", "c": 4, "label": "能長高多少", "q": "生長激素能讓孩子長高多少？", "sub": "很大程度上取決於診斷、開始年齡和堅持程度", "rem": ["生長激素的效果取決於診斷，缺乏症反應最好", "特發性矮小增益有限，約3–5公分，請慎重決定", "早開始、每天堅持注射，效果最好"], "links": ["E7", "E1"], "book": "第2-3章《生長激素治療的效果》"}, {"id": "E7", "c": 4, "label": "健保給付", "q": "生長激素怎麼給付？", "sub": "給付取決於診斷，無需單獨申請", "rem": ["生長激素給付取決於缺乏症等診斷", "給付與不給付的每月費用相差3–4倍", "無需申請，醫生按給付開處方"], "links": ["A5", "E3"], "book": "第2-4章《健保給付》"}, {"id": "F1", "c": 5, "label": "吃什麼", "q": "孩子吃什麼能長高？", "sub": "蛋白質分三餐攝入，以動物性來源為主", "rem": ["孩子每天每公斤體重需要約1克蛋白質", "分到三餐有助於身體利用", "以吸收更好的動物蛋白為主"], "links": ["F2", "F3"], "book": "第4-2章《蛋白質》"}, {"id": "F2", "c": 5, "label": "增高保健食品", "q": "增高保健品能讓孩子長高嗎？", "sub": "沒有能讓孩子長高的保健品，它們只是保健食品", "rem": ["沒有能讓孩子長高的保健品", "保健品是保健食品，不是藥", "檢查缺什麼就只補什麼，飲食第一"], "links": ["F4"], "book": "第4-3章《必需維生素和礦物質》"}, {"id": "F3", "c": 5, "label": "避免的食物", "q": "有哪些食物要避免？", "sub": "少吃甜食、含糖飲料和加工食品，並調整進食順序", "rem": ["少吃甜食、含糖飲料和加工食品", "先吃蔬菜，再吃蛋白質，最後吃碳水", "白米飯中摻入30–50%全穀物"], "links": ["F1"], "book": "第4-4章《促進生長的實用飲食計劃》"}, {"id": "F4", "c": 5, "label": "維生素D·鐵", "q": "孩子需要補維生素D和鐵嗎？", "sub": "先檢查，偏低時再補充", "rem": ["維生素D低於20為缺乏，每天隨餐補800–1,000 IU", "只有確診貧血時才補鐵，用醫生定的劑量", "鐵過量很危險，請放在孩子夠不到的地方"], "links": ["F5"], "book": "第4-1章《維生素D、鈣和鎂》"}, {"id": "F5", "c": 5, "label": "睡眠", "q": "孩子應該睡幾個小時？", "sub": "小學生9小時以上，生長激素在睡眠中分泌", "rem": ["生長激素大多在睡眠中分泌，尤其是第一次深睡眠", "小學生需要9小時以上，晚上9–10點就寢", "保持房間暗而涼，避免螢幕和夜宵"], "links": ["A1"], "book": "第1-1章《身高生長的基礎》"}, {"id": "G1", "c": 6, "label": "肥胖嗎", "q": "我的孩子肥胖嗎？", "sub": "按BMI百分位判斷，第95百分位以上為肥胖", "rem": ["兒童肥胖按BMI百分位判斷，第95百分位以上為肥胖", "75–80%的兒童肥胖會延續到成年", "孩子胖但個子矮，或脖子變黑，請就醫"], "links": ["G2", "H1", "D5"], "book": "第5-1章《兒童肥胖的理解與診斷》"}, {"id": "G2", "c": 6, "label": "今天起改變", "q": "從今天起能改變什麼？", "sub": "先改變家庭和家裡的環境，而不是隻靠孩子的意志力", "rem": ["成長期只要保持體重，隨著長高肥胖就會改善", "盤子一半是蔬菜，一定吃早餐，每天活動60分鐘", "全家一起改變，而不只是孩子"], "links": ["G3", "F3"], "book": "第5-3章《預防與管理的實用原則》"}, {"id": "G3", "c": 6, "label": "各年齡預防", "q": "各個年齡要注意什麼？", "sub": "脂肪細胞增多的嬰兒期和5–7歲是黃金期", "rem": ["脂肪細胞在嬰兒期和5–7歲增多，並終生存在", "輔食先從蔬菜開始，幼兒期限制螢幕時間", "5–7歲時，在生長曲線上追蹤BMI"], "links": ["G1"], "book": "第5-4章《全生命週期的肥胖預防》"}, {"id": "H1", "c": 7, "label": "胰島素阻抗", "q": "什麼是胰島素抵抗？", "sub": "所有代謝疾病的起點，約70%的肥胖兒童存在", "rem": ["胰島素抵抗是所有代謝疾病的起點", "脖子和腋下皮膚又黑又厚是關鍵訊號", "改變生活方式4–6個月可以明顯改善"], "links": ["H2", "H3"], "book": "第6-1章《理解胰島素抵抗》"}, {"id": "H2", "c": 7, "label": "SPISE指數", "q": "什麼是SPISE指數？", "sub": "用三項基礎檢查就能反映胰島素敏感性，無需胰島素檢查", "rem": ["SPISE由BMI、三酸甘油酯和HDL計算", "越高越好，看趨勢而不是單個數字", "改變體重、運動和飲料，數字就會變好"], "links": ["H6"], "book": "第6-2章《SPISE指數》"}, {"id": "H3", "c": 7, "label": "孩子也會糖尿病？", "q": "孩子也會得糖尿病嗎？", "sub": "2型糖尿病現已佔兒童青少年新發病例的三分之一", "rem": ["2型糖尿病在孩子中已很常見，且無症狀地進展", "10歲以上超重，並有家族史或皮膚訊號的孩子要檢查", "在糖尿病前期改變生活方式可預防58%"], "links": ["I1", "I2"], "book": "第6-3章《2型糖尿病》"}, {"id": "H4", "c": 7, "label": "脂肪肝", "q": "醫生說孩子有脂肪肝", "sub": "約40%的肥胖兒童存在，是沒有症狀的沉默疾病", "rem": ["約40%的肥胖兒童有脂肪肝，且沒有症狀", "只要減輕3–5%的體重，肝臟脂肪就會減少", "把汽水和果汁換成水"], "links": ["H6"], "book": "第6-4章《脂肪肝》"}, {"id": "H5", "c": 7, "label": "血壓·膽固醇", "q": "要檢查血壓和膽固醇嗎？", "sub": "肥胖兒童10–30%有高血壓，40–50%血脂異常", "rem": ["肥胖兒童可能無症狀地出現高血壓和高膽固醇", "所有孩子在9–11歲檢查一次，肥胖或有家族史者更早", "減重10%能大幅改善血壓和三酸甘油酯"], "links": ["H6"], "book": "第6-5章《高血壓與血脂異常》"}, {"id": "H6", "c": 7, "label": "代謝症候群", "q": "什麼是代謝綜合徵？", "sub": "五項標準中符合三項以上。青少年期是逆轉的黃金期", "rem": ["腰圍、三酸甘油酯、HDL、血壓、血糖中有三項以上即為代謝綜合徵", "30%的肥胖青少年有代謝綜合徵", "一年內慢慢減輕7–10%的體重，效果顯著"], "links": ["I2"], "book": "第6-6章《代謝綜合徵》"}, {"id": "I1", "c": 8, "label": "血糖監測儀", "q": "為什麼要用連續血糖監測儀？", "sub": "手臂上的感測器24小時顯示血糖，孩子能親眼看到", "rem": ["連續血糖監測儀透過手臂感測器24小時顯示血糖", "孩子親眼看到食物讓自己的血糖升高後，就會改變", "集中使用2–4周也有效果"], "links": ["G2"], "book": "第7-1章《連續血糖監測儀》"}, {"id": "I2", "c": 8, "label": "需要用藥？", "q": "肥胖需要用藥嗎？", "sub": "藥物不能代替生活方式。努力6個月後、符合標準時考慮", "rem": ["改變生活方式6個月以上、符合標準時才考慮用藥", "多數從二甲雙胍（Metformin）開始，必要時使用GLP-1", "每6個月評估效果，決定是否繼續"], "links": ["I3"], "book": "第7-2章《藥物治療的適應症》"}, {"id": "I3", "c": 8, "label": "GLP-1注射", "q": "週纖達（Wegovy）等GLP-1注射怎麼樣？", "sub": "最有效的減肥藥，利用人體自身的飽腹荷爾蒙", "rem": ["GLP-1注射利用飽腹荷爾蒙，減重10–15%", "用於12歲以上孩子，考慮到生長需慎重決定", "費用高、需長期使用，飲食和運動必須繼續"], "links": ["I4"], "book": "第7-3章《GLP-1受體激動劑》"}, {"id": "I4", "c": 8, "label": "要手術嗎？", "q": "會到需要手術的地步嗎？", "sub": "不可逆的最後手段，只在極端情況下考慮", "rem": ["肥胖手術是不可逆的最後手段", "生長接近結束、重度肥胖、治療無效、嚴重併發症必須全部符合", "手術後需要終身遵守飲食規則、補充營養和定期檢查"], "links": ["G2"], "book": "第7-4章《重度肥胖的手術治療》"}];
+const BOOK_URL="https://smartstore.naver.com/ibhb/products/13308605263";
+// 전자책 = 자라다 케어 앱의 「보호자 안내서」. #reader=장번호|장제목 으로 열면 그 장으로 바로 갑니다.
+const EBOOK_URL="https://jaradacare.com/app.html";
+const ebookKey=n=>{const m=/^(\d-\d)장\s*「([^」]+)」/.exec(n.book||"");return m?m[1]+"|"+m[2]+"|"+String(n.q||"").replace(/\|/g," "):""};
+const ebookHref=n=>EBOOK_URL+"#reader="+encodeURIComponent(ebookKey(n));
+let HOST_READER=false;   // 자라다 케어 앱 안에서 열렸으면 앱이 알려 줍니다 → 새 창 없이 앱의 전자책으로 바로
+addEventListener("message",e=>{if(e.data&&e.data.type==="jrd-host"&&e.data.reader)HOST_READER=true});
+try{if(parent!==window)parent.postMessage({type:"jrd-qmap-ready"},"*")}catch(e){}
+const VIDEO_BASE="videos/";
+const DRV={"H6": "1rsnz8spDI0neyk4xXPq66M-hFkmwTy9p", "H5": "1SOaHhiyn3gNf_fosB4t7qIetxCSiDJ1i", "G2": "1F6gYVqNZ15gEIs-iE30d_Bp33RuvSaAT", "I4": "1r1RHUOTEX60AvH6oaJVwGwkjxCQ7i5fm", "I3": "1oxqEoXmRJTOALu1y1_vH3o4FXwc3tZ2D", "I2": "1np2d4ryIABSGJQZzXmZLyMKXVYdR60Js", "I1": "1LOXRPHKzEAlCXmGYYdM4DnTmb_D6PA4r", "H4": "1TJpPKtAlpcLn57p0Clw-pnRb-7ASsGzs", "H3": "1vucAYCTCkXTjU9fL44t_9EGox7ZdDsNL", "H2": "1it5l1MZ7XeE2mJtM8RTGJOJWMutIxQbD", "H1": "17P2CrJBILh8KIfHImpirlPo2DlV1Xbs5", "G3": "1HHXvrgU2fG4hjWGIK6TSPtm8feS4-Flk", "G1": "1yJw7RiVb9mIQFL8qsSeNrVDEdqL89Kkd", "F5": "188iHWLwIoBkdLi7iWfJ3f5Z4B53sLUP2", "F4": "1kndLTotIH5HuFZm-bVry5I2TEEU2pHBN", "F3": "1Z0Hv7VX3pkqo19eAngm6S63_SeDdW_d1", "F2": "15Qe37XvW6KJbxSCw8hwBJ6ivXu45X7mz", "F1": "1aQUKisOyFVZdQvWaElucx_Ckvs8QqYI6", "E7": "1SXXCdUIM7fjkwCD7SGsNnlxivVfso9O5", "E6": "1g9PfuSduyMYM7t48FUWu3E_c6lqw70b0", "E5": "17PQ88kgLgel-ZC_xj29dGuKren_RG7OL", "E4": "1QBIC3-OQTec4yTwW3Y_BLQU3Nlyactf8", "E3": "17xny8r7a07MwkSlHzu1m_VJgj27wPvQZ", "E2": "1jcTu3T4foy8QxeF8801VJz1u3tV_e4q4", "E1": "1NUFLG4A-EoJloM0DxvT8Zd7C7IgTuVKr", "D5": "1NoaEPY0nPEGWNdmvCn0uJ6O7MkXQm5P5", "D4": "1_uq5T6J58NI1MAguKxvkXEF0E6iyE-x-", "D3": "1lhsigQEojp7GZlHVAolxEzC7S-4sEkQj", "D2": "1Hv9IBl-EUYww9JrsGdRJAchW_F-_ENqB", "D1": "1CSmtvENi6jLnkQcnlyNiWnGT7L5g296F", "C7": "1zZNqnkh6qfDbqk-yL5gYKxLONfwuswov", "C6": "1JfxCQIT2O7ggPTyscdesvWN0-eiApuox", "C5": "1VpjlPaDPz55bpAlAREvCCHGmYnWS_PGo", "C4": "16_QS_5497xQCplcWqgENQBfgLF5duexV", "C3": "1X5h6JVXR9E3oi9mwmJuakGRfN72gfQ6l", "C2": "1YtIWQP9FlSeBwxZa7Cw96E0CWNYqvQ6X", "C1": "1T0Cg3pV7CMolzMx8MrAvy-XmD4HYXFXc", "B3": "1Aob0AtP2EtwQLJITQraKQuyFpFmnw4Q9", "B2": "1c-HkWYiUYK9bLET-_KlWcOG7waPRFGu8", "B1": "1Wl2QaSVoAKZB0NLEF3fvoAPqlnUdThaf", "A5": "1320rJbbr0R36LBEmS9KEblKesnNeDjzY", "A4": "1PJV6fvbH20tRXgdZ_onuYS0eYUR5dD71", "A3": "1uH0bQSyctSsEkSTmteguusNpiMpnfB9G", "A2": "1AMtlx54ZTc69KGAly1BmJIpZ9vR76F7y", "A1": "1vxYeiVuqPWgXXkGKckGsmEhDJtZ29P_K"};            // 영상 업로드 후: videos/node_A1_ko.mp4
+const VIDEO_READY=new Set(["A1", "A2", "A3", "A4", "A5", "B1", "B2", "B3", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "D1", "D2", "D3", "D4", "D5", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "F1", "F2", "F3", "F4", "F5", "G1", "G2", "G3", "H1", "H2", "H3", "H4", "H5", "H6", "I1", "I2", "I3", "I4"]);   // 영상이 있는 노드
+const DUR={"A1": 97, "A2": 89, "A3": 88, "A4": 87, "A5": 106, "B1": 84, "B2": 84, "B3": 91, "C1": 90, "C2": 85, "C3": 88, "C4": 87, "C5": 83, "C6": 93, "C7": 102, "D1": 91, "D2": 94, "D3": 82, "D4": 88, "D5": 85, "E1": 97, "E2": 88, "E3": 99, "E4": 76, "E5": 83, "E6": 106, "E7": 111, "F1": 81, "F2": 74, "F3": 82, "F4": 89, "F5": 84, "G1": 100, "G2": 97, "G3": 95, "H1": 98, "H2": 96, "H3": 99, "H4": 101, "H5": 116, "H6": 103, "I1": 99, "I2": 97, "I3": 101, "I4": 99};                      // 노드별 영상 길이(초)
+const mmss=t=>"{m}分{s}秒".replace("{m}",Math.floor(t/60)).replace("{s}",String(Math.round(t%60)).padStart(2,"0"));
+
+const byId=Object.fromEntries(NODES.map(n=>[n.id,n]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// 3D layout: cluster centres on a sphere, nodes around them
+const fib=(n,i)=>{const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),t=i*2.399963;return[Math.cos(t)*r,y,Math.sin(t)*r]};
+CATS.forEach((c,i)=>{c.p=fib(CATS.length,i).map(v=>v*1.32)});
+CATS.forEach((c,ci)=>{const ms=NODES.filter(n=>n.c===ci);ms.forEach((n,k)=>{const f=fib(ms.length+1,k+(ci%2?0:1));n.p=c.p.map((v,j)=>v+f[j]*.36)})});
+const EDGES=[];const seen=new Set();
+NODES.forEach(n=>n.links.forEach(l=>{const k=[n.id,l].sort().join();if(!seen.has(k)&&byId[l]){seen.add(k);EDGES.push([n,byId[l]])}}));
+NODES.forEach(n=>{n.inc=NODES.filter(m=>m.links.includes(n.id)).map(m=>m.id)});
+const STARS=Array.from({length:180},(_,i)=>{const f=fib(180,i),r=3.2+((i*37)%17)/10;return{p:f.map(v=>v*r),a:.15+((i*13)%10)/22}});
+
+const cv=document.getElementById("cv"),g=cv.getContext("2d");
+let W=0,H=0,DPR=1;
+if(!g.roundRect)g.roundRect=function(x,y,w,h){this.rect(x,y,w,h)};
+const cam={yaw:.5,pitch:-.25,zoom:1,ty:.5,tp:-.25,tz:1};
+let sel=null,cat=-1,dragging=false,lastInteract=performance.now(),screen=[],labelHits=[];
+
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;g.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener("resize",resize);resize();
+
+function rot(p){const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
+ let x=p[0]*cy+p[2]*sy,z=-p[0]*sy+p[2]*cy,y=p[1];const y2=y*cp-z*sp,z2=y*sp+z*cp;return[x,y2,z2]}
+function view(){const wide=W>=900,sheet=document.getElementById("sheet").classList.contains("on");
+ const cx=wide&&sheet?(W-420)/2:W/2;const top=150,bot=sheet&&!wide?H*.62:0;const cy=top+(H-top-bot)/2+ (wide?0:10);
+ const f=Math.min(wide&&sheet?W-420:W,H-top-bot)*(W<600?.25:.30)*cam.zoom;return{cx,cy,f}}
+function proj(p,v){const r=rot(p),d=3.4,s=v.f*d/(d-r[2]);return{x:v.cx+r[0]*s,y:v.cy-r[1]*s,z:r[2],s}}
+function rgba(hex,a){const n=parseInt(hex.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
+function focusSet(){if(sel){return new Set([sel.id,...sel.links,...sel.inc])}if(cat>=0)return new Set(NODES.filter(n=>n.c===cat).map(n=>n.id));return null}
+
+function aimAt(p){const r=Math.hypot(p[0],p[2]);cam.ty=Math.atan2(-p[0],p[2]);cam.tp=Math.atan2(p[1],r);
+ // shortest yaw turn
+ while(cam.ty-cam.yaw>Math.PI)cam.ty-=2*Math.PI;while(cam.ty-cam.yaw<-Math.PI)cam.ty+=2*Math.PI}
+
+function draw(t){
+ const idle=!dragging&&!sel&&cat<0&&t-lastInteract>2500&&!RM;
+ if(idle){cam.yaw+=.0016;cam.ty=cam.yaw}
+ const k=RM?1:.08;cam.yaw+=(cam.ty-cam.yaw)*k;cam.pitch+=(cam.tp-cam.pitch)*k;cam.zoom+=(cam.tz-cam.zoom)*k;
+ g.clearRect(0,0,W,H);const v=view(),F=focusSet();
+ for(const s of STARS){const q=proj(s.p,v);if(q.s<=0)continue;g.fillStyle=`rgba(230,240,235,${s.a*(.4+.6*(q.z+4)/8)})`;g.fillRect(q.x,q.y,1.3,1.3)}
+ const dep=z=>Math.max(.25,Math.min(1,.62+z*.38));
+ // nebulae
+ CATS.forEach((c,i)=>{const q=proj(c.p,v);c.P=q;const on=!F||(cat===i)||(sel&&sel.c===i);const R=q.s*.52;
+  const gr=g.createRadialGradient(q.x,q.y,0,q.x,q.y,R);gr.addColorStop(0,rgba(c.col,(on?.16:.05)*dep(q.z)));gr.addColorStop(1,rgba(c.col,0));g.fillStyle=gr;g.beginPath();g.arc(q.x,q.y,R,0,7);g.fill()});
+ NODES.forEach(n=>n.P=proj(n.p,v));
+ // edges
+ for(const[a,b]of EDGES){const hot=sel&&(a===sel||b===sel),dim=F&&!(F.has(a.id)&&F.has(b.id));
+  const al=hot?.85:dim?.04:.16*dep((a.P.z+b.P.z)/2);
+  if(hot){const gr=g.createLinearGradient(a.P.x,a.P.y,b.P.x,b.P.y);gr.addColorStop(0,rgba(CATS[a.c].col,al));gr.addColorStop(1,rgba(CATS[b.c].col,al));g.strokeStyle=gr;g.lineWidth=1.8}
+  else{g.strokeStyle=`rgba(220,235,228,${al})`;g.lineWidth=1}
+  g.beginPath();g.moveTo(a.P.x,a.P.y);g.lineTo(b.P.x,b.P.y);g.stroke()}
+ // nodes back to front
+ const order=[...NODES].sort((a,b)=>a.P.z-b.P.z);screen=[];
+ for(const n of order){const q=n.P,c=CATS[n.c].col,dim=F&&!F.has(n.id),d=dep(q.z),isS=n===sel;
+  const r=Math.max(3,q.s*(isS?.05:.034)),al=dim?.18:d;
+  const gl=g.createRadialGradient(q.x,q.y,0,q.x,q.y,r*3.4);gl.addColorStop(0,rgba(c,(isS?.55:.32)*al));gl.addColorStop(1,rgba(c,0));
+  g.fillStyle=gl;g.beginPath();g.arc(q.x,q.y,r*3.4,0,7);g.fill();
+  const body=g.createRadialGradient(q.x-r*.35,q.y-r*.4,r*.1,q.x,q.y,r);body.addColorStop(0,rgba("#ffffff",.9*al));body.addColorStop(.35,rgba(c,al));body.addColorStop(1,rgba(c,.75*al));
+  g.fillStyle=body;g.beginPath();g.arc(q.x,q.y,r,0,7);g.fill();
+  if(isS){g.strokeStyle=rgba("#ffffff",.9);g.lineWidth=2;g.beginPath();g.arc(q.x,q.y,r+5+Math.sin(t/300)*1.5,0,7);g.stroke()}
+  screen.push({n,x:q.x,y:q.y,r:Math.max(r*1.8,24),rv:Math.max(r+6,12),z:q.z,dim})}
+ // cluster titles
+ g.textAlign="center";g.textBaseline="middle";
+ CATS.forEach((c,i)=>{const q=c.P,on=!F||cat===i||(sel&&sel.c===i);const a=(on?.95:.25)*Math.max(0,Math.min(1,.4+q.z*.7));if(a<.05)return;
+  g.font=`700 ${Math.round(Math.max(13,q.s*.055))}px "Noto Sans TC",sans-serif`;g.fillStyle=rgba(c.col,a);g.fillText(c.name,q.x,q.y-q.s*.44)});
+ // labels, greedy no-overlap, front first
+ const boxes=[];labelHits=[];const pri=n=>(n===sel?3:F&&F.has(n.id)?2:0)+n.P.z;
+ const cand=[...NODES].sort((a,b)=>pri(b)-pri(a));
+ g.font='500 13px "Noto Sans TC",sans-serif';
+ for(const n of cand){const q=n.P,forced=F&&F.has(n.id);if(F&&!forced)continue;if(!forced&&q.z<-.15)continue;
+  const tw=g.measureText(n.label).width+14,bx=q.x-tw/2,by=q.y+Math.max(9,q.s*.04)+4,bh=22;
+  if(boxes.some(b=>bx<b[0]+b[2]&&bx+tw>b[0]&&by<b[1]+b[3]&&by+bh>b[1]))continue;boxes.push([bx,by,tw,bh]);labelHits.push({n,x:bx-4,y:by-4,w:tw+8,h:bh+8});
+  const a=forced?1:Math.max(.35,Math.min(1,.55+q.z*.6));
+  g.fillStyle=`rgba(7,20,15,${.72*a})`;g.beginPath();g.roundRect(bx,by,tw,bh,11);g.fill();
+  g.fillStyle=n===sel?"#ffffff":`rgba(242,239,230,${a})`;g.fillText(n.label,q.x,by+bh/2+.5)}
+ requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+
+// pointer: drag / pinch / tap
+const pts=new Map();let down=null,pinch0=0,zoom0=1;
+cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);lastInteract=performance.now();
+ if(pts.size===1)down={x:e.clientX,y:e.clientY,moved:false,yaw:cam.ty,pitch:cam.tp,tol:e.pointerType==="mouse"?6:14};
+ if(pts.size===2){const[a,b]=[...pts.values()];pinch0=Math.hypot(a[0]-b[0],a[1]-b[1]);zoom0=cam.tz}});
+cv.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pts.size===2){const[a,b]=[...pts.values()];cam.tz=Math.max(.6,Math.min(2.4,zoom0*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch0));if(down)down.moved=true;return}
+ if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.hypot(dx,dy)>down.tol){down.moved=true;dragging=true}
+ if(down.moved){cam.ty=down.yaw+dx*.0065;cam.tp=Math.max(-1.3,Math.min(1.3,down.pitch+dy*.0065));if(RM){cam.yaw=cam.ty;cam.pitch=cam.tp}}});
+const up=e=>{pts.delete(e.pointerId);lastInteract=performance.now();
+ if(down&&!down.moved&&pts.size===0){const X=down.x,Y=down.y,near=(lim,w)=>{let h=null,bd=1e9;for(const s of screen){const d=Math.hypot(s.x-X,s.y-Y)/s[lim]+(s.dim?.35:0)-(s.z>0?w:0);if(d<1&&d<bd){bd=d;h=s}}return h};
+  let hit=near("rv",.1)||labelHits.find(b=>X>=b.x&&X<=b.x+b.w&&Y>=b.y&&Y<=b.y+b.h)||near("r",.15);
+  if(hit)open(hit.n.id);else if(sel)close()}
+ if(pts.size===0){down=null;dragging=false}};
+cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+cv.addEventListener("wheel",e=>{e.preventDefault();cam.tz=Math.max(.6,Math.min(2.4,cam.tz*Math.exp(-e.deltaY*.0012)));lastInteract=performance.now()},{passive:false});
+addEventListener("keydown",e=>{if(e.key==="Escape"){if(listEl.classList.contains("on"))closeList();else close()}
+ if(e.target.tagName==="INPUT")return;if(e.key==="ArrowLeft")cam.ty-=.3;if(e.key==="ArrowRight")cam.ty+=.3;if(e.key==="ArrowUp")cam.tp-=.2;if(e.key==="ArrowDown")cam.tp+=.2;lastInteract=performance.now()});
+
+// chips
+const chipsEl=document.getElementById("chips");
+chipsEl.innerHTML=`<button class="chip" data-c="-1" aria-pressed="true">全部</button>`+CATS.map((c,i)=>`<button class="chip" data-c="${i}" aria-pressed="false" style="--c:${c.col}"><i></i>${esc(c.name)} <small>${NODES.filter(n=>n.c===i).length}</small></button>`).join("");
+function setCat(i){cat=i;sel=null;sheet.classList.remove("on");if(location.hash)history.replaceState(null,"",location.pathname+location.search);
+ chipsEl.querySelectorAll(".chip").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.c===i)));
+ if(i>=0){aimAt(CATS[i].p);cam.tz=1.55}else cam.tz=1;lastInteract=performance.now()}
+chipsEl.addEventListener("click",e=>{const b=e.target.closest(".chip");if(b)setCat(+b.dataset.c)});
+
+// sheet
+const sheet=document.getElementById("sheet");
+function chipBtn(id,tag){const m=byId[id];return`<button class="nx" data-go="${m.id}" style="--c:${CATS[m.c].col}"><i></i><span>${esc(m.q)}${tag?` <em>${tag}</em>`:""}</span></button>`}
+function open(id,fromHash){const n=byId[id];if(!n)return;sel=n;cat=-1;
+ chipsEl.querySelectorAll(".chip").forEach(b=>b.setAttribute("aria-pressed","false"));
+ const c=CATS[n.c];const ready=VIDEO_READY.has(n.id);
+ sheet.style.setProperty("--c",c.col);
+ sheet.innerHTML=`<div class="grab"></div>
+ <div class="sh-top"><i></i>${esc(c.name)} · ${esc(n.id)}<button class="x" id="x" aria-label="關閉">×</button></div>
+ <h2>${esc(n.q)}</h2><p class="ans">${esc(n.sub)}</p>
+ <div class="vid">${ready?`<button type="button" class="dv" data-d="${DRV[n.id]}" style="background-image:url(${VIDEO_BASE}node_${n.id}.jpg)" aria-label="河在旭院長講解影片"><span class="pb"></span></button>`:`<div class="pl"><div class="pb"></div><b>院長講解影片準備中</b><span>約1分30秒 · 很快就能在這裡觀看</span></div><div class="doc">河在旭院長 · 三星佳拉達小兒青少年科</div>`}</div>
+ ${ready&&DUR[n.id]?`<p class="vmeta">河在旭院長講解影片 · ${mmss(DUR[n.id])}</p>`:""}
+ <h3>請記住</h3><ol class="rem">${n.rem.map(r=>`<li>${esc(r)}</li>`).join("")}</ol>
+ <div class="book"><div class="cover" aria-hidden="true">佳</div><p><b>書中詳細內容</b>《成長》 ${esc(n.book)}</p></div>
+ ${n.links.length?`<h3>繼續觀看</h3><div class="next">${n.links.map(l=>chipBtn(l)).join("")}</div>`:""}
+ ${n.inc.length?`<h3 style="margin-top:14px">這個問題之前</h3><div class="next">${n.inc.filter(x=>!n.links.includes(x)).map(l=>chipBtn(l)).join("")}</div>`:""}`;
+ sheet.classList.add("on");sheet.scrollTop=0;aimAt(n.p);cam.tz=1.45;
+ if(!fromHash&&location.hash!=="#"+n.id)history.replaceState(null,"",location.pathname+location.search+"#"+n.id);
+ document.getElementById("x").onclick=close;hint.style.opacity=0}
+function close(){sheet.querySelectorAll("video").forEach(v=>v.pause());sheet.querySelectorAll(".vid iframe").forEach(f=>f.remove());sel=null;sheet.classList.remove("on");cam.tz=1;lastInteract=performance.now()-1500;if(location.hash)history.replaceState(null,"",location.pathname+location.search)}
+sheet.addEventListener("click",e=>{const eb=e.target.closest("[data-ebook]");if(eb){e.preventDefault();if(HOST_READER){parent.postMessage({type:"jrd-reader",q:eb.dataset.ebook},"*");return}let w=null;try{w=window.open(eb.href,"_blank");if(w)w.opener=null}catch(_){}if(!w){try{top.location.href=eb.href}catch(_){location.href=eb.href}}return}
+ const b=e.target.closest("[data-go]");if(b)open(b.dataset.go)});
+
+// list
+const listEl=document.getElementById("list"),qEl=document.getElementById("q"),groups=document.getElementById("groups");
+function renderList(f=""){const s=f.trim();groups.innerHTML=CATS.map((c,i)=>{const ms=NODES.filter(n=>n.c===i&&(!s||(n.q+n.sub+n.label+n.rem.join(" ")).includes(s)));
+ return ms.length?`<div class="grp" style="--c:${c.col}"><h3><i></i>${esc(c.name)}</h3>${ms.map(n=>`<button data-open="${n.id}"><em>${n.id}</em><span>${esc(n.q)}</span></button>`).join("")}</div>`:""}).join("")||`<p class="foot">沒有與「${esc(s)}」相符的問題，請換個詞試試。</p>`}
+function closeList(){listEl.classList.remove("on")}
+document.getElementById("openList").onclick=()=>{renderList(qEl.value);listEl.classList.add("on");qEl.focus()};
+document.getElementById("closeList").onclick=closeList;
+qEl.addEventListener("input",()=>renderList(qEl.value));
+groups.addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b){closeList();open(b.dataset.open)}});
+
+const hint=document.getElementById("hint");setTimeout(()=>hint.style.opacity=0,6000);
+function route(){const h=location.hash.slice(1);if(byId[h])open(h,true)}
+addEventListener("hashchange",route);route();
+}
+</script>
+<script>document.getElementById("lng").onchange=e=>{location.href=e.target.value+location.hash}</script>
+<script>document.addEventListener("click",e=>{const b=e.target.closest(".vid .dv");if(!b)return;const f=document.createElement("iframe");f.src="https://drive.google.com/file/d/"+b.dataset.d+"/preview";f.allow="autoplay; fullscreen";f.allowFullscreen=true;f.title=b.getAttribute("aria-label");b.replaceWith(f)})</script>
+</body>
+</html>

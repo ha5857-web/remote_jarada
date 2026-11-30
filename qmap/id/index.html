@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="id" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Peta Pertanyaan Jarada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+.vid .dv{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;background:#000 center/cover no-repeat;display:grid;place-items:center;cursor:pointer}.vid .dv .pb{background:rgba(0,0,0,.45)}.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+
+/* VOICE: 진료실의 차분함 — 밤하늘처럼 고요하고, 글씨는 또렷하게
+   IDEA: 아이 성장의 질문들로 그린 별자리 지도(플라네타리움)
+   PICTURE: 화면 전체를 채우는 3D 질문 성단, 주제마다 하나의 성운
+   COLOUR and TYPE: 깊은 숲빛 밤 #07140F, 주제별 6색 별, 크림 글씨 / IBM Plex Sans KR
+   LAYOUT: 지도 풀블리드, 위에 제목과 주제 칩, 질문을 누르면 아래(넓으면 오른쪽) 카드 */
+:root{color-scheme:dark;--bg:#07140f;--ink:#f2efe6;--mut:#9fb3aa;--line:rgba(242,239,230,.12);--card:#0f211b;--card2:#152c24;--or:#e9a23b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 90% at 50% 40%,#123127 0%,#0a1c16 45%,#050e0b 100%);color:var(--ink);font:16px/1.55 "Noto Sans",system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#cv:active{cursor:grabbing}
+header{position:fixed;top:0;left:0;right:0;padding:16px max(4vw,16px) 0;pointer-events:none;z-index:3}
+.top{display:flex;align-items:center;gap:12px}
+.logo{flex:none;width:34px;height:34px;border-radius:50%;background:var(--or);display:grid;place-items:center;font-weight:700;color:#fff;font-size:15px}
+h1{margin:0;font-size:20px;line-height:1.15;font-weight:700;letter-spacing:-.01em}
+.sub{margin:2px 0 0;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb{margin-left:auto;display:flex;gap:8px;pointer-events:auto}
+.ib{height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:rgba(10,28,22,.7);backdrop-filter:blur(8px);cursor:pointer;font-size:14px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.ib:hover{background:rgba(30,60,48,.8)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:14px 0 6px;pointer-events:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:rgba(10,28,22,.65);backdrop-filter:blur(8px);font-size:14px;cursor:pointer;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.chip[aria-pressed=true]{background:var(--ink);color:#0b1a15;border-color:var(--ink)}
+.chip small{opacity:.6;font-size:12px}
+:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+#hint{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:13px;color:var(--mut);background:rgba(10,28,22,.7);padding:8px 14px;border-radius:18px;border:1px solid var(--line);transition:opacity .6s;pointer-events:none;white-space:nowrap;z-index:2}
+#sheet{position:fixed;z-index:5;left:0;right:0;bottom:0;max-height:62vh;overflow-y:auto;background:var(--card);border-radius:22px 22px 0 0;border-top:1px solid var(--line);box-shadow:0 -20px 60px rgba(0,0,0,.45);transform:translateY(105%);transition:transform .45s cubic-bezier(.2,.8,.2,1);padding:10px 20px calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+#sheet.on{transform:none}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+.sh-top{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
+.sh-top i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.x{margin-left:auto;width:44px;height:44px;border-radius:50%;border:0;background:var(--card2);cursor:pointer;font-size:20px;line-height:1}
+#sheet h2{margin:6px 0 6px;font-size:24px;line-height:1.25;font-weight:700;text-wrap:balance}
+.ans{margin:0 0 16px;color:#d9e4de;font-size:16px}
+.vid{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#1e5b45,#0d2a20);display:grid;place-items:center;margin-bottom:18px;border:1px solid var(--line)}
+.vid video{position:absolute;inset:0;width:100%;height:100%;background:#000}
+.vid .pl{display:grid;justify-items:center;gap:8px;text-align:center;padding:12px}
+.vid .pb{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);display:grid;place-items:center}
+.vid .pb::after{content:"";border-left:16px solid rgba(255,255,255,.75);border-top:10px solid transparent;border-bottom:10px solid transparent;margin-left:4px}
+.vid b{font-size:15px}.vid span{font-size:13px;color:var(--mut)}
+.vmeta{margin:-10px 0 18px;font-size:13px;color:var(--mut)}
+.vid .doc{position:absolute;left:14px;bottom:12px;font-size:12px;color:#cfe0d7}
+h3{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--mut)}
+ol.rem{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:8px}
+ol.rem li{display:grid;grid-template-columns:26px 1fr;gap:8px;font-size:15px;line-height:1.5}
+ol.rem li::before{content:counter(r);counter-increment:r;width:24px;height:24px;border-radius:50%;background:var(--c);color:#0b1a15;font-weight:700;font-size:13px;display:grid;place-items:center;margin-top:1px}
+ol.rem{counter-reset:r}
+.book{display:flex;gap:14px;align-items:center;padding:14px;border-radius:14px;background:var(--card2);margin-bottom:18px;border:1px solid var(--line)}
+.cover{flex:none;width:44px;height:60px;border-radius:4px 7px 7px 4px;background:linear-gradient(90deg,#174a37 0 12%,#1e5b45 12%);display:grid;place-items:center;font-weight:700;color:var(--or);box-shadow:2px 3px 0 rgba(0,0,0,.3)}
+.book p{margin:0;font-size:14px;line-height:1.45}
+.book p b{display:block;font-size:15px}
+.book a{color:var(--or);font-size:13px;text-decoration:none;font-weight:600}
+.bk-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bk-acts a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);font-size:13.5px}
+.bk-acts a.eb{background:var(--or);color:#1b1206;border-color:var(--or)}
+.bk-note{display:block;margin-top:6px;font-size:12px;color:var(--mut)}
+.next{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.nx{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:transparent;cursor:pointer;text-align:left;font-size:14px}
+.nx:hover{background:var(--card2)}
+.nx i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.nx em{font-style:normal;color:var(--mut);font-size:12px}
+#list{position:fixed;inset:0;z-index:6;background:rgba(5,14,11,.96);backdrop-filter:blur(6px);display:none;overflow-y:auto;padding:18px max(5vw,16px) 40px}
+#list.on{display:block}
+.lh{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto 14px}
+.lh h2{margin:0;font-size:20px}
+#q{width:100%;max-width:760px;display:block;margin:0 auto 18px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;font:16px "Noto Sans",sans-serif}
+.grp{max-width:760px;margin:0 auto 18px}
+.grp h3{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:15px}
+.grp h3 i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.grp button{display:flex;width:100%;gap:12px;align-items:baseline;padding:12px 4px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;text-align:left;font-size:15px}
+.grp button em{font-style:normal;color:var(--mut);font-size:13px;flex:none;width:26px}
+.foot{max-width:760px;margin:24px auto 0;font-size:13px;color:var(--mut)}
+@media(min-width:900px){
+ #sheet{left:auto;top:0;width:420px;max-height:none;border-radius:0;border-top:0;border-left:1px solid var(--line);transform:translateX(105%);padding:24px 28px 32px}
+ #sheet.on{transform:none}.grab{display:none}
+ h1{font-size:22px}
+}
+@media(prefers-reduced-motion:reduce){#sheet{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Peta pertanyaan. Gunakan tombol Daftar untuk melihat semua pertanyaan."></canvas>
+<header>
+ <div class="top">
+  <div class="logo" aria-hidden="true">J</div>
+  <div><h1>Peta Pertanyaan Jarada</h1><p class="sub">Klinik Pediatri Samsung Jarada</p></div>
+  <div class="tb" style="gap:8px;display:flex"><label class="lgw" style="position:relative;flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(10,28,22,.7);display:grid;place-items:center;color:inherit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg><select id="lng" aria-label="Language" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px"><option value="../">한국어</option><option value="../en/">English</option><option value="../zh_hans/">简体中文</option><option value="../zh_hant/">繁體中文</option><option value="../ja/">日本語</option><option value="../vi/">Tiếng Việt</option><option value="../th/">ไทย</option><option value="../id/" selected>Bahasa Indonesia</option><option value="../es/">Español</option><option value="../ar/">العربية</option><option value="../mn/">Монгол</option></select></label><button class="ib" id="openList" aria-label="Lihat daftar pertanyaan">☰ Daftar</button></div>
+ </div>
+ <nav class="chips" id="chips" aria-label="Topik"></nav>
+</header>
+<div id="hint">Seret untuk memutar, ketuk bintang untuk membuka pertanyaan</div>
+<aside id="sheet" aria-live="polite"></aside>
+<section id="list" aria-label="Semua pertanyaan">
+ <div class="lh"><h2>Semua pertanyaan</h2><button class="x" id="closeList" aria-label="Tutup" style="margin-left:auto">×</button></div>
+ <input id="q" type="search" placeholder="Cari pertanyaan (mis. usia tulang, suntikan, vitamin)" autocomplete="off">
+ <div id="groups"></div>
+ <p class="foot">Video dan isi berdasarkan buku "Jarada" karya dr. Ha Jae-wook. Untuk keputusan medis, konsultasikan dengan dokter Anda.</p>
+</section>
+<script>
+{
+const CATS=[{"name": "Pertumbuhan tinggi", "col": "#3CC2A0"}, {"name": "Usia tulang", "col": "#F0B44C"}, {"name": "Pubertas dini", "col": "#EE6A8E"}, {"name": "Terapi penekan", "col": "#9A93F5"}, {"name": "Hormon pertumbuhan", "col": "#4AA8E8"}, {"name": "Gaya hidup", "col": "#AED65E"}, {"name": "Obesitas anak", "col": "#F2895E"}, {"name": "Komplikasi metabolik", "col": "#D07AE0"}, {"name": "Pengobatan obesitas", "col": "#F5D76E"}];
+const NODES=[{"id": "A1", "c": 0, "label": "Tumbuh baik?", "q": "Apakah anak saya tumbuh dengan baik?", "sub": "Bukan satu kali ukur, tetapi berapa cm bertambah dalam setahun", "rem": ["Sebelum pubertas, pertumbuhan normal sekitar 5–7 cm per tahun", "Di bawah 4 cm/tahun sebelum pubertas berarti perlu dicari penyebabnya", "Ukur tiap 3–6 bulan dengan cara yang sama, lalu hitung per tahun"], "links": ["A2", "A3"], "book": "Bab 1-2 \"Mengukur dan Menilai Tinggi Anak\""}, {"id": "A2", "c": 0, "label": "Kali ini tumbuh sedikit", "q": "Kali ini tumbuh sedikit. Apakah masalah?", "sub": "Tinggi bertambah seperti anak tangga. Lihat garisnya, bukan satu titik", "rem": ["Tinggi bertambah seperti anak tangga, ada masa cepat dan lambat", "Buat titik tiap 6 bulan dan lihat sebagai garis", "Turun dua garis persentil atau di bawah 4 cm/tahun perlu diperiksa"], "links": ["A3", "B1"], "book": "Bab 1-2 \"Mengukur dan Menilai Tinggi Anak\""}, {"id": "A3", "c": 0, "label": "Di bawah persentil 3", "q": "Bagaimana jika di bawah persentil 3?", "sub": "Jika termasuk 3 yang terpendek dari 100 anak seusia, cari penyebabnya", "rem": ["Persentil 3 sampai 97 sebagian besar perbedaan normal", "Di bawah 3% atau turun dua garis berarti perlu dicari penyebabnya", "Periksa kecepatan tumbuh, usia tulang, darah, lalu tes stimulasi"], "links": ["A4", "B1", "A5"], "book": "Bab 1-2 \"Mengukur dan Menilai Tinggi Anak\""}, {"id": "A4", "c": 0, "label": "Orang tua telat tumbuh", "q": "Saya terlambat tumbuh. Anak saya juga?", "sub": "Terlambat tumbuh menurun dalam keluarga. Mulai lambat, tumbuh lebih lama", "rem": ["Terlambat tumbuh menurun dalam keluarga: mulai lambat dan lebih lama", "Usia tulang muda dengan kecepatan normal menunjukkan terlambat tumbuh", "Jika kecepatan tumbuh turun, jangan menyimpulkan sendiri; periksa penyebabnya"], "links": ["B1", "C1"], "book": "Bab 1-4 \"Segala Hal tentang Usia Tulang\""}, {"id": "A5", "c": 0, "label": "Tes hormon pertumbuhan", "q": "Bagaimana tes hormon pertumbuhan dilakukan?", "sub": "Obat perangsang dipakai untuk melihat apakah hormon pertumbuhan keluar cukup", "rem": ["Tes stimulasi adalah tes standar untuk memastikan defisiensi GH", "Tanpa puasa 8 jam, hasil bisa tidak akurat", "Kedua tes harus rendah untuk terapi yang ditanggung asuransi"], "links": ["E1", "E7", "A3"], "book": "Bab 2-2 \"Pemeriksaan Sebelum Terapi Hormon Pertumbuhan\""}, {"id": "B1", "c": 1, "label": "Rontgen tangan", "q": "Mengapa perlu rontgen tangan?", "sub": "Bentuk tulang tangan menunjukkan usia tubuh: usia tulang", "rem": ["Usia tulang adalah usia tubuh yang dibaca dari bentuk tulang tangan", "Tulang sesamoid di ibu jari menandakan pubertas sudah dekat", "Rontgen tiap 6 bulan hingga 1 tahun untuk melihat perubahan"], "links": ["B2"], "book": "Bab 1-4 \"Segala Hal tentang Usia Tulang\""}, {"id": "B2", "c": 1, "label": "Usia tulang muda", "q": "Usia tulang muda, apakah semuanya jadi tinggi?", "sub": "Waktu tersisa lebih banyak, tetapi hanya sekitar separuh menjadi tinggi", "rem": ["Usia tulang muda berarti lempeng tumbuh terbuka lebih lama", "Waktu tambahan tidak semuanya jadi tinggi, hanya sekitar separuh", "Jika kecepatan tumbuh lambat, cari penyebabnya"], "links": ["B3"], "book": "Bab 1-4 \"Segala Hal tentang Usia Tulang\""}, {"id": "B3", "c": 1, "label": "Tinggi prediksi", "q": "Apakah tinggi prediksi bisa dipercaya?", "sub": "Prediksi bukan takdir, melainkan menunjukkan arah", "rem": ["Galat: ±5–7 cm sebelum pubertas, ±2–3 cm di akhir pubertas", "Tinggi orang tua tidak dihitung, jadi lihat arah, bukan angka", "Makin akurat, makin sedikit waktu untuk mengubah"], "links": ["A2", "F1"], "book": "Bab 1-3 \"Tinggi Prediksi: Seberapa Tinggi Anak Saya?\""}, {"id": "C1", "c": 2, "label": "Kapan pubertas", "q": "Pubertas normal mulai di usia berapa?", "sub": "Batasnya 8 tahun untuk perempuan dan 9 tahun untuk laki-laki", "rem": ["Payudara sebelum 8 tahun (P) atau testis membesar sebelum 9 tahun (L) perlu dievaluasi", "Pada laki-laki, pubertas mulai saat volume testis 4 mL", "Lonjakan tinggi laki-laki datang 1–2 tahun setelah testis membesar"], "links": ["C2", "C7"], "book": "Bab 3-1 \"Apa Itu Pubertas Dini?\""}, {"id": "C2", "c": 2, "label": "Selalu diobati?", "q": "Apakah pubertas dini selalu harus diobati?", "sub": "Masalahnya bukan mulai lebih awal, tetapi berkembang cepat", "rem": ["Pada pubertas dini, kecepatan perkembangan lebih penting daripada usia mulai", "Awalnya periksa tinggi, fisik, dan usia tulang tiap 3 bulan", "Jika berkembang lambat, pantau tiap 6 bulan"], "links": ["C3", "B1"], "book": "Bab 3-1 \"Apa Itu Pubertas Dini?\""}, {"id": "C3", "c": 2, "label": "Tes LHRH", "q": "Bagaimana membaca hasil tes LHRH?", "sub": "Puncak LH 5 atau lebih berarti pubertas dini sentral", "rem": ["Tes LHRH mengambil darah selama 90 menit setelah suntikan", "Puncak LH 5 ke atas adalah pubertas dini sejati dan memenuhi syarat asuransi", "Jika borderline, pantau 3–6 bulan lalu putuskan"], "links": ["C4", "C6"], "book": "Bab 3-2 \"Diagnosis dan Pemeriksaan\""}, {"id": "C4", "c": 2, "label": "Perlu MRI?", "q": "Apakah anak laki-laki saya perlu MRI otak?", "sub": "Pada laki-laki, penyebab di otak relatif sering, jadi kami sarankan", "rem": ["Pubertas dini pada laki-laki relatif sering karena otak, jadi MRI disarankan", "Perempuan: wajib di bawah 6; 6–8 tergantung kecepatan dan gejala", "MRI perlu berbaring diam 20–30 menit"], "links": ["C5"], "book": "Bab 3-2 \"Diagnosis dan Pemeriksaan\""}, {"id": "C5", "c": 2, "label": "Jika tidak diobati", "q": "Tanpa terapi, berapa tinggi yang hilang?", "sub": "Laki-laki sekitar 20 cm, perempuan sekitar 10 cm di bawah tinggi genetik", "rem": ["Tanpa terapi, dilaporkan hilang sekitar 20 cm (L) dan 10 cm (P)", "Meski tinggi sekarang, lempeng tumbuh menutup awal dan tinggi akhir turun", "Evaluasi dini adalah kunci melindungi tinggi akhir"], "links": ["D1"], "book": "Bab 3-4 \"Terapi Analog GnRH\""}, {"id": "C6", "c": 2, "label": "Kenapa kriteria asuransi", "q": "Mengapa mulai saat masih memenuhi syarat asuransi?", "sub": "Terapi berlangsung bertahun-tahun, jadi selisih total biaya besar", "rem": ["Asuransi perlu syarat usia mulai, LH 5 ke atas, usia tulang, dan usia terapi", "Terapi 2–4 tahun, jadi ditanggung atau tidak sangat berpengaruh", "Jika khawatir, periksakan lebih awal agar ada catatan"], "links": ["D1"], "book": "Bab 3-6 \"Asuransi dan Biaya\""}, {"id": "C7", "c": 2, "label": "Hanya payudara", "q": "Hanya payudara yang tumbuh. Pubertas dini?", "sub": "Telarke dini saja: lebih dari 90% hilang sendiri", "rem": ["Telarke dini saja: lebih dari 90% hilang sendiri", "Tanpa rambut atau lonjakan, usia tulang normal, LH di bawah 2 menunjukkan telarke dini", "Pantau tiap 3–6 bulan; nilai ulang lebih cepat jika perubahan makin cepat"], "links": ["C3", "C2"], "book": "Bab 3-3 \"Telarke Dini\""}, {"id": "D1", "c": 3, "label": "Suntik penekan", "q": "Apakah suntik penekan membuat anak lebih tinggi?", "sub": "Tidak menambah tinggi, tetapi mencegah kehilangan tinggi", "rem": ["Suntik penekan tidak menambah tinggi, tetapi mencegah kehilangan", "Memperlambat usia tulang dan menjaga lempeng tumbuh terbuka lebih lama", "Dipakai lebih dari 40 tahun; pubertas kembali normal setelah berhenti"], "links": ["D2"], "book": "Bab 3-4 \"Terapi Analog GnRH\""}, {"id": "D2", "c": 3, "label": "Berhasil?", "q": "Bagaimana tahu penekanan berhasil?", "sub": "Jika selisih usia tulang dan usia sebenarnya tidak melebar, berarti berhasil", "rem": ["Tanda utama: selisih usia tulang dan usia sebenarnya tetap stabil", "Bulan ke-3, tes darah 30 menit setelah suntik untuk memastikan", "Perdarahan ringan setelah suntik pertama normal; lebih dari 2 minggu, hubungi kami"], "links": ["D3", "D5"], "book": "Bab 3-4 \"Terapi Analog GnRH\""}, {"id": "D3", "c": 3, "label": "1 bulan vs 3 bulan", "q": "Apa beda sediaan 1 bulan dan 3 bulan?", "sub": "Efeknya sama; pilih yang sesuai dengan kehidupan keluarga", "rem": ["Sediaan 1 bulan dan 3 bulan sama efektif dan aman", "Terlambat membuat hormon naik lagi, jadi tepati jadwal", "Pada 3–6 bulan pertama, anak bisa tampak tumbuh lebih cepat"], "links": ["D4"], "book": "Bab 3-4 \"Terapi Analog GnRH\""}, {"id": "D4", "c": 3, "label": "Sampai kapan", "q": "Berapa lama terapi penekan berlangsung?", "sub": "Berhenti saat usia tulang mencapai masa pubertas normal teman seusianya", "rem": ["Terapi berhenti saat usia tulang sekitar 12 (P) dan 13 (L)", "Pubertas dimulai lagi setelah berhenti, itu normal", "Asuransi menanggung sampai 11 (P) dan 12 (L) tahun"], "links": ["E1"], "book": "Bab 3-4 \"Terapi Analog GnRH\""}, {"id": "D5", "c": 3, "label": "Berat naik", "q": "Bagaimana jika berat naik selama terapi?", "sub": "Lemak adalah bahan hormon seks dan saklar pubertas", "rem": ["Lemak adalah bahan hormon seks, dan leptin mempercepat pubertas", "Kenaikan berat selama terapi bisa melemahkan penekanan", "Jangan biarkan anak kelaparan; tujuannya tumbuh tinggi dengan berat tetap"], "links": ["F1", "F3", "G1"], "book": "Bab 5-2 \"Mengapa Obesitas Menyebabkan Pubertas Dini\""}, {"id": "E1", "c": 4, "label": "Terapi kombinasi", "q": "Apakah anak perlu tambahan hormon pertumbuhan?", "sub": "Dipertimbangkan jika tumbuh terlalu lambat atau prediksi terlalu rendah saat penekanan", "rem": ["Pertimbangkan GH jika di bawah 4 cm/tahun atau prediksi di bawah persentil 3", "Putuskan setelah 6–12 bulan penekan saja", "GH tambahan umumnya tidak ditanggung, jadi diskusikan dengan cermat"], "links": ["E2"], "book": "Bab 3-5 \"Terapi Kombinasi Hormon Pertumbuhan\""}, {"id": "E2", "c": 4, "label": "Tes sebelum GH", "q": "Pemeriksaan apa sebelum hormon pertumbuhan?", "sub": "Pertama, rontgen tulang belakang untuk memeriksa skoliosis", "rem": ["Sebelum GH, rontgen tulang belakang untuk memeriksa skoliosis", "IGF-1, tiroid, dan gula darah sebagai nilai awal", "Selama terapi: darah tiap 3–6 bulan, usia tulang tiap 6–12 bulan"], "links": ["E3"], "book": "Bab 2-5 \"Efek Samping dan Pemantauan\""}, {"id": "E3", "c": 4, "label": "Dosis dan cara", "q": "Dosis dan cara menyuntik hormon pertumbuhan?", "sub": "Mulai dosis rendah, sesuaikan dengan IGF-1. 6–7 kali seminggu, sebelum tidur", "rem": ["Hormon pertumbuhan dimulai dosis rendah dan disesuaikan dengan IGF-1", "Suntik 6–7 kali seminggu, tepat sebelum tidur", "Ganti lokasi, tekan penuh, tahan 10 detik"], "links": ["E4"], "book": "Bab 2-6 \"Cara Menyuntik Hormon Pertumbuhan\""}, {"id": "E4", "c": 4, "label": "Lupa suntik", "q": "Lupa menyuntik dua hari, bagaimana?", "sub": "Lupa sehari tidak apa-apa; yang bermasalah adalah lupa berturut-turut", "rem": ["Lupa sehari: besoknya dosis biasa", "Jangan pernah menyuntik dosis ganda", "Lupa berturut-turut menurunkan efek; jadikan kebiasaan dan catat"], "links": ["E5"], "book": "Bab 2-6 \"Cara Menyuntik Hormon Pertumbuhan\""}, {"id": "E5", "c": 4, "label": "Saat demam", "q": "Anak demam, boleh disuntik?", "sub": "Jika anak masih cukup segar, boleh disuntik seperti biasa", "rem": ["Pilek ringan dan anak segar: suntik seperti biasa", "Sangat lemas atau muntah: libur sehari dan tanyakan kami", "Sakit kepala dengan muntah, pincang, atau gangguan penglihatan: segera hubungi"], "links": [], "book": "Bab 2-6 \"Cara Menyuntik Hormon Pertumbuhan\""}, {"id": "E6", "c": 4, "label": "Seberapa tinggi", "q": "Berapa tinggi bertambah dengan hormon pertumbuhan?", "sub": "Sangat bergantung pada diagnosis, usia mulai, dan keteraturan", "rem": ["Efek GH bergantung pada diagnosis; defisiensi GH merespons terbaik", "Perawakan pendek idiopatik hanya sekitar 3–5 cm, jadi putuskan cermat", "Mulai dini dan menyuntik teratur tiap hari memberi hasil terbaik"], "links": ["E7", "E1"], "book": "Bab 2-3 \"Efek Terapi Hormon Pertumbuhan\""}, {"id": "E7", "c": 4, "label": "Asuransi GH", "q": "Bagaimana asuransi menanggung hormon pertumbuhan?", "sub": "Asuransi tergantung diagnosis; tidak perlu pengajuan terpisah", "rem": ["Asuransi GH tergantung diagnosis seperti defisiensi GH", "Biaya bulanan dengan dan tanpa asuransi berbeda 3–4 kali", "Tidak perlu pengajuan; dokter meresepkan dengan asuransi"], "links": ["A5", "E3"], "book": "Bab 2-4 \"Asuransi\""}, {"id": "F1", "c": 5, "label": "Makan apa", "q": "Makan apa agar anak tumbuh tinggi?", "sub": "Bagi protein ke tiga waktu makan, utamakan protein hewani", "rem": ["Anak perlu sekitar 1 g protein per kg berat badan per hari", "Membaginya ke tiga waktu makan membantu tubuh memakainya", "Utamakan protein hewani yang lebih mudah diserap"], "links": ["F2", "F3"], "book": "Bab 4-2 \"Protein\""}, {"id": "F2", "c": 5, "label": "Suplemen tinggi", "q": "Apakah suplemen peninggi membuat anak tinggi?", "sub": "Tidak ada suplemen yang membuat anak tinggi; itu hanya makanan kesehatan", "rem": ["Tidak ada suplemen yang membuat anak lebih tinggi", "Suplemen adalah makanan kesehatan, bukan obat", "Periksa yang kurang dan tambahkan itu saja; makanan yang utama"], "links": ["F4"], "book": "Bab 4-3 \"Vitamin dan Mineral Esensial\""}, {"id": "F3", "c": 5, "label": "Makanan dihindari", "q": "Makanan apa yang sebaiknya dihindari?", "sub": "Kurangi makanan manis, minuman manis, makanan olahan, dan ubah urutan makan", "rem": ["Kurangi makanan manis, minuman manis, dan makanan olahan", "Makan sayur dulu, lalu protein, karbohidrat paling akhir", "Campur 30–50% biji-bijian utuh ke nasi putih"], "links": ["F1"], "book": "Bab 4-4 \"Rencana Makan Praktis untuk Pertumbuhan\""}, {"id": "F4", "c": 5, "label": "Vitamin D · zat besi", "q": "Apakah anak perlu vitamin D dan zat besi?", "sub": "Periksa dulu, tambahkan hanya jika rendah", "rem": ["Vitamin D di bawah 20 berarti kurang; 800–1.000 IU/hari bersama makan", "Zat besi hanya bila anemia terkonfirmasi, sesuai dosis dokter", "Overdosis zat besi berbahaya; jauhkan dari jangkauan anak"], "links": ["F5"], "book": "Bab 4-1 \"Vitamin D, Kalsium, dan Magnesium\""}, {"id": "F5", "c": 5, "label": "Tidur", "q": "Berapa jam anak harus tidur?", "sub": "Anak SD 9 jam atau lebih; hormon pertumbuhan keluar saat tidur", "rem": ["Sebagian besar GH keluar saat tidur, terutama tidur nyenyak pertama", "Anak SD perlu 9 jam atau lebih, tidur pukul 21–22", "Kamar gelap dan sejuk; hindari layar dan camilan malam"], "links": ["A1"], "book": "Bab 1-1 \"Dasar-Dasar Pertumbuhan Tinggi\""}, {"id": "G1", "c": 6, "label": "Anak obesitas?", "q": "Apakah anak saya obesitas?", "sub": "Dinilai dengan persentil BMI; persentil 95 ke atas berarti obesitas", "rem": ["Obesitas anak dinilai dengan persentil BMI; 95 ke atas berarti obesitas", "75–80% obesitas anak berlanjut hingga dewasa", "Gemuk tetapi pendek, atau leher menggelap: periksakan"], "links": ["G2", "H1", "D5"], "book": "Bab 5-1 \"Memahami dan Mendiagnosis Obesitas Anak\""}, {"id": "G2", "c": 6, "label": "Ubah mulai hari ini", "q": "Apa yang bisa diubah mulai hari ini?", "sub": "Ubah keluarga dan lingkungan rumah sebelum mengandalkan tekad anak", "rem": ["Di masa tumbuh, cukup pertahankan berat; obesitas membaik saat anak tumbuh tinggi", "Setengah piring sayur, selalu sarapan, bergerak 60 menit sehari", "Seluruh keluarga berubah bersama, bukan hanya anak"], "links": ["G3", "F3"], "book": "Bab 5-3 \"Prinsip Praktis Pencegahan dan Pengelolaan\""}, {"id": "G3", "c": 6, "label": "Pencegahan per usia", "q": "Apa yang perlu diperhatikan di tiap usia?", "sub": "Masa bayi dan usia 5–7 tahun, saat sel lemak bertambah, adalah masa emas", "rem": ["Sel lemak bertambah di masa bayi dan 5–7 tahun, lalu bertahan seumur hidup", "Mulai MPASI dengan sayur; batasi layar di usia balita", "Di usia 5–7 tahun, pantau BMI pada kurva pertumbuhan"], "links": ["G1"], "book": "Bab 5-4 \"Pencegahan Obesitas Sepanjang Hidup\""}, {"id": "H1", "c": 7, "label": "Resistensi insulin", "q": "Apa itu resistensi insulin?", "sub": "Titik awal semua penyakit metabolik, ada pada sekitar 70% anak obesitas", "rem": ["Resistensi insulin adalah titik awal semua penyakit metabolik", "Kulit leher dan ketiak yang gelap dan tebal adalah tanda utama", "4–6 bulan perubahan gaya hidup bisa memperbaikinya secara nyata"], "links": ["H2", "H3"], "book": "Bab 6-1 \"Memahami Resistensi Insulin\""}, {"id": "H2", "c": 7, "label": "Indeks SPISE", "q": "Apa itu indeks SPISE?", "sub": "Mencerminkan sensitivitas insulin dari tiga nilai dasar, tanpa tes insulin", "rem": ["SPISE dihitung dari BMI, trigliserida, dan HDL", "Makin tinggi makin baik; lihat tren, bukan satu angka", "Ubah berat, olahraga, dan minuman, angkanya membaik"], "links": ["H6"], "book": "Bab 6-2 \"Indeks SPISE\""}, {"id": "H3", "c": 7, "label": "Anak diabetes?", "q": "Anak juga bisa kena diabetes?", "sub": "Diabetes tipe 2 kini sepertiga kasus baru pada anak dan remaja", "rem": ["Diabetes tipe 2 kini umum pada anak dan berjalan tanpa gejala", "Usia 10+, berat berlebih dengan riwayat keluarga atau tanda kulit: periksakan", "Mengubah gaya hidup di tahap prediabetes mencegah 58%"], "links": ["I1", "I2"], "book": "Bab 6-3 \"Diabetes Tipe 2\""}, {"id": "H4", "c": 7, "label": "Perlemakan hati", "q": "Dokter bilang anak saya perlemakan hati", "sub": "Ada pada sekitar 40% anak obesitas, penyakit senyap tanpa gejala", "rem": ["Perlemakan hati ada pada sekitar 40% anak obesitas, tanpa gejala", "Turun berat 3–5% saja sudah mengurangi lemak hati", "Ganti soda dan jus dengan air putih"], "links": ["H6"], "book": "Bab 6-4 \"Perlemakan Hati\""}, {"id": "H5", "c": 7, "label": "Tekanan darah · kolesterol", "q": "Perlukah memeriksa tekanan darah dan kolesterol?", "sub": "10–30% anak obesitas hipertensi, 40–50% dislipidemia", "rem": ["Anak obesitas bisa hipertensi dan kolesterol tinggi tanpa gejala", "Semua anak diperiksa sekali di usia 9–11; lebih awal jika obesitas atau ada riwayat keluarga", "Turun berat 10% sangat memperbaiki tekanan darah dan trigliserida"], "links": ["H6"], "book": "Bab 6-5 \"Hipertensi dan Dislipidemia\""}, {"id": "H6", "c": 7, "label": "Sindrom metabolik", "q": "Apa itu sindrom metabolik?", "sub": "3 dari 5 kriteria atau lebih. Masa remaja adalah masa emas untuk memulihkan", "rem": ["3+ dari lingkar pinggang, trigliserida, HDL, tekanan darah, gula darah: sindrom metabolik", "30% remaja obesitas mengalami sindrom metabolik", "Turun berat 7–10% perlahan dalam setahun sangat berarti"], "links": ["I2"], "book": "Bab 6-6 \"Sindrom Metabolik\""}, {"id": "I1", "c": 8, "label": "Sensor CGM", "q": "Mengapa memakai pemantau glukosa kontinu?", "sub": "Sensor di lengan menampilkan gula darah 24 jam, anak melihatnya sendiri", "rem": ["Pemantau glukosa kontinu menampilkan gula darah 24 jam dari sensor di lengan", "Saat anak melihat sendiri makanan menaikkan gula darahnya, ia berubah", "Pemakaian intensif 2–4 minggu pun efektif"], "links": ["G2"], "book": "Bab 7-1 \"Pemantau Glukosa Kontinu\""}, {"id": "I2", "c": 8, "label": "Perlu obat?", "q": "Apakah obesitas perlu obat?", "sub": "Obat tak menggantikan gaya hidup. Dipertimbangkan setelah 6 bulan usaha bila memenuhi syarat", "rem": ["Obat dipertimbangkan setelah minimal 6 bulan ubah gaya hidup dan memenuhi syarat", "Kebanyakan mulai dengan metformin; GLP-1 bila perlu", "Efek dinilai tiap 6 bulan untuk memutuskan kelanjutan"], "links": ["I3"], "book": "Bab 7-2 \"Indikasi Terapi Obat\""}, {"id": "I3", "c": 8, "label": "Suntik GLP-1", "q": "Bagaimana dengan suntikan GLP-1 seperti Wegovy?", "sub": "Obat obesitas paling efektif, memakai hormon kenyang alami tubuh", "rem": ["Suntikan GLP-1 memakai hormon kenyang dan menurunkan berat 10–15%", "Untuk usia 12+, diputuskan cermat karena anak masih tumbuh", "Biaya tinggi, jangka panjang; pola makan dan olahraga tetap berlanjut"], "links": ["I4"], "book": "Bab 7-3 \"Agonis Reseptor GLP-1\""}, {"id": "I4", "c": 8, "label": "Operasi?", "q": "Mungkinkah sampai perlu operasi?", "sub": "Langkah terakhir yang tak bisa dibalik, hanya untuk kasus ekstrem", "rem": ["Operasi obesitas adalah langkah terakhir yang tak bisa dibalik", "Wajib semua: tumbuh hampir selesai, obesitas berat, terapi gagal, komplikasi serius", "Setelah operasi, aturan makan, suplemen, dan kontrol rutin seumur hidup"], "links": ["G2"], "book": "Bab 7-4 \"Terapi Bedah untuk Obesitas Berat\""}];
+const BOOK_URL="https://smartstore.naver.com/ibhb/products/13308605263";
+// 전자책 = 자라다 케어 앱의 「보호자 안내서」. #reader=장번호|장제목 으로 열면 그 장으로 바로 갑니다.
+const EBOOK_URL="https://jaradacare.com/app.html";
+const ebookKey=n=>{const m=/^(\d-\d)장\s*「([^」]+)」/.exec(n.book||"");return m?m[1]+"|"+m[2]+"|"+String(n.q||"").replace(/\|/g," "):""};
+const ebookHref=n=>EBOOK_URL+"#reader="+encodeURIComponent(ebookKey(n));
+let HOST_READER=false;   // 자라다 케어 앱 안에서 열렸으면 앱이 알려 줍니다 → 새 창 없이 앱의 전자책으로 바로
+addEventListener("message",e=>{if(e.data&&e.data.type==="jrd-host"&&e.data.reader)HOST_READER=true});
+try{if(parent!==window)parent.postMessage({type:"jrd-qmap-ready"},"*")}catch(e){}
+const VIDEO_BASE="videos/";
+const DRV={"I4": "1U87eHXaE4OLY0dM5kDSOCqL__KusexGv", "I3": "1re69U_9Yv6fsLJgyCLijsdC_NsTzWfAY", "I2": "1BsAwVJ6D6D1RVbqBwYZamD4-1tA1Ic65", "I1": "1U9SutTbv69B5nm4xGii2UcCn_kvjS9Cs", "H6": "1vJXGeCSpZp4L6cqoZzgEIYTD0A1T8Nts", "H5": "1fO9lklIMHkPIsZ3MK_YOznbifvyhQ_T8", "H4": "1CMESbfQW-WWL7DcYUSfBbeVkEcgVCWRz", "H3": "1FCBGnp1WozrBbM1lDT3ii5p5HsZ4I9kA", "H2": "1AXtU8-gY_N37giomrP6g0Kw3eLmYIH1i", "H1": "11gH93U6FvsyKnoUlHLg76AUZsDsykfu0", "G3": "1rg4frt90ThD5fhsJ4CZSm6IcDmteplyx", "G2": "1J7mPeV_onfiLjlOaN_RUCK6nYikOxUmr", "G1": "1V51tk2rEb0XNg1HU39U0DZdsxN_Lxm6H", "F5": "1XixGfNTdetsfdoECF9nTEF00oniBl1zU", "F4": "1hbaGWNtcaFLTo4940-6mitX42sNhcw1d", "F3": "1liYTIoLX9ItjM63S92AqUzxPBZ8c3W7i", "F2": "18D8jykKOK_xzIF60tkSpNOd0E59kJTw4", "F1": "12rGkApLsNR3UYaaI4Ip30Q68ULrRBa5v", "E7": "1k-fivTUrvg4t2qisNr6NTVk2uWoK7edo", "E6": "1oNs_zG9LZIQ1y8Q_t-wGVnX3YhhhsOya", "E5": "1wGAtBK0kq0pyAiuajYx0qeIeFjUv4eJk", "E4": "1sEnLYJJs1S93xr78m_WAnQVFN6XsJiJs", "E3": "1wChhaeaIdhBHgTlGBlo7zJdCqXP25Wem", "E2": "1DFo8TP21nnqr9TIKcStTVKG7rJWGeHQS", "E1": "17OiezUY9e4H6ABKEfl4uP2BiLwJvpJcI", "D5": "1hxGMe8sV1_EBrtaz93QeF0nI2gPTb_8t", "D4": "1K5eMVrOdafNx-7BYTauap8AhexbmghsD", "D3": "1t_WMd4zKfqWFR5-HnA_oMB_zsArbHpJa", "D2": "1hor2Misa4K-1QDtS5dp3Cy67CxLy0eAZ", "D1": "1DMM-ezoHaj53ZjrSZMK99cJTmDuquwf1", "C7": "1VdV08CwZCmRw_Nhv9ubZb4VH2pv373TT", "C6": "1ZgzHXO0_xFBd37hnfwhloz0J9xpydFRo", "C5": "1z_IHWauirp_QMKk4pvf-_ajOz5VS8BQi", "C4": "1jBkdHiHmHxMvczpmcqomicYCdG5zelyw", "C3": "1QieMoMO0KlWHQE6lGKFHG8Z56E2HGNJq", "C2": "1Hft3UyCahcH9pMDJeBWRFluUKMnEBAvQ", "C1": "1luOs66ahUxcX5U4FpiO7LbWZh-wIUX0B", "B3": "1a2k-gPfRpiM4EktSbETl7xgbr40iAFCO", "B2": "1PprU3rvPHO61AsR2gI4Oc9QbJP2quS29", "B1": "1vjxZmyvKipjBAuno4PMQ0-atB-vqFt4y", "A5": "1jv4U5qW9662HihqS_eIQFVAeYAXx1JGL", "A4": "168GDeA2YH9pIIYeUxNbdnxbbvD1cg_Wi", "A3": "1AugoSiqwkRG1k5TYSkP85795g0iG87uK", "A2": "13IhpfYw2N4BqbZdy7Bg13s_i_CX6Osl5", "A1": "1ddO0QOv25oDR_gVwR6Y0jNb_eVhAct8O"};            // 영상 업로드 후: videos/node_A1_ko.mp4
+const VIDEO_READY=new Set(["A1", "A2", "A3", "A4", "A5", "B1", "B2", "B3", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "D1", "D2", "D3", "D4", "D5", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "F1", "F2", "F3", "F4", "F5", "G1", "G2", "G3", "H1", "H2", "H3", "H4", "H5", "H6", "I1", "I2", "I3", "I4"]);   // 영상이 있는 노드
+const DUR={"A1": 97, "A2": 89, "A3": 88, "A4": 87, "A5": 106, "B1": 84, "B2": 84, "B3": 91, "C1": 90, "C2": 85, "C3": 88, "C4": 87, "C5": 83, "C6": 93, "C7": 102, "D1": 91, "D2": 94, "D3": 82, "D4": 88, "D5": 85, "E1": 97, "E2": 88, "E3": 99, "E4": 76, "E5": 83, "E6": 106, "E7": 111, "F1": 81, "F2": 74, "F3": 82, "F4": 89, "F5": 84, "G1": 100, "G2": 97, "G3": 95, "H1": 98, "H2": 96, "H3": 99, "H4": 101, "H5": 116, "H6": 103, "I1": 99, "I2": 97, "I3": 101, "I4": 99};                      // 노드별 영상 길이(초)
+const mmss=t=>"{m} mnt {s} dtk".replace("{m}",Math.floor(t/60)).replace("{s}",String(Math.round(t%60)).padStart(2,"0"));
+
+const byId=Object.fromEntries(NODES.map(n=>[n.id,n]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// 3D layout: cluster centres on a sphere, nodes around them
+const fib=(n,i)=>{const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),t=i*2.399963;return[Math.cos(t)*r,y,Math.sin(t)*r]};
+CATS.forEach((c,i)=>{c.p=fib(CATS.length,i).map(v=>v*1.32)});
+CATS.forEach((c,ci)=>{const ms=NODES.filter(n=>n.c===ci);ms.forEach((n,k)=>{const f=fib(ms.length+1,k+(ci%2?0:1));n.p=c.p.map((v,j)=>v+f[j]*.36)})});
+const EDGES=[];const seen=new Set();
+NODES.forEach(n=>n.links.forEach(l=>{const k=[n.id,l].sort().join();if(!seen.has(k)&&byId[l]){seen.add(k);EDGES.push([n,byId[l]])}}));
+NODES.forEach(n=>{n.inc=NODES.filter(m=>m.links.includes(n.id)).map(m=>m.id)});
+const STARS=Array.from({length:180},(_,i)=>{const f=fib(180,i),r=3.2+((i*37)%17)/10;return{p:f.map(v=>v*r),a:.15+((i*13)%10)/22}});
+
+const cv=document.getElementById("cv"),g=cv.getContext("2d");
+let W=0,H=0,DPR=1;
+if(!g.roundRect)g.roundRect=function(x,y,w,h){this.rect(x,y,w,h)};
+const cam={yaw:.5,pitch:-.25,zoom:1,ty:.5,tp:-.25,tz:1};
+let sel=null,cat=-1,dragging=false,lastInteract=performance.now(),screen=[],labelHits=[];
+
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;g.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener("resize",resize);resize();
+
+function rot(p){const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
+ let x=p[0]*cy+p[2]*sy,z=-p[0]*sy+p[2]*cy,y=p[1];const y2=y*cp-z*sp,z2=y*sp+z*cp;return[x,y2,z2]}
+function view(){const wide=W>=900,sheet=document.getElementById("sheet").classList.contains("on");
+ const cx=wide&&sheet?(W-420)/2:W/2;const top=150,bot=sheet&&!wide?H*.62:0;const cy=top+(H-top-bot)/2+ (wide?0:10);
+ const f=Math.min(wide&&sheet?W-420:W,H-top-bot)*(W<600?.25:.30)*cam.zoom;return{cx,cy,f}}
+function proj(p,v){const r=rot(p),d=3.4,s=v.f*d/(d-r[2]);return{x:v.cx+r[0]*s,y:v.cy-r[1]*s,z:r[2],s}}
+function rgba(hex,a){const n=parseInt(hex.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
+function focusSet(){if(sel){return new Set([sel.id,...sel.links,...sel.inc])}if(cat>=0)return new Set(NODES.filter(n=>n.c===cat).map(n=>n.id));return null}
+
+function aimAt(p){const r=Math.hypot(p[0],p[2]);cam.ty=Math.atan2(-p[0],p[2]);cam.tp=Math.atan2(p[1],r);
+ // shortest yaw turn
+ while(cam.ty-cam.yaw>Math.PI)cam.ty-=2*Math.PI;while(cam.ty-cam.yaw<-Math.PI)cam.ty+=2*Math.PI}
+
+function draw(t){
+ const idle=!dragging&&!sel&&cat<0&&t-lastInteract>2500&&!RM;
+ if(idle){cam.yaw+=.0016;cam.ty=cam.yaw}
+ const k=RM?1:.08;cam.yaw+=(cam.ty-cam.yaw)*k;cam.pitch+=(cam.tp-cam.pitch)*k;cam.zoom+=(cam.tz-cam.zoom)*k;
+ g.clearRect(0,0,W,H);const v=view(),F=focusSet();
+ for(const s of STARS){const q=proj(s.p,v);if(q.s<=0)continue;g.fillStyle=`rgba(230,240,235,${s.a*(.4+.6*(q.z+4)/8)})`;g.fillRect(q.x,q.y,1.3,1.3)}
+ const dep=z=>Math.max(.25,Math.min(1,.62+z*.38));
+ // nebulae
+ CATS.forEach((c,i)=>{const q=proj(c.p,v);c.P=q;const on=!F||(cat===i)||(sel&&sel.c===i);const R=q.s*.52;
+  const gr=g.createRadialGradient(q.x,q.y,0,q.x,q.y,R);gr.addColorStop(0,rgba(c.col,(on?.16:.05)*dep(q.z)));gr.addColorStop(1,rgba(c.col,0));g.fillStyle=gr;g.beginPath();g.arc(q.x,q.y,R,0,7);g.fill()});
+ NODES.forEach(n=>n.P=proj(n.p,v));
+ // edges
+ for(const[a,b]of EDGES){const hot=sel&&(a===sel||b===sel),dim=F&&!(F.has(a.id)&&F.has(b.id));
+  const al=hot?.85:dim?.04:.16*dep((a.P.z+b.P.z)/2);
+  if(hot){const gr=g.createLinearGradient(a.P.x,a.P.y,b.P.x,b.P.y);gr.addColorStop(0,rgba(CATS[a.c].col,al));gr.addColorStop(1,rgba(CATS[b.c].col,al));g.strokeStyle=gr;g.lineWidth=1.8}
+  else{g.strokeStyle=`rgba(220,235,228,${al})`;g.lineWidth=1}
+  g.beginPath();g.moveTo(a.P.x,a.P.y);g.lineTo(b.P.x,b.P.y);g.stroke()}
+ // nodes back to front
+ const order=[...NODES].sort((a,b)=>a.P.z-b.P.z);screen=[];
+ for(const n of order){const q=n.P,c=CATS[n.c].col,dim=F&&!F.has(n.id),d=dep(q.z),isS=n===sel;
+  const r=Math.max(3,q.s*(isS?.05:.034)),al=dim?.18:d;
+  const gl=g.createRadialGradient(q.x,q.y,0,q.x,q.y,r*3.4);gl.addColorStop(0,rgba(c,(isS?.55:.32)*al));gl.addColorStop(1,rgba(c,0));
+  g.fillStyle=gl;g.beginPath();g.arc(q.x,q.y,r*3.4,0,7);g.fill();
+  const body=g.createRadialGradient(q.x-r*.35,q.y-r*.4,r*.1,q.x,q.y,r);body.addColorStop(0,rgba("#ffffff",.9*al));body.addColorStop(.35,rgba(c,al));body.addColorStop(1,rgba(c,.75*al));
+  g.fillStyle=body;g.beginPath();g.arc(q.x,q.y,r,0,7);g.fill();
+  if(isS){g.strokeStyle=rgba("#ffffff",.9);g.lineWidth=2;g.beginPath();g.arc(q.x,q.y,r+5+Math.sin(t/300)*1.5,0,7);g.stroke()}
+  screen.push({n,x:q.x,y:q.y,r:Math.max(r*1.8,24),rv:Math.max(r+6,12),z:q.z,dim})}
+ // cluster titles
+ g.textAlign="center";g.textBaseline="middle";
+ CATS.forEach((c,i)=>{const q=c.P,on=!F||cat===i||(sel&&sel.c===i);const a=(on?.95:.25)*Math.max(0,Math.min(1,.4+q.z*.7));if(a<.05)return;
+  g.font=`700 ${Math.round(Math.max(13,q.s*.055))}px "Noto Sans",sans-serif`;g.fillStyle=rgba(c.col,a);g.fillText(c.name,q.x,q.y-q.s*.44)});
+ // labels, greedy no-overlap, front first
+ const boxes=[];labelHits=[];const pri=n=>(n===sel?3:F&&F.has(n.id)?2:0)+n.P.z;
+ const cand=[...NODES].sort((a,b)=>pri(b)-pri(a));
+ g.font='500 13px "Noto Sans",sans-serif';
+ for(const n of cand){const q=n.P,forced=F&&F.has(n.id);if(F&&!forced)continue;if(!forced&&q.z<-.15)continue;
+  const tw=g.measureText(n.label).width+14,bx=q.x-tw/2,by=q.y+Math.max(9,q.s*.04)+4,bh=22;
+  if(boxes.some(b=>bx<b[0]+b[2]&&bx+tw>b[0]&&by<b[1]+b[3]&&by+bh>b[1]))continue;boxes.push([bx,by,tw,bh]);labelHits.push({n,x:bx-4,y:by-4,w:tw+8,h:bh+8});
+  const a=forced?1:Math.max(.35,Math.min(1,.55+q.z*.6));
+  g.fillStyle=`rgba(7,20,15,${.72*a})`;g.beginPath();g.roundRect(bx,by,tw,bh,11);g.fill();
+  g.fillStyle=n===sel?"#ffffff":`rgba(242,239,230,${a})`;g.fillText(n.label,q.x,by+bh/2+.5)}
+ requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+
+// pointer: drag / pinch / tap
+const pts=new Map();let down=null,pinch0=0,zoom0=1;
+cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);lastInteract=performance.now();
+ if(pts.size===1)down={x:e.clientX,y:e.clientY,moved:false,yaw:cam.ty,pitch:cam.tp,tol:e.pointerType==="mouse"?6:14};
+ if(pts.size===2){const[a,b]=[...pts.values()];pinch0=Math.hypot(a[0]-b[0],a[1]-b[1]);zoom0=cam.tz}});
+cv.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pts.size===2){const[a,b]=[...pts.values()];cam.tz=Math.max(.6,Math.min(2.4,zoom0*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch0));if(down)down.moved=true;return}
+ if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.hypot(dx,dy)>down.tol){down.moved=true;dragging=true}
+ if(down.moved){cam.ty=down.yaw+dx*.0065;cam.tp=Math.max(-1.3,Math.min(1.3,down.pitch+dy*.0065));if(RM){cam.yaw=cam.ty;cam.pitch=cam.tp}}});
+const up=e=>{pts.delete(e.pointerId);lastInteract=performance.now();
+ if(down&&!down.moved&&pts.size===0){const X=down.x,Y=down.y,near=(lim,w)=>{let h=null,bd=1e9;for(const s of screen){const d=Math.hypot(s.x-X,s.y-Y)/s[lim]+(s.dim?.35:0)-(s.z>0?w:0);if(d<1&&d<bd){bd=d;h=s}}return h};
+  let hit=near("rv",.1)||labelHits.find(b=>X>=b.x&&X<=b.x+b.w&&Y>=b.y&&Y<=b.y+b.h)||near("r",.15);
+  if(hit)open(hit.n.id);else if(sel)close()}
+ if(pts.size===0){down=null;dragging=false}};
+cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+cv.addEventListener("wheel",e=>{e.preventDefault();cam.tz=Math.max(.6,Math.min(2.4,cam.tz*Math.exp(-e.deltaY*.0012)));lastInteract=performance.now()},{passive:false});
+addEventListener("keydown",e=>{if(e.key==="Escape"){if(listEl.classList.contains("on"))closeList();else close()}
+ if(e.target.tagName==="INPUT")return;if(e.key==="ArrowLeft")cam.ty-=.3;if(e.key==="ArrowRight")cam.ty+=.3;if(e.key==="ArrowUp")cam.tp-=.2;if(e.key==="ArrowDown")cam.tp+=.2;lastInteract=performance.now()});
+
+// chips
+const chipsEl=document.getElementById("chips");
+chipsEl.innerHTML=`<button class="chip" data-c="-1" aria-pressed="true">Semua</button>`+CATS.map((c,i)=>`<button class="chip" data-c="${i}" aria-pressed="false" style="--c:${c.col}"><i></i>${esc(c.name)} <small>${NODES.filter(n=>n.c===i).length}</small></button>`).join("");
+function setCat(i){cat=i;sel=null;sheet.classList.remove("on");if(location.hash)history.replaceState(null,"",location.pathname+location.search);
+ chipsEl.querySelectorAll(".chip").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.c===i)));
+ if(i>=0){aimAt(CATS[i].p);cam.tz=1.55}else cam.tz=1;lastInteract=performance.now()}
+chipsEl.addEventListener("click",e=>{const b=e.target.closest(".chip");if(b)setCat(+b.dataset.c)});
+
+// sheet
+const sheet=document.getElementById("sheet");
+function chipBtn(id,tag){const m=byId[id];return`<button class="nx" data-go="${m.id}" style="--c:${CATS[m.c].col}"><i></i><span>${esc(m.q)}${tag?` <em>${tag}</em>`:""}</span></button>`}
+function open(id,fromHash){const n=byId[id];if(!n)return;sel=n;cat=-1;
+ chipsEl.querySelectorAll(".chip").forEach(b=>b.setAttribute("aria-pressed","false"));
+ const c=CATS[n.c];const ready=VIDEO_READY.has(n.id);
+ sheet.style.setProperty("--c",c.col);
+ sheet.innerHTML=`<div class="grab"></div>
+ <div class="sh-top"><i></i>${esc(c.name)} · ${esc(n.id)}<button class="x" id="x" aria-label="Tutup">×</button></div>
+ <h2>${esc(n.q)}</h2><p class="ans">${esc(n.sub)}</p>
+ <div class="vid">${ready?`<button type="button" class="dv" data-d="${DRV[n.id]}" style="background-image:url(${VIDEO_BASE}node_${n.id}.jpg)" aria-label="Video penjelasan dr. Ha Jae-wook"><span class="pb"></span></button>`:`<div class="pl"><div class="pb"></div><b>Video penjelasan dokter sedang disiapkan</b><span>Sekitar 1 menit 30 detik · segera bisa ditonton di sini</span></div><div class="doc">dr. Ha Jae-wook · Klinik Pediatri Samsung Jarada</div>`}</div>
+ ${ready&&DUR[n.id]?`<p class="vmeta">Video penjelasan dr. Ha Jae-wook · ${mmss(DUR[n.id])}</p>`:""}
+ <h3>Ingatlah</h3><ol class="rem">${n.rem.map(r=>`<li>${esc(r)}</li>`).join("")}</ol>
+ <div class="book"><div class="cover" aria-hidden="true">J</div><p><b>Selengkapnya di buku</b>"Jarada" ${esc(n.book)}</p></div>
+ ${n.links.length?`<h3>Tonton berikutnya</h3><div class="next">${n.links.map(l=>chipBtn(l)).join("")}</div>`:""}
+ ${n.inc.length?`<h3 style="margin-top:14px">Sebelum pertanyaan ini</h3><div class="next">${n.inc.filter(x=>!n.links.includes(x)).map(l=>chipBtn(l)).join("")}</div>`:""}`;
+ sheet.classList.add("on");sheet.scrollTop=0;aimAt(n.p);cam.tz=1.45;
+ if(!fromHash&&location.hash!=="#"+n.id)history.replaceState(null,"",location.pathname+location.search+"#"+n.id);
+ document.getElementById("x").onclick=close;hint.style.opacity=0}
+function close(){sheet.querySelectorAll("video").forEach(v=>v.pause());sheet.querySelectorAll(".vid iframe").forEach(f=>f.remove());sel=null;sheet.classList.remove("on");cam.tz=1;lastInteract=performance.now()-1500;if(location.hash)history.replaceState(null,"",location.pathname+location.search)}
+sheet.addEventListener("click",e=>{const eb=e.target.closest("[data-ebook]");if(eb){e.preventDefault();if(HOST_READER){parent.postMessage({type:"jrd-reader",q:eb.dataset.ebook},"*");return}let w=null;try{w=window.open(eb.href,"_blank");if(w)w.opener=null}catch(_){}if(!w){try{top.location.href=eb.href}catch(_){location.href=eb.href}}return}
+ const b=e.target.closest("[data-go]");if(b)open(b.dataset.go)});
+
+// list
+const listEl=document.getElementById("list"),qEl=document.getElementById("q"),groups=document.getElementById("groups");
+function renderList(f=""){const s=f.trim();groups.innerHTML=CATS.map((c,i)=>{const ms=NODES.filter(n=>n.c===i&&(!s||(n.q+n.sub+n.label+n.rem.join(" ")).includes(s)));
+ return ms.length?`<div class="grp" style="--c:${c.col}"><h3><i></i>${esc(c.name)}</h3>${ms.map(n=>`<button data-open="${n.id}"><em>${n.id}</em><span>${esc(n.q)}</span></button>`).join("")}</div>`:""}).join("")||`<p class="foot">Tidak ada pertanyaan yang cocok dengan "${esc(s)}". Coba kata lain.</p>`}
+function closeList(){listEl.classList.remove("on")}
+document.getElementById("openList").onclick=()=>{renderList(qEl.value);listEl.classList.add("on");qEl.focus()};
+document.getElementById("closeList").onclick=closeList;
+qEl.addEventListener("input",()=>renderList(qEl.value));
+groups.addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b){closeList();open(b.dataset.open)}});
+
+const hint=document.getElementById("hint");setTimeout(()=>hint.style.opacity=0,6000);
+function route(){const h=location.hash.slice(1);if(byId[h])open(h,true)}
+addEventListener("hashchange",route);route();
+}
+</script>
+<script>document.getElementById("lng").onchange=e=>{location.href=e.target.value+location.hash}</script>
+<script>document.addEventListener("click",e=>{const b=e.target.closest(".vid .dv");if(!b)return;const f=document.createElement("iframe");f.src="https://drive.google.com/file/d/"+b.dataset.d+"/preview";f.allow="autoplay; fullscreen";f.allowFullscreen=true;f.title=b.getAttribute("aria-label");b.replaceWith(f)})</script>
+</body>
+</html>

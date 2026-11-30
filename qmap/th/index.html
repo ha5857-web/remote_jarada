@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="th" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>แผนที่คำถามจาราดา</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+.vid .dv{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;background:#000 center/cover no-repeat;display:grid;place-items:center;cursor:pointer}.vid .dv .pb{background:rgba(0,0,0,.45)}.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+
+/* VOICE: 진료실의 차분함 — 밤하늘처럼 고요하고, 글씨는 또렷하게
+   IDEA: 아이 성장의 질문들로 그린 별자리 지도(플라네타리움)
+   PICTURE: 화면 전체를 채우는 3D 질문 성단, 주제마다 하나의 성운
+   COLOUR and TYPE: 깊은 숲빛 밤 #07140F, 주제별 6색 별, 크림 글씨 / IBM Plex Sans KR
+   LAYOUT: 지도 풀블리드, 위에 제목과 주제 칩, 질문을 누르면 아래(넓으면 오른쪽) 카드 */
+:root{color-scheme:dark;--bg:#07140f;--ink:#f2efe6;--mut:#9fb3aa;--line:rgba(242,239,230,.12);--card:#0f211b;--card2:#152c24;--or:#e9a23b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 90% at 50% 40%,#123127 0%,#0a1c16 45%,#050e0b 100%);color:var(--ink);font:16px/1.55 "Noto Sans Thai",system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#cv:active{cursor:grabbing}
+header{position:fixed;top:0;left:0;right:0;padding:16px max(4vw,16px) 0;pointer-events:none;z-index:3}
+.top{display:flex;align-items:center;gap:12px}
+.logo{flex:none;width:34px;height:34px;border-radius:50%;background:var(--or);display:grid;place-items:center;font-weight:700;color:#fff;font-size:15px}
+h1{margin:0;font-size:20px;line-height:1.15;font-weight:700;letter-spacing:-.01em}
+.sub{margin:2px 0 0;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb{margin-left:auto;display:flex;gap:8px;pointer-events:auto}
+.ib{height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:rgba(10,28,22,.7);backdrop-filter:blur(8px);cursor:pointer;font-size:14px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.ib:hover{background:rgba(30,60,48,.8)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:14px 0 6px;pointer-events:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:rgba(10,28,22,.65);backdrop-filter:blur(8px);font-size:14px;cursor:pointer;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.chip[aria-pressed=true]{background:var(--ink);color:#0b1a15;border-color:var(--ink)}
+.chip small{opacity:.6;font-size:12px}
+:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+#hint{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:13px;color:var(--mut);background:rgba(10,28,22,.7);padding:8px 14px;border-radius:18px;border:1px solid var(--line);transition:opacity .6s;pointer-events:none;white-space:nowrap;z-index:2}
+#sheet{position:fixed;z-index:5;left:0;right:0;bottom:0;max-height:62vh;overflow-y:auto;background:var(--card);border-radius:22px 22px 0 0;border-top:1px solid var(--line);box-shadow:0 -20px 60px rgba(0,0,0,.45);transform:translateY(105%);transition:transform .45s cubic-bezier(.2,.8,.2,1);padding:10px 20px calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+#sheet.on{transform:none}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+.sh-top{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
+.sh-top i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.x{margin-left:auto;width:44px;height:44px;border-radius:50%;border:0;background:var(--card2);cursor:pointer;font-size:20px;line-height:1}
+#sheet h2{margin:6px 0 6px;font-size:24px;line-height:1.25;font-weight:700;text-wrap:balance}
+.ans{margin:0 0 16px;color:#d9e4de;font-size:16px}
+.vid{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#1e5b45,#0d2a20);display:grid;place-items:center;margin-bottom:18px;border:1px solid var(--line)}
+.vid video{position:absolute;inset:0;width:100%;height:100%;background:#000}
+.vid .pl{display:grid;justify-items:center;gap:8px;text-align:center;padding:12px}
+.vid .pb{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);display:grid;place-items:center}
+.vid .pb::after{content:"";border-left:16px solid rgba(255,255,255,.75);border-top:10px solid transparent;border-bottom:10px solid transparent;margin-left:4px}
+.vid b{font-size:15px}.vid span{font-size:13px;color:var(--mut)}
+.vmeta{margin:-10px 0 18px;font-size:13px;color:var(--mut)}
+.vid .doc{position:absolute;left:14px;bottom:12px;font-size:12px;color:#cfe0d7}
+h3{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--mut)}
+ol.rem{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:8px}
+ol.rem li{display:grid;grid-template-columns:26px 1fr;gap:8px;font-size:15px;line-height:1.5}
+ol.rem li::before{content:counter(r);counter-increment:r;width:24px;height:24px;border-radius:50%;background:var(--c);color:#0b1a15;font-weight:700;font-size:13px;display:grid;place-items:center;margin-top:1px}
+ol.rem{counter-reset:r}
+.book{display:flex;gap:14px;align-items:center;padding:14px;border-radius:14px;background:var(--card2);margin-bottom:18px;border:1px solid var(--line)}
+.cover{flex:none;width:44px;height:60px;border-radius:4px 7px 7px 4px;background:linear-gradient(90deg,#174a37 0 12%,#1e5b45 12%);display:grid;place-items:center;font-weight:700;color:var(--or);box-shadow:2px 3px 0 rgba(0,0,0,.3)}
+.book p{margin:0;font-size:14px;line-height:1.45}
+.book p b{display:block;font-size:15px}
+.book a{color:var(--or);font-size:13px;text-decoration:none;font-weight:600}
+.bk-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bk-acts a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);font-size:13.5px}
+.bk-acts a.eb{background:var(--or);color:#1b1206;border-color:var(--or)}
+.bk-note{display:block;margin-top:6px;font-size:12px;color:var(--mut)}
+.next{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.nx{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:transparent;cursor:pointer;text-align:left;font-size:14px}
+.nx:hover{background:var(--card2)}
+.nx i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.nx em{font-style:normal;color:var(--mut);font-size:12px}
+#list{position:fixed;inset:0;z-index:6;background:rgba(5,14,11,.96);backdrop-filter:blur(6px);display:none;overflow-y:auto;padding:18px max(5vw,16px) 40px}
+#list.on{display:block}
+.lh{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto 14px}
+.lh h2{margin:0;font-size:20px}
+#q{width:100%;max-width:760px;display:block;margin:0 auto 18px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;font:16px "Noto Sans Thai",sans-serif}
+.grp{max-width:760px;margin:0 auto 18px}
+.grp h3{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:15px}
+.grp h3 i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.grp button{display:flex;width:100%;gap:12px;align-items:baseline;padding:12px 4px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;text-align:left;font-size:15px}
+.grp button em{font-style:normal;color:var(--mut);font-size:13px;flex:none;width:26px}
+.foot{max-width:760px;margin:24px auto 0;font-size:13px;color:var(--mut)}
+@media(min-width:900px){
+ #sheet{left:auto;top:0;width:420px;max-height:none;border-radius:0;border-top:0;border-left:1px solid var(--line);transform:translateX(105%);padding:24px 28px 32px}
+ #sheet.on{transform:none}.grab{display:none}
+ h1{font-size:22px}
+}
+@media(prefers-reduced-motion:reduce){#sheet{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="แผนที่คำถาม ใช้ปุ่มรายการเพื่อดูคำถามทั้งหมด"></canvas>
+<header>
+ <div class="top">
+  <div class="logo" aria-hidden="true">จ</div>
+  <div><h1>แผนที่คำถามจาราดา</h1><p class="sub">คลินิกกุมารเวชศาสตร์ ซัมซุง จาราดา</p></div>
+  <div class="tb" style="gap:8px;display:flex"><label class="lgw" style="position:relative;flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(10,28,22,.7);display:grid;place-items:center;color:inherit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg><select id="lng" aria-label="Language" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px"><option value="../">한국어</option><option value="../en/">English</option><option value="../zh_hans/">简体中文</option><option value="../zh_hant/">繁體中文</option><option value="../ja/">日本語</option><option value="../vi/">Tiếng Việt</option><option value="../th/" selected>ไทย</option><option value="../id/">Bahasa Indonesia</option><option value="../es/">Español</option><option value="../ar/">العربية</option><option value="../mn/">Монгол</option></select></label><button class="ib" id="openList" aria-label="ดูรายการคำถาม">☰ รายการ</button></div>
+ </div>
+ <nav class="chips" id="chips" aria-label="หัวข้อ"></nav>
+</header>
+<div id="hint">ลากเพื่อหมุน แตะดาวเพื่อเปิดคำถาม</div>
+<aside id="sheet" aria-live="polite"></aside>
+<section id="list" aria-label="คำถามทั้งหมด">
+ <div class="lh"><h2>คำถามทั้งหมด</h2><button class="x" id="closeList" aria-label="ปิด" style="margin-left:auto">×</button></div>
+ <input id="q" type="search" placeholder="ค้นหาคำถาม (เช่น อายุกระดูก ฉีดยา วิตามิน)" autocomplete="off">
+ <div id="groups"></div>
+ <p class="foot">วิดีโอและเนื้อหาอ้างอิงจากหนังสือ «จาราดา» ของ นพ. ฮา แจอุค เรื่องที่ต้องตัดสินใจทางการแพทย์ โปรดปรึกษาแพทย์ผู้ดูแล</p>
+</section>
+<script>
+{
+const CATS=[{"name": "การเติบโตด้านส่วนสูง", "col": "#3CC2A0"}, {"name": "อายุกระดูก", "col": "#F0B44C"}, {"name": "วัยรุ่นก่อนวัย", "col": "#EE6A8E"}, {"name": "การรักษาแบบยับยั้ง", "col": "#9A93F5"}, {"name": "โกรทฮอร์โมน", "col": "#4AA8E8"}, {"name": "วิถีชีวิต", "col": "#AED65E"}, {"name": "โรคอ้วนในเด็ก", "col": "#F2895E"}, {"name": "ภาวะแทรกซ้อนเมแทบอลิก", "col": "#D07AE0"}, {"name": "การรักษาโรคอ้วน", "col": "#F5D76E"}];
+const NODES=[{"id": "A1", "c": 0, "label": "ลูกโตดีไหม", "q": "ลูกของฉันโตดีไหม?", "sub": "ไม่ใช่ส่วนสูงครั้งเดียว แต่ดูว่าสูงขึ้นปีละกี่เซนติเมตร", "rem": ["ก่อนวัยรุ่น เด็กปกติจะสูงขึ้นราวปีละ 5–7 ซม.", "ก่อนวัยรุ่น ถ้าต่ำกว่า 4 ซม./ปี ต้องหาสาเหตุ", "วัดทุก 3–6 เดือนด้วยวิธีเดิม แล้วคิดเป็นต่อปี"], "links": ["A2", "A3"], "book": "บทที่ 1-2 «การวัดและประเมินส่วนสูงของลูก»"}, {"id": "A2", "c": 0, "label": "รอบนี้สูงน้อย", "q": "รอบนี้ลูกสูงน้อย มีปัญหาไหม?", "sub": "ส่วนสูงเพิ่มเป็นขั้นบันได ให้ดูเป็นเส้น ไม่ใช่จุดเดียว", "rem": ["ส่วนสูงเพิ่มเป็นขั้นบันได มีทั้งช่วงเร็วและช่วงช้า", "จุดทุก 6 เดือน แล้วดูเป็นเส้น", "ตกสองเส้นเปอร์เซ็นไทล์หรือต่ำกว่า 4 ซม./ปี ต้องตรวจ"], "links": ["A3", "B1"], "book": "บทที่ 1-2 «การวัดและประเมินส่วนสูงของลูก»"}, {"id": "A3", "c": 0, "label": "ต่ำกว่าเปอร์เซ็นไทล์ 3", "q": "ต่ำกว่าเปอร์เซ็นไทล์ที่ 3 ทำอย่างไร?", "sub": "ถ้าอยู่ใน 3 คนที่เตี้ยที่สุดจาก 100 คนวัยเดียวกัน ต้องหาสาเหตุ", "rem": ["เปอร์เซ็นไทล์ 3 ถึง 97 ส่วนใหญ่เป็นความต่างปกติ", "ต่ำกว่า 3% หรือตกสองเส้น ต้องหาสาเหตุ", "ตรวจความเร็วการโต อายุกระดูก เลือด แล้วจึงทดสอบกระตุ้น"], "links": ["A4", "B1", "A5"], "book": "บทที่ 1-2 «การวัดและประเมินส่วนสูงของลูก»"}, {"id": "A4", "c": 0, "label": "พ่อแม่โตช้า", "q": "ฉันโตช้า ลูกจะเป็นเหมือนกันไหม?", "sub": "การโตช้าถ่ายทอดในครอบครัว เริ่มช้า และโตต่อได้นานกว่า", "rem": ["การโตช้าถ่ายทอดในครอบครัว: เริ่มช้าและโตต่อได้นาน", "อายุกระดูกน้อยกับความเร็วการโตปกติ บ่งว่าโตช้าตามธรรมชาติ", "ถ้าความเร็วการโตลดลง อย่าสรุปเอง ให้ตรวจหาสาเหตุ"], "links": ["B1", "C1"], "book": "บทที่ 1-4 «ทุกเรื่องของอายุกระดูก»"}, {"id": "A5", "c": 0, "label": "ตรวจโกรทฮอร์โมน", "q": "ตรวจโกรทฮอร์โมนทำอย่างไร?", "sub": "ใช้ยากระตุ้นเพื่อดูว่าร่างกายหลั่งโกรทฮอร์โมนเพียงพอไหม", "rem": ["การทดสอบกระตุ้นเป็นการตรวจมาตรฐานเพื่อยืนยันภาวะขาด GH", "ถ้าไม่งดอาหาร 8 ชม. ผลอาจคลาดเคลื่อน", "ต้องต่ำทั้งสองครั้งจึงได้รักษาตามประกัน"], "links": ["E1", "E7", "A3"], "book": "บทที่ 2-2 «การตรวจก่อนรักษาด้วยโกรทฮอร์โมน»"}, {"id": "B1", "c": 1, "label": "เอกซเรย์มือ", "q": "ทำไมต้องเอกซเรย์มือ?", "sub": "รูปร่างกระดูกมือบอกอายุของร่างกาย คืออายุกระดูก", "rem": ["อายุกระดูกคืออายุร่างกายที่อ่านจากรูปร่างกระดูกมือ", "กระดูกเซซามอยด์ที่นิ้วโป้งบอกว่าวัยรุ่นใกล้มา", "ถ่ายทุก 6 เดือนถึง 1 ปี เพื่อดูการเปลี่ยนแปลง"], "links": ["B2"], "book": "บทที่ 1-4 «ทุกเรื่องของอายุกระดูก»"}, {"id": "B2", "c": 1, "label": "อายุกระดูกน้อย", "q": "อายุกระดูกน้อย จะกลายเป็นส่วนสูงทั้งหมดไหม?", "sub": "มีเวลาเหลือมากขึ้น แต่กลายเป็นส่วนสูงได้ราวครึ่งเดียว", "rem": ["อายุกระดูกน้อยหมายถึงแผ่นการเจริญเติบโตเปิดนานขึ้น", "เวลาที่เพิ่มไม่ได้กลายเป็นส่วนสูงทั้งหมด ราวครึ่งเดียว", "ถ้าความเร็วการโตช้า ต้องหาสาเหตุ"], "links": ["B3"], "book": "บทที่ 1-4 «ทุกเรื่องของอายุกระดูก»"}, {"id": "B3", "c": 1, "label": "ส่วนสูงคาดการณ์", "q": "ส่วนสูงคาดการณ์เชื่อได้ไหม?", "sub": "การคาดการณ์ไม่ใช่คำตัดสิน แต่บอกทิศทาง", "rem": ["คลาดเคลื่อน: ก่อนวัยรุ่น ±5–7 ซม. ปลายวัยรุ่น ±2–3 ซม.", "ไม่ได้รวมส่วนสูงพ่อแม่ จึงควรดูทิศทางมากกว่าตัวเลข", "ยิ่งแม่นยำ ยิ่งเหลือเวลาเปลี่ยนแปลงน้อย"], "links": ["A2", "F1"], "book": "บทที่ 1-3 «ส่วนสูงคาดการณ์: ลูกจะสูงเท่าไร?»"}, {"id": "C1", "c": 2, "label": "วัยรุ่นเริ่มเมื่อไร", "q": "วัยรุ่นเริ่มตอนอายุเท่าไรจึงปกติ?", "sub": "เด็กหญิง 8 ปี เด็กชาย 9 ปี คือเส้นแบ่ง", "rem": ["เต้านมขึ้นก่อน 8 ปี (หญิง) หรืออัณฑะโตก่อน 9 ปี (ชาย) ต้องประเมิน", "เด็กชายเริ่มวัยรุ่นเมื่ออัณฑะมีปริมาตร 4 มล.", "เด็กชายโตเร็ว 1–2 ปีหลังอัณฑะโต"], "links": ["C2", "C7"], "book": "บทที่ 3-1 «วัยรุ่นก่อนวัยคืออะไร?»"}, {"id": "C2", "c": 2, "label": "ต้องรักษาเสมอ?", "q": "วัยรุ่นก่อนวัยต้องรักษาเสมอไหม?", "sub": "ปัญหาไม่ใช่เริ่มเร็ว แต่คือดำเนินไปเร็ว", "rem": ["ในวัยรุ่นก่อนวัย ความเร็วสำคัญกว่าอายุที่เริ่ม", "แรก ๆ ตรวจส่วนสูง ร่างกาย และอายุกระดูกทุก 3 เดือน", "ถ้าดำเนินไปช้า ติดตามทุก 6 เดือนได้"], "links": ["C3", "B1"], "book": "บทที่ 3-1 «วัยรุ่นก่อนวัยคืออะไร?»"}, {"id": "C3", "c": 2, "label": "ตรวจ LHRH", "q": "อ่านผลการทดสอบ LHRH อย่างไร?", "sub": "ค่าสูงสุดของ LH ตั้งแต่ 5 คือวัยรุ่นก่อนวัยชนิดแท้", "rem": ["การทดสอบ LHRH เจาะเลือด 90 นาทีหลังฉีดยา", "LH สูงสุดตั้งแต่ 5 คือวัยรุ่นก่อนวัยแท้ และเข้าเกณฑ์ประกัน", "ถ้าก้ำกึ่ง ติดตาม 3–6 เดือนแล้วตัดสินใจ"], "links": ["C4", "C6"], "book": "บทที่ 3-2 «การวินิจฉัยและการตรวจ»"}, {"id": "C4", "c": 2, "label": "ต้อง MRI?", "q": "ลูกชายต้องทำ MRI สมองไหม?", "sub": "ในเด็กชาย สาเหตุจากสมองพบได้ค่อนข้างบ่อย จึงแนะนำให้ทำ", "rem": ["วัยรุ่นก่อนวัยในเด็กชายมักมีสาเหตุจากสมอง จึงแนะนำ MRI", "เด็กหญิงต่ำกว่า 6 ปีต้องทำ 6–8 ปีดูตามความเร็วและอาการ", "MRI ต้องนอนนิ่ง 20–30 นาที"], "links": ["C5"], "book": "บทที่ 3-2 «การวินิจฉัยและการตรวจ»"}, {"id": "C5", "c": 2, "label": "ถ้าไม่รักษา", "q": "ถ้าไม่รักษา จะเสียส่วนสูงเท่าไร?", "sub": "เด็กชายราว 20 ซม. เด็กหญิงราว 10 ซม. ต่ำกว่าส่วนสูงตามพันธุกรรม", "rem": ["ถ้าไม่รักษา รายงานว่าชายเสียราว 20 ซม. หญิงราว 10 ซม.", "แม้ตอนนี้สูง แผ่นการเจริญเติบโตปิดเร็วจะทำให้ส่วนสูงสุดท้ายลดลง", "ประเมินแต่เนิ่น ๆ คือกุญแจปกป้องส่วนสูงสุดท้าย"], "links": ["D1"], "book": "บทที่ 3-4 «การรักษาด้วยยากลุ่ม GnRH แอนะล็อก»"}, {"id": "C6", "c": 2, "label": "ทำไมตามเกณฑ์ประกัน", "q": "ทำไมควรเริ่มรักษาขณะยังเข้าเกณฑ์ประกัน?", "sub": "การรักษากินเวลาหลายปี ค่าใช้จ่ายรวมจึงต่างกันมาก", "rem": ["ประกันต้องครบเกณฑ์อายุที่เริ่ม LH ตั้งแต่ 5 อายุกระดูก และอายุเริ่มรักษา", "รักษา 2–4 ปี มีหรือไม่มีประกันจึงต่างกันมาก", "ถ้ากังวล มาตรวจเร็วเพื่อให้มีบันทึก"], "links": ["D1"], "book": "บทที่ 3-6 «ประกันและค่าใช้จ่าย»"}, {"id": "C7", "c": 2, "label": "เต้านมอย่างเดียว", "q": "มีแค่เต้านมขึ้น เป็นวัยรุ่นก่อนวัยไหม?", "sub": "เต้านมขึ้นก่อนวัยอย่างเดียว กว่า 90% หายเอง", "rem": ["เต้านมขึ้นก่อนวัยอย่างเดียว กว่า 90% หายเอง", "ไม่มีขน ไม่โตพุ่ง อายุกระดูกปกติ LH ต่ำกว่า 2 บ่งชี้เต้านมขึ้นก่อนวัย", "ติดตามทุก 3–6 เดือน และประเมินใหม่เร็วถ้าเปลี่ยนเร็วขึ้น"], "links": ["C3", "C2"], "book": "บทที่ 3-3 «เต้านมขึ้นก่อนวัยอย่างเดียว»"}, {"id": "D1", "c": 3, "label": "ยาฉีดยับยั้ง", "q": "ยาฉีดยับยั้งช่วยให้ลูกสูงขึ้นไหม?", "sub": "ไม่ได้เพิ่มส่วนสูง แต่ป้องกันการเสียส่วนสูง", "rem": ["ยาฉีดยับยั้งไม่ได้เพิ่มส่วนสูง แต่ป้องกันการเสียส่วนสูง", "ชะลออายุกระดูก และให้แผ่นการเจริญเติบโตเปิดนานขึ้น", "ใช้มากว่า 40 ปี หลังหยุดยาวัยรุ่นกลับมาปกติ"], "links": ["D2"], "book": "บทที่ 3-4 «การรักษาด้วยยากลุ่ม GnRH แอนะล็อก»"}, {"id": "D2", "c": 3, "label": "ได้ผลไหม", "q": "รู้ได้อย่างไรว่าการยับยั้งได้ผล?", "sub": "ถ้าช่องว่างระหว่างอายุกระดูกกับอายุจริงไม่กว้างขึ้น แปลว่าได้ผล", "rem": ["สัญญาณสำคัญคือช่องว่างอายุกระดูกกับอายุจริงคงที่", "เดือนที่ 3 เจาะเลือด 30 นาทีหลังฉีดเพื่อยืนยัน", "เลือดออกเล็กน้อยหลังเข็มแรกเป็นปกติ เกิน 2 สัปดาห์ให้ติดต่อ"], "links": ["D3", "D5"], "book": "บทที่ 3-4 «การรักษาด้วยยากลุ่ม GnRH แอนะล็อก»"}, {"id": "D3", "c": 3, "label": "1 เดือน vs 3 เดือน", "q": "ชนิด 1 เดือนกับ 3 เดือนต่างกันอย่างไร?", "sub": "ได้ผลเท่ากัน เลือกแบบที่เข้ากับชีวิตครอบครัว", "rem": ["ชนิด 1 เดือนกับ 3 เดือนได้ผลและปลอดภัยเท่ากัน", "เลื่อนนัดทำให้ฮอร์โมนกลับขึ้น โปรดฉีดตรงนัด", "3–6 เดือนแรก ลูกอาจดูโตเร็วขึ้น"], "links": ["D4"], "book": "บทที่ 3-4 «การรักษาด้วยยากลุ่ม GnRH แอนะล็อก»"}, {"id": "D4", "c": 3, "label": "ถึงเมื่อไร", "q": "รักษาแบบยับยั้งนานแค่ไหน?", "sub": "หยุดเมื่ออายุกระดูกถึงช่วงที่เพื่อนวัยเดียวกันเข้าวัยรุ่นตามปกติ", "rem": ["หยุดรักษาเมื่ออายุกระดูกราว 12 ปี (หญิง) และ 13 ปี (ชาย)", "วัยรุ่นกลับมาหลังหยุดยาเป็นเรื่องปกติ", "ประกันคุ้มครองถึง 11 ปี (หญิง) และ 12 ปี (ชาย)"], "links": ["E1"], "book": "บทที่ 3-4 «การรักษาด้วยยากลุ่ม GnRH แอนะล็อก»"}, {"id": "D5", "c": 3, "label": "น้ำหนักขึ้น", "q": "ถ้าลูกน้ำหนักขึ้นระหว่างรักษาล่ะ?", "sub": "ไขมันคือวัตถุดิบของฮอร์โมนเพศ และเป็นสวิตช์ของวัยรุ่น", "rem": ["ไขมันเป็นวัตถุดิบฮอร์โมนเพศ และเลปตินทำให้วัยรุ่นมาเร็ว", "น้ำหนักขึ้นระหว่างรักษาอาจทำให้การยับยั้งอ่อนลง", "อย่าให้ลูกอดอาหาร เป้าหมายคือสูงขึ้นโดยคงน้ำหนัก"], "links": ["F1", "F3", "G1"], "book": "บทที่ 5-2 «ทำไมความอ้วนทำให้เกิดวัยรุ่นก่อนวัย»"}, {"id": "E1", "c": 4, "label": "รักษาร่วม", "q": "ลูกต้องใช้โกรทฮอร์โมนร่วมด้วยไหม?", "sub": "พิจารณาเมื่อโตช้าเกินไปหรือส่วนสูงคาดการณ์ต่ำเกินไประหว่างการยับยั้ง", "rem": ["พิจารณา GH ถ้าโตต่ำกว่า 4 ซม./ปี หรือคาดการณ์ต่ำกว่าเปอร์เซ็นไทล์ 3", "ตัดสินใจหลังยับยั้งอย่างเดียว 6–12 เดือน", "GH ที่เพิ่มส่วนใหญ่ไม่มีประกัน ควรปรึกษาให้ละเอียด"], "links": ["E2"], "book": "บทที่ 3-5 «การรักษาร่วมกับโกรทฮอร์โมน»"}, {"id": "E2", "c": 4, "label": "ตรวจก่อนเริ่ม", "q": "ต้องตรวจอะไรก่อนใช้โกรทฮอร์โมน?", "sub": "ก่อนอื่นเอกซเรย์กระดูกสันหลังเพื่อตรวจกระดูกสันหลังคด", "rem": ["ก่อนใช้ GH เอกซเรย์กระดูกสันหลังตรวจภาวะคด", "IGF-1 ไทรอยด์ และน้ำตาลในเลือดเป็นค่าพื้นฐาน", "ระหว่างรักษา: เลือดทุก 3–6 เดือน อายุกระดูกทุก 6–12 เดือน"], "links": ["E3"], "book": "บทที่ 2-5 «ผลข้างเคียงและการติดตาม»"}, {"id": "E3", "c": 4, "label": "ขนาดและวิธีฉีด", "q": "ขนาดยาและวิธีฉีดโกรทฮอร์โมน?", "sub": "เริ่มขนาดต่ำ ปรับตาม IGF-1 ฉีดสัปดาห์ละ 6–7 ครั้งก่อนนอน", "rem": ["โกรทฮอร์โมนเริ่มขนาดต่ำ และปรับตาม IGF-1", "ฉีดสัปดาห์ละ 6–7 ครั้ง ก่อนนอน", "เปลี่ยนตำแหน่ง กดสุดแล้วค้าง 10 วินาที"], "links": ["E4"], "book": "บทที่ 2-6 «วิธีฉีดโกรทฮอร์โมน»"}, {"id": "E4", "c": 4, "label": "ลืมฉีด", "q": "ลืมฉีดสองวัน ทำอย่างไร?", "sub": "ลืมวันเดียวไม่เป็นไร ลืมติดกันต่างหากที่เป็นปัญหา", "rem": ["ลืมหนึ่งวัน: วันรุ่งขึ้นฉีดขนาดปกติ", "ห้ามฉีดสองเท่าเด็ดขาด", "ลืมติดกันทำให้ผลลดลง ทำให้เป็นนิสัยและจดบันทึก"], "links": ["E5"], "book": "บทที่ 2-6 «วิธีฉีดโกรทฮอร์โมน»"}, {"id": "E5", "c": 4, "label": "เมื่อมีไข้", "q": "ลูกมีไข้ ฉีดยาได้ไหม?", "sub": "ถ้าลูกยังร่าเริงดี ฉีดตามปกติได้", "rem": ["หวัดเล็กน้อยและลูกสบายดี: ฉีดตามปกติ", "อ่อนเพลียมากหรืออาเจียน: เว้นหนึ่งวันแล้วปรึกษาเรา", "ปวดหัวร่วมอาเจียน เดินกะเผลก หรือปัญหาการมองเห็น: ติดต่อทันที"], "links": [], "book": "บทที่ 2-6 «วิธีฉีดโกรทฮอร์โมน»"}, {"id": "E6", "c": 4, "label": "สูงขึ้นเท่าไร", "q": "โกรทฮอร์โมนช่วยให้สูงขึ้นเท่าไร?", "sub": "ขึ้นกับการวินิจฉัย อายุที่เริ่ม และความสม่ำเสมอเป็นอย่างมาก", "rem": ["ผลของ GH ขึ้นกับการวินิจฉัย ภาวะขาด GH ตอบสนองดีที่สุด", "ตัวเตี้ยไม่ทราบสาเหตุได้เพิ่มราว 3–5 ซม. ควรตัดสินใจรอบคอบ", "เริ่มเร็วและฉีดสม่ำเสมอทุกวันได้ผลดีที่สุด"], "links": ["E7", "E1"], "book": "บทที่ 2-3 «ผลของการรักษาด้วยโกรทฮอร์โมน»"}, {"id": "E7", "c": 4, "label": "ประกันโกรทฮอร์โมน", "q": "ประกันคุ้มครองโกรทฮอร์โมนอย่างไร?", "sub": "ประกันขึ้นกับการวินิจฉัย ไม่ต้องยื่นขอแยก", "rem": ["ประกัน GH ขึ้นกับการวินิจฉัย เช่น ภาวะขาด GH", "มีหรือไม่มีประกัน ค่าใช้จ่ายต่อเดือนต่างกัน 3–4 เท่า", "ไม่ต้องยื่นขอ แพทย์สั่งจ่ายตามประกัน"], "links": ["A5", "E3"], "book": "บทที่ 2-4 «ประกัน»"}, {"id": "F1", "c": 5, "label": "กินอะไรดี", "q": "ลูกควรกินอะไรจึงจะสูง?", "sub": "แบ่งโปรตีนเป็นสามมื้อ เน้นโปรตีนจากสัตว์", "rem": ["เด็กต้องการโปรตีนราว 1 กรัมต่อน้ำหนัก 1 กก. ต่อวัน", "แบ่งเป็นสามมื้อช่วยให้ร่างกายใช้ได้ดี", "เน้นโปรตีนจากสัตว์ที่ดูดซึมดีกว่า"], "links": ["F2", "F3"], "book": "บทที่ 4-2 «โปรตีน»"}, {"id": "F2", "c": 5, "label": "อาหารเสริมเพิ่มสูง", "q": "อาหารเสริมเพิ่มความสูงช่วยได้ไหม?", "sub": "ไม่มีอาหารเสริมที่ทำให้สูงขึ้น เป็นแค่ผลิตภัณฑ์เสริมอาหาร", "rem": ["ไม่มีอาหารเสริมที่ทำให้ลูกสูงขึ้น", "เป็นผลิตภัณฑ์เสริมอาหาร ไม่ใช่ยา", "ตรวจว่าขาดอะไรแล้วเสริมแค่นั้น อาหารมาก่อน"], "links": ["F4"], "book": "บทที่ 4-3 «วิตามินและแร่ธาตุจำเป็น»"}, {"id": "F3", "c": 5, "label": "อาหารที่ควรเลี่ยง", "q": "อาหารอะไรควรเลี่ยง?", "sub": "ลดของหวาน เครื่องดื่มหวาน อาหารแปรรูป และเปลี่ยนลำดับการกิน", "rem": ["ลดของหวาน เครื่องดื่มหวาน และอาหารแปรรูป", "กินผักก่อน ตามด้วยโปรตีน คาร์โบไฮเดรตท้ายสุด", "ผสมธัญพืชไม่ขัดสี 30–50% ในข้าวขาว"], "links": ["F1"], "book": "บทที่ 4-4 «แผนอาหารเพื่อการเติบโตแบบใช้ได้จริง»"}, {"id": "F4", "c": 5, "label": "วิตามินดี · ธาตุเหล็ก", "q": "ลูกต้องเสริมวิตามินดีและธาตุเหล็กไหม?", "sub": "ตรวจก่อน แล้วเสริมเมื่อต่ำเท่านั้น", "rem": ["วิตามินดีต่ำกว่า 20 คือขาด เสริม 800–1,000 IU/วันพร้อมอาหาร", "เสริมธาตุเหล็กเฉพาะเมื่อยืนยันโลหิตจาง ตามขนาดแพทย์สั่ง", "ธาตุเหล็กเกินขนาดอันตราย เก็บให้พ้นมือเด็ก"], "links": ["F5"], "book": "บทที่ 4-1 «วิตามินดี แคลเซียม และแมกนีเซียม»"}, {"id": "F5", "c": 5, "label": "การนอน", "q": "ลูกควรนอนกี่ชั่วโมง?", "sub": "เด็กประถม 9 ชั่วโมงขึ้นไป โกรทฮอร์โมนหลั่งขณะหลับ", "rem": ["GH ส่วนใหญ่หลั่งขณะหลับ โดยเฉพาะช่วงหลับลึกแรก", "เด็กประถมต้องนอน 9 ชม. ขึ้นไป เข้านอน 3–4 ทุ่ม", "ห้องมืดและเย็น เลี่ยงจอและของกินดึก"], "links": ["A1"], "book": "บทที่ 1-1 «พื้นฐานการเติบโตด้านส่วนสูง»"}, {"id": "G1", "c": 6, "label": "ลูกอ้วนไหม", "q": "ลูกของฉันอ้วนไหม?", "sub": "ประเมินจากเปอร์เซ็นไทล์ BMI ตั้งแต่ 95 คืออ้วน", "rem": ["โรคอ้วนในเด็กประเมินจากเปอร์เซ็นไทล์ BMI ตั้งแต่ 95 คืออ้วน", "โรคอ้วนในเด็ก 75–80% ต่อเนื่องถึงวัยผู้ใหญ่", "อ้วนแต่เตี้ย หรือคอคล้ำ ควรมาตรวจ"], "links": ["G2", "H1", "D5"], "book": "บทที่ 5-1 «เข้าใจและวินิจฉัยโรคอ้วนในเด็ก»"}, {"id": "G2", "c": 6, "label": "เปลี่ยนวันนี้", "q": "เริ่มเปลี่ยนอะไรได้ตั้งแต่วันนี้?", "sub": "เปลี่ยนครอบครัวและสภาพในบ้านก่อนจะพึ่งความตั้งใจของลูก", "rem": ["ช่วงวัยโต แค่คงน้ำหนัก ความอ้วนก็ดีขึ้นเมื่อลูกสูงขึ้น", "ผักครึ่งจาน กินมื้อเช้าเสมอ ออกกำลังวันละ 60 นาที", "ทั้งครอบครัวเปลี่ยนด้วยกัน ไม่ใช่แค่ลูก"], "links": ["G3", "F3"], "book": "บทที่ 5-3 «หลักปฏิบัติในการป้องกันและดูแล»"}, {"id": "G3", "c": 6, "label": "ป้องกันตามวัย", "q": "แต่ละวัยควรระวังอะไร?", "sub": "วัยทารกและ 5–7 ปีที่เซลล์ไขมันเพิ่ม คือช่วงเวลาทอง", "rem": ["เซลล์ไขมันเพิ่มในวัยทารกและ 5–7 ปี และอยู่ตลอดชีวิต", "อาหารเสริมเริ่มจากผัก จำกัดหน้าจอในวัยเตาะแตะ", "อายุ 5–7 ปี ติดตาม BMI บนกราฟการเติบโต"], "links": ["G1"], "book": "บทที่ 5-4 «ป้องกันโรคอ้วนตลอดช่วงชีวิต»"}, {"id": "H1", "c": 7, "label": "ภาวะดื้ออินซูลิน", "q": "ภาวะดื้ออินซูลินคืออะไร?", "sub": "จุดเริ่มต้นของโรคเมแทบอลิกทั้งหมด พบในเด็กอ้วนราว 70%", "rem": ["ภาวะดื้ออินซูลินคือจุดเริ่มต้นของโรคเมแทบอลิกทั้งหมด", "ผิวคอและรักแร้คล้ำหนาเป็นสัญญาณสำคัญ", "ปรับวิถีชีวิต 4–6 เดือนช่วยให้ดีขึ้นชัดเจน"], "links": ["H2", "H3"], "book": "บทที่ 6-1 «เข้าใจภาวะดื้ออินซูลิน»"}, {"id": "H2", "c": 7, "label": "ดัชนี SPISE", "q": "ดัชนี SPISE คืออะไร?", "sub": "บอกความไวต่ออินซูลินจากค่าพื้นฐานสามค่า โดยไม่ต้องตรวจอินซูลิน", "rem": ["SPISE คำนวณจาก BMI ไตรกลีเซอไรด์ และ HDL", "ยิ่งสูงยิ่งดี ดูแนวโน้มมากกว่าค่าเดียว", "ปรับน้ำหนัก ออกกำลัง และเครื่องดื่ม ค่าจะดีขึ้น"], "links": ["H6"], "book": "บทที่ 6-2 «ดัชนี SPISE»"}, {"id": "H3", "c": 7, "label": "เด็กเป็นเบาหวาน?", "q": "เด็กเป็นเบาหวานได้ด้วยหรือ?", "sub": "เบาหวานชนิดที่ 2 ตอนนี้เป็นหนึ่งในสามของผู้ป่วยใหม่วัยเด็กและวัยรุ่น", "rem": ["เบาหวานชนิดที่ 2 พบบ่อยในเด็ก และดำเนินไปโดยไม่มีอาการ", "อายุ 10 ปีขึ้นไป น้ำหนักเกิน มีประวัติครอบครัวหรือสัญญาณที่ผิว ควรตรวจ", "ปรับวิถีชีวิตในระยะก่อนเบาหวานป้องกันได้ 58%"], "links": ["I1", "I2"], "book": "บทที่ 6-3 «เบาหวานชนิดที่ 2»"}, {"id": "H4", "c": 7, "label": "ไขมันพอกตับ", "q": "หมอบอกว่าลูกมีไขมันพอกตับ", "sub": "พบในเด็กอ้วนราว 40% เป็นโรคเงียบที่ไม่มีอาการ", "rem": ["ไขมันพอกตับพบในเด็กอ้วนราว 40% และไม่มีอาการ", "แค่ลดน้ำหนัก 3–5% ไขมันในตับก็ลดลง", "เปลี่ยนน้ำอัดลมและน้ำผลไม้เป็นน้ำเปล่า"], "links": ["H6"], "book": "บทที่ 6-4 «ไขมันพอกตับ»"}, {"id": "H5", "c": 7, "label": "ความดัน · คอเลสเตอรอล", "q": "ต้องตรวจความดันและคอเลสเตอรอลไหม?", "sub": "เด็กอ้วน 10–30% มีความดันสูง 40–50% ไขมันผิดปกติ", "rem": ["เด็กอ้วนอาจมีความดันสูงและคอเลสเตอรอลสูงโดยไม่มีอาการ", "เด็กทุกคนตรวจครั้งหนึ่งตอน 9–11 ปี ถ้าอ้วนหรือมีประวัติครอบครัวให้ตรวจเร็วกว่า", "ลดน้ำหนัก 10% ช่วยความดันและไตรกลีเซอไรด์ได้มาก"], "links": ["H6"], "book": "บทที่ 6-5 «ความดันโลหิตสูงและไขมันในเลือดผิดปกติ»"}, {"id": "H6", "c": 7, "label": "เมแทบอลิกซินโดรม", "q": "เมแทบอลิกซินโดรมคืออะไร?", "sub": "ตั้งแต่ 3 ใน 5 เกณฑ์ วัยรุ่นคือช่วงทองที่ย้อนกลับได้", "rem": ["มีตั้งแต่ 3 ข้อจากรอบเอว ไตรกลีเซอไรด์ HDL ความดัน น้ำตาล คือเมแทบอลิกซินโดรม", "วัยรุ่นอ้วน 30% มีเมแทบอลิกซินโดรม", "ค่อย ๆ ลดน้ำหนัก 7–10% ในหนึ่งปี ช่วยได้มาก"], "links": ["I2"], "book": "บทที่ 6-6 «เมแทบอลิกซินโดรม»"}, {"id": "I1", "c": 8, "label": "เครื่องวัดน้ำตาล", "q": "ทำไมใช้เครื่องวัดน้ำตาลต่อเนื่อง?", "sub": "เซนเซอร์ที่แขนแสดงน้ำตาล 24 ชั่วโมง ให้ลูกเห็นเอง", "rem": ["เครื่องวัดต่อเนื่องแสดงน้ำตาล 24 ชั่วโมงจากเซนเซอร์ที่แขน", "เมื่อลูกเห็นเองว่าอาหารทำให้น้ำตาลขึ้น ลูกจะเปลี่ยน", "ใช้แบบเข้มข้น 2–4 สัปดาห์ก็ได้ผล"], "links": ["G2"], "book": "บทที่ 7-1 «เครื่องวัดน้ำตาลต่อเนื่อง»"}, {"id": "I2", "c": 8, "label": "ต้องใช้ยา?", "q": "โรคอ้วนต้องใช้ยาไหม?", "sub": "ยาแทนวิถีชีวิตไม่ได้ พิจารณาหลังพยายาม 6 เดือนและเข้าเกณฑ์", "rem": ["พิจารณายาหลังปรับวิถีชีวิตอย่างน้อย 6 เดือนและเข้าเกณฑ์", "ส่วนใหญ่เริ่มด้วยเมตฟอร์มิน ใช้ GLP-1 เมื่อจำเป็น", "ประเมินผลทุก 6 เดือนเพื่อตัดสินใจใช้ต่อ"], "links": ["I3"], "book": "บทที่ 7-2 «ข้อบ่งชี้การรักษาด้วยยา»"}, {"id": "I3", "c": 8, "label": "ยาฉีด GLP-1", "q": "ยาฉีด GLP-1 อย่างเวโกวีล่ะ?", "sub": "ยาลดน้ำหนักที่ได้ผลที่สุด ใช้ฮอร์โมนอิ่มของร่างกายเอง", "rem": ["ยาฉีด GLP-1 ใช้ฮอร์โมนอิ่ม ลดน้ำหนัก 10–15%", "ใช้ในเด็ก 12 ปีขึ้นไป ตัดสินใจรอบคอบเพราะยังโต", "ราคาสูง ใช้ระยะยาว ต้องคุมอาหารและออกกำลังต่อไป"], "links": ["I4"], "book": "บทที่ 7-3 «ยากลุ่ม GLP-1 รีเซปเตอร์อะโกนิสต์»"}, {"id": "I4", "c": 8, "label": "ผ่าตัด?", "q": "จะถึงขั้นต้องผ่าตัดไหม?", "sub": "ทางเลือกสุดท้ายที่ย้อนกลับไม่ได้ พิจารณาเฉพาะกรณีรุนแรงที่สุด", "rem": ["การผ่าตัดโรคอ้วนเป็นทางเลือกสุดท้ายที่ย้อนกลับไม่ได้", "ต้องครบ: โตเกือบสุด อ้วนรุนแรง รักษาอื่นไม่ได้ผล ภาวะแทรกซ้อนรุนแรง", "หลังผ่าตัดต้องทำตามกฎการกิน เสริมสารอาหาร และตรวจสม่ำเสมอตลอดชีวิต"], "links": ["G2"], "book": "บทที่ 7-4 «การผ่าตัดรักษาโรคอ้วนรุนแรง»"}];
+const BOOK_URL="https://smartstore.naver.com/ibhb/products/13308605263";
+// 전자책 = 자라다 케어 앱의 「보호자 안내서」. #reader=장번호|장제목 으로 열면 그 장으로 바로 갑니다.
+const EBOOK_URL="https://jaradacare.com/app.html";
+const ebookKey=n=>{const m=/^(\d-\d)장\s*「([^」]+)」/.exec(n.book||"");return m?m[1]+"|"+m[2]+"|"+String(n.q||"").replace(/\|/g," "):""};
+const ebookHref=n=>EBOOK_URL+"#reader="+encodeURIComponent(ebookKey(n));
+let HOST_READER=false;   // 자라다 케어 앱 안에서 열렸으면 앱이 알려 줍니다 → 새 창 없이 앱의 전자책으로 바로
+addEventListener("message",e=>{if(e.data&&e.data.type==="jrd-host"&&e.data.reader)HOST_READER=true});
+try{if(parent!==window)parent.postMessage({type:"jrd-qmap-ready"},"*")}catch(e){}
+const VIDEO_BASE="videos/";
+const DRV={"H6": "1aDyfeWuP_ZzoR4Nk0Tg_-FX6dhWjNo17", "H5": "1_stpYEsQMN32a2Z0cBVolbFk9VrT86Ys", "G2": "134_Z9ahgEkYrQUetv-n_Yui-Ss7YszUQ", "E6": "15hpCLs_Zp2Qlxw3ipsf45m188LOUjvPA", "I4": "1ap3XWgd4YAd0_uXn_-jLfmW5FwyHl7QQ", "I3": "1huVjzFVjTPYz21EYN0dLdiuFkJnfWYIm", "I2": "1MOrUaw_2bnMNfJPWyasWMEFm-Qsnn_eJ", "I1": "1GrlcM2yaTNHjXnfD_eb2ZYDE46PFG5eS", "H4": "1VIumI4Wr733wlu0VZDiGHlrZyVVf_wXE", "H3": "1FfYCEI0YbUJM203g1A9KS08yX9WqzpcQ", "H2": "1vwM_plB0c1D0SHcUSMQAnwD-qI4BhDwL", "H1": "1LOhdKZUoqx09b070Q9BpMS1X7fdFRzzH", "G3": "1TaH68Rx8Mmru9JjF9LvL1P4-hlIcoFyJ", "G1": "1vDMM5PU6D-iJOdDxMNPGagJ8VeAHtVw9", "F5": "19qTKmemnYe-2AQTg4ZRdbfa80LD2_U0M", "F4": "1DkN7894rIRgfK-j3KoA2l3NNGWAIK6j2", "F3": "1FAGnLeL3ediktfzUUWBc8qzV2bkxbIjg", "F2": "1oHm1-L4sgXJgIGv9Hl6kzrY-WaGLU6bO", "F1": "11XPECKA1tBw83x689RbPRyliBc3AtS0B", "E7": "161YZJiEsnEb07nTDAaGInLiaa2c-H6RL", "E5": "1lAM7Rfj1JXRLV1OeG-SnSUKBAFuJ2QXV", "E4": "1l8Py1rbLjguddTJpci1hLA7karRt5Xao", "E3": "1vzpIy5-kDkA7xUVuFtCzlQmgFUEdu5HV", "E2": "1SrRGXkmA6PsD1QVonNRrXqT8MvOOrjsz", "E1": "1ubt4mJYBWGjp_nAGTS6JnaiaGFKEssSG", "D5": "1AHhAaR0fKnE0eFBHOwZm7vbQu2g2hWlU", "D4": "1xbFnVNWL8bAGNvYKgO65b1UpZcGZG2TP", "D3": "1q_mQdTRQqcPgD5KBXOGzFL5-q7YEaWtu", "D2": "1R0dBt19Uu6PxpZQKat1hDuy3tng9QQu0", "D1": "1GAf61wnWmcwD1oUeE5zqZD2vCZe3iRL7", "C7": "1AlkQfdOuNN47IOJCSZAonH-2J3mXVA2V", "C6": "1HlUBx6fD4IMV7DvvEEVtHmiApJiXKsaI", "C5": "14pED8oEm3Y79WdE3c2huF-a5VTPt9ql0", "C4": "1tSs5I7znl9pa9tOau0knPaBR5t99KQgz", "C3": "1vpXWNrhVeFmxquj84wkAPWAkuqr-_rM0", "C2": "1BCelwlocCKp17binjUywhdD_uPXq2-48", "C1": "1g1eA-cJU8hlpi1r7IptwlCpgYIG8OtM6", "B3": "1BE8OeXKD4BMRvp0Lc2oBw_8sCovEy6iL", "B2": "1F0FwG7j8-pcraYu7KDsgUOTvYIHoczwH", "B1": "1DdVgT6wPDFPVZWjZTlDU0K5nv08b22RV", "A5": "14rwKLNAYy0OMmkFiHt7cPF9Nt0tmaZ7A", "A4": "1GzuPDKNEzwk8VUNcvZjcyAnnqor9ZGWW", "A3": "16m-bpmixjqyrDW9VFugTF2eMSW13oQ0w", "A2": "1HvcD2g9H58Pl8_quYJT-6S2ifreRDiKk", "A1": "19Q6HR0c_D3uPz2IIRRCRAXe0p2fc96uc"};            // 영상 업로드 후: videos/node_A1_ko.mp4
+const VIDEO_READY=new Set(["A1", "A2", "A3", "A4", "A5", "B1", "B2", "B3", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "D1", "D2", "D3", "D4", "D5", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "F1", "F2", "F3", "F4", "F5", "G1", "G2", "G3", "H1", "H2", "H3", "H4", "H5", "H6", "I1", "I2", "I3", "I4"]);   // 영상이 있는 노드
+const DUR={"A1": 97, "A2": 89, "A3": 88, "A4": 87, "A5": 106, "B1": 84, "B2": 84, "B3": 91, "C1": 90, "C2": 85, "C3": 88, "C4": 87, "C5": 83, "C6": 93, "C7": 102, "D1": 91, "D2": 94, "D3": 82, "D4": 88, "D5": 85, "E1": 97, "E2": 88, "E3": 99, "E4": 76, "E5": 83, "E6": 106, "E7": 111, "F1": 81, "F2": 74, "F3": 82, "F4": 89, "F5": 84, "G1": 100, "G2": 97, "G3": 95, "H1": 98, "H2": 96, "H3": 99, "H4": 101, "H5": 116, "H6": 103, "I1": 99, "I2": 97, "I3": 101, "I4": 99};                      // 노드별 영상 길이(초)
+const mmss=t=>"{m} นาที {s} วินาที".replace("{m}",Math.floor(t/60)).replace("{s}",String(Math.round(t%60)).padStart(2,"0"));
+
+const byId=Object.fromEntries(NODES.map(n=>[n.id,n]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// 3D layout: cluster centres on a sphere, nodes around them
+const fib=(n,i)=>{const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),t=i*2.399963;return[Math.cos(t)*r,y,Math.sin(t)*r]};
+CATS.forEach((c,i)=>{c.p=fib(CATS.length,i).map(v=>v*1.32)});
+CATS.forEach((c,ci)=>{const ms=NODES.filter(n=>n.c===ci);ms.forEach((n,k)=>{const f=fib(ms.length+1,k+(ci%2?0:1));n.p=c.p.map((v,j)=>v+f[j]*.36)})});
+const EDGES=[];const seen=new Set();
+NODES.forEach(n=>n.links.forEach(l=>{const k=[n.id,l].sort().join();if(!seen.has(k)&&byId[l]){seen.add(k);EDGES.push([n,byId[l]])}}));
+NODES.forEach(n=>{n.inc=NODES.filter(m=>m.links.includes(n.id)).map(m=>m.id)});
+const STARS=Array.from({length:180},(_,i)=>{const f=fib(180,i),r=3.2+((i*37)%17)/10;return{p:f.map(v=>v*r),a:.15+((i*13)%10)/22}});
+
+const cv=document.getElementById("cv"),g=cv.getContext("2d");
+let W=0,H=0,DPR=1;
+if(!g.roundRect)g.roundRect=function(x,y,w,h){this.rect(x,y,w,h)};
+const cam={yaw:.5,pitch:-.25,zoom:1,ty:.5,tp:-.25,tz:1};
+let sel=null,cat=-1,dragging=false,lastInteract=performance.now(),screen=[],labelHits=[];
+
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;g.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener("resize",resize);resize();
+
+function rot(p){const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
+ let x=p[0]*cy+p[2]*sy,z=-p[0]*sy+p[2]*cy,y=p[1];const y2=y*cp-z*sp,z2=y*sp+z*cp;return[x,y2,z2]}
+function view(){const wide=W>=900,sheet=document.getElementById("sheet").classList.contains("on");
+ const cx=wide&&sheet?(W-420)/2:W/2;const top=150,bot=sheet&&!wide?H*.62:0;const cy=top+(H-top-bot)/2+ (wide?0:10);
+ const f=Math.min(wide&&sheet?W-420:W,H-top-bot)*(W<600?.25:.30)*cam.zoom;return{cx,cy,f}}
+function proj(p,v){const r=rot(p),d=3.4,s=v.f*d/(d-r[2]);return{x:v.cx+r[0]*s,y:v.cy-r[1]*s,z:r[2],s}}
+function rgba(hex,a){const n=parseInt(hex.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
+function focusSet(){if(sel){return new Set([sel.id,...sel.links,...sel.inc])}if(cat>=0)return new Set(NODES.filter(n=>n.c===cat).map(n=>n.id));return null}
+
+function aimAt(p){const r=Math.hypot(p[0],p[2]);cam.ty=Math.atan2(-p[0],p[2]);cam.tp=Math.atan2(p[1],r);
+ // shortest yaw turn
+ while(cam.ty-cam.yaw>Math.PI)cam.ty-=2*Math.PI;while(cam.ty-cam.yaw<-Math.PI)cam.ty+=2*Math.PI}
+
+function draw(t){
+ const idle=!dragging&&!sel&&cat<0&&t-lastInteract>2500&&!RM;
+ if(idle){cam.yaw+=.0016;cam.ty=cam.yaw}
+ const k=RM?1:.08;cam.yaw+=(cam.ty-cam.yaw)*k;cam.pitch+=(cam.tp-cam.pitch)*k;cam.zoom+=(cam.tz-cam.zoom)*k;
+ g.clearRect(0,0,W,H);const v=view(),F=focusSet();
+ for(const s of STARS){const q=proj(s.p,v);if(q.s<=0)continue;g.fillStyle=`rgba(230,240,235,${s.a*(.4+.6*(q.z+4)/8)})`;g.fillRect(q.x,q.y,1.3,1.3)}
+ const dep=z=>Math.max(.25,Math.min(1,.62+z*.38));
+ // nebulae
+ CATS.forEach((c,i)=>{const q=proj(c.p,v);c.P=q;const on=!F||(cat===i)||(sel&&sel.c===i);const R=q.s*.52;
+  const gr=g.createRadialGradient(q.x,q.y,0,q.x,q.y,R);gr.addColorStop(0,rgba(c.col,(on?.16:.05)*dep(q.z)));gr.addColorStop(1,rgba(c.col,0));g.fillStyle=gr;g.beginPath();g.arc(q.x,q.y,R,0,7);g.fill()});
+ NODES.forEach(n=>n.P=proj(n.p,v));
+ // edges
+ for(const[a,b]of EDGES){const hot=sel&&(a===sel||b===sel),dim=F&&!(F.has(a.id)&&F.has(b.id));
+  const al=hot?.85:dim?.04:.16*dep((a.P.z+b.P.z)/2);
+  if(hot){const gr=g.createLinearGradient(a.P.x,a.P.y,b.P.x,b.P.y);gr.addColorStop(0,rgba(CATS[a.c].col,al));gr.addColorStop(1,rgba(CATS[b.c].col,al));g.strokeStyle=gr;g.lineWidth=1.8}
+  else{g.strokeStyle=`rgba(220,235,228,${al})`;g.lineWidth=1}
+  g.beginPath();g.moveTo(a.P.x,a.P.y);g.lineTo(b.P.x,b.P.y);g.stroke()}
+ // nodes back to front
+ const order=[...NODES].sort((a,b)=>a.P.z-b.P.z);screen=[];
+ for(const n of order){const q=n.P,c=CATS[n.c].col,dim=F&&!F.has(n.id),d=dep(q.z),isS=n===sel;
+  const r=Math.max(3,q.s*(isS?.05:.034)),al=dim?.18:d;
+  const gl=g.createRadialGradient(q.x,q.y,0,q.x,q.y,r*3.4);gl.addColorStop(0,rgba(c,(isS?.55:.32)*al));gl.addColorStop(1,rgba(c,0));
+  g.fillStyle=gl;g.beginPath();g.arc(q.x,q.y,r*3.4,0,7);g.fill();
+  const body=g.createRadialGradient(q.x-r*.35,q.y-r*.4,r*.1,q.x,q.y,r);body.addColorStop(0,rgba("#ffffff",.9*al));body.addColorStop(.35,rgba(c,al));body.addColorStop(1,rgba(c,.75*al));
+  g.fillStyle=body;g.beginPath();g.arc(q.x,q.y,r,0,7);g.fill();
+  if(isS){g.strokeStyle=rgba("#ffffff",.9);g.lineWidth=2;g.beginPath();g.arc(q.x,q.y,r+5+Math.sin(t/300)*1.5,0,7);g.stroke()}
+  screen.push({n,x:q.x,y:q.y,r:Math.max(r*1.8,24),rv:Math.max(r+6,12),z:q.z,dim})}
+ // cluster titles
+ g.textAlign="center";g.textBaseline="middle";
+ CATS.forEach((c,i)=>{const q=c.P,on=!F||cat===i||(sel&&sel.c===i);const a=(on?.95:.25)*Math.max(0,Math.min(1,.4+q.z*.7));if(a<.05)return;
+  g.font=`700 ${Math.round(Math.max(13,q.s*.055))}px "Noto Sans Thai",sans-serif`;g.fillStyle=rgba(c.col,a);g.fillText(c.name,q.x,q.y-q.s*.44)});
+ // labels, greedy no-overlap, front first
+ const boxes=[];labelHits=[];const pri=n=>(n===sel?3:F&&F.has(n.id)?2:0)+n.P.z;
+ const cand=[...NODES].sort((a,b)=>pri(b)-pri(a));
+ g.font='500 13px "Noto Sans Thai",sans-serif';
+ for(const n of cand){const q=n.P,forced=F&&F.has(n.id);if(F&&!forced)continue;if(!forced&&q.z<-.15)continue;
+  const tw=g.measureText(n.label).width+14,bx=q.x-tw/2,by=q.y+Math.max(9,q.s*.04)+4,bh=22;
+  if(boxes.some(b=>bx<b[0]+b[2]&&bx+tw>b[0]&&by<b[1]+b[3]&&by+bh>b[1]))continue;boxes.push([bx,by,tw,bh]);labelHits.push({n,x:bx-4,y:by-4,w:tw+8,h:bh+8});
+  const a=forced?1:Math.max(.35,Math.min(1,.55+q.z*.6));
+  g.fillStyle=`rgba(7,20,15,${.72*a})`;g.beginPath();g.roundRect(bx,by,tw,bh,11);g.fill();
+  g.fillStyle=n===sel?"#ffffff":`rgba(242,239,230,${a})`;g.fillText(n.label,q.x,by+bh/2+.5)}
+ requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+
+// pointer: drag / pinch / tap
+const pts=new Map();let down=null,pinch0=0,zoom0=1;
+cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);lastInteract=performance.now();
+ if(pts.size===1)down={x:e.clientX,y:e.clientY,moved:false,yaw:cam.ty,pitch:cam.tp,tol:e.pointerType==="mouse"?6:14};
+ if(pts.size===2){const[a,b]=[...pts.values()];pinch0=Math.hypot(a[0]-b[0],a[1]-b[1]);zoom0=cam.tz}});
+cv.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pts.size===2){const[a,b]=[...pts.values()];cam.tz=Math.max(.6,Math.min(2.4,zoom0*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch0));if(down)down.moved=true;return}
+ if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.hypot(dx,dy)>down.tol){down.moved=true;dragging=true}
+ if(down.moved){cam.ty=down.yaw+dx*.0065;cam.tp=Math.max(-1.3,Math.min(1.3,down.pitch+dy*.0065));if(RM){cam.yaw=cam.ty;cam.pitch=cam.tp}}});
+const up=e=>{pts.delete(e.pointerId);lastInteract=performance.now();
+ if(down&&!down.moved&&pts.size===0){const X=down.x,Y=down.y,near=(lim,w)=>{let h=null,bd=1e9;for(const s of screen){const d=Math.hypot(s.x-X,s.y-Y)/s[lim]+(s.dim?.35:0)-(s.z>0?w:0);if(d<1&&d<bd){bd=d;h=s}}return h};
+  let hit=near("rv",.1)||labelHits.find(b=>X>=b.x&&X<=b.x+b.w&&Y>=b.y&&Y<=b.y+b.h)||near("r",.15);
+  if(hit)open(hit.n.id);else if(sel)close()}
+ if(pts.size===0){down=null;dragging=false}};
+cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+cv.addEventListener("wheel",e=>{e.preventDefault();cam.tz=Math.max(.6,Math.min(2.4,cam.tz*Math.exp(-e.deltaY*.0012)));lastInteract=performance.now()},{passive:false});
+addEventListener("keydown",e=>{if(e.key==="Escape"){if(listEl.classList.contains("on"))closeList();else close()}
+ if(e.target.tagName==="INPUT")return;if(e.key==="ArrowLeft")cam.ty-=.3;if(e.key==="ArrowRight")cam.ty+=.3;if(e.key==="ArrowUp")cam.tp-=.2;if(e.key==="ArrowDown")cam.tp+=.2;lastInteract=performance.now()});
+
+// chips
+const chipsEl=document.getElementById("chips");
+chipsEl.innerHTML=`<button class="chip" data-c="-1" aria-pressed="true">ทั้งหมด</button>`+CATS.map((c,i)=>`<button class="chip" data-c="${i}" aria-pressed="false" style="--c:${c.col}"><i></i>${esc(c.name)} <small>${NODES.filter(n=>n.c===i).length}</small></button>`).join("");
+function setCat(i){cat=i;sel=null;sheet.classList.remove("on");if(location.hash)history.replaceState(null,"",location.pathname+location.search);
+ chipsEl.querySelectorAll(".chip").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.c===i)));
+ if(i>=0){aimAt(CATS[i].p);cam.tz=1.55}else cam.tz=1;lastInteract=performance.now()}
+chipsEl.addEventListener("click",e=>{const b=e.target.closest(".chip");if(b)setCat(+b.dataset.c)});
+
+// sheet
+const sheet=document.getElementById("sheet");
+function chipBtn(id,tag){const m=byId[id];return`<button class="nx" data-go="${m.id}" style="--c:${CATS[m.c].col}"><i></i><span>${esc(m.q)}${tag?` <em>${tag}</em>`:""}</span></button>`}
+function open(id,fromHash){const n=byId[id];if(!n)return;sel=n;cat=-1;
+ chipsEl.querySelectorAll(".chip").forEach(b=>b.setAttribute("aria-pressed","false"));
+ const c=CATS[n.c];const ready=VIDEO_READY.has(n.id);
+ sheet.style.setProperty("--c",c.col);
+ sheet.innerHTML=`<div class="grab"></div>
+ <div class="sh-top"><i></i>${esc(c.name)} · ${esc(n.id)}<button class="x" id="x" aria-label="ปิด">×</button></div>
+ <h2>${esc(n.q)}</h2><p class="ans">${esc(n.sub)}</p>
+ <div class="vid">${ready?`<button type="button" class="dv" data-d="${DRV[n.id]}" style="background-image:url(${VIDEO_BASE}node_${n.id}.jpg)" aria-label="วิดีโอคำอธิบายของ นพ. ฮา แจอุค"><span class="pb"></span></button>`:`<div class="pl"><div class="pb"></div><b>วิดีโอคำอธิบายของคุณหมอกำลังเตรียม</b><span>ประมาณ 1 นาที 30 วินาที · เร็ว ๆ นี้ดูได้ที่นี่</span></div><div class="doc">นพ. ฮา แจอุค · คลินิกกุมารเวชศาสตร์ ซัมซุง จาราดา</div>`}</div>
+ ${ready&&DUR[n.id]?`<p class="vmeta">วิดีโอคำอธิบายของ นพ. ฮา แจอุค · ${mmss(DUR[n.id])}</p>`:""}
+ <h3>โปรดจำไว้</h3><ol class="rem">${n.rem.map(r=>`<li>${esc(r)}</li>`).join("")}</ol>
+ <div class="book"><div class="cover" aria-hidden="true">จ</div><p><b>อ่านเพิ่มเติมในหนังสือ</b>«จาราดา» ${esc(n.book)}</p></div>
+ ${n.links.length?`<h3>ดูต่อ</h3><div class="next">${n.links.map(l=>chipBtn(l)).join("")}</div>`:""}
+ ${n.inc.length?`<h3 style="margin-top:14px">ก่อนคำถามนี้</h3><div class="next">${n.inc.filter(x=>!n.links.includes(x)).map(l=>chipBtn(l)).join("")}</div>`:""}`;
+ sheet.classList.add("on");sheet.scrollTop=0;aimAt(n.p);cam.tz=1.45;
+ if(!fromHash&&location.hash!=="#"+n.id)history.replaceState(null,"",location.pathname+location.search+"#"+n.id);
+ document.getElementById("x").onclick=close;hint.style.opacity=0}
+function close(){sheet.querySelectorAll("video").forEach(v=>v.pause());sheet.querySelectorAll(".vid iframe").forEach(f=>f.remove());sel=null;sheet.classList.remove("on");cam.tz=1;lastInteract=performance.now()-1500;if(location.hash)history.replaceState(null,"",location.pathname+location.search)}
+sheet.addEventListener("click",e=>{const eb=e.target.closest("[data-ebook]");if(eb){e.preventDefault();if(HOST_READER){parent.postMessage({type:"jrd-reader",q:eb.dataset.ebook},"*");return}let w=null;try{w=window.open(eb.href,"_blank");if(w)w.opener=null}catch(_){}if(!w){try{top.location.href=eb.href}catch(_){location.href=eb.href}}return}
+ const b=e.target.closest("[data-go]");if(b)open(b.dataset.go)});
+
+// list
+const listEl=document.getElementById("list"),qEl=document.getElementById("q"),groups=document.getElementById("groups");
+function renderList(f=""){const s=f.trim();groups.innerHTML=CATS.map((c,i)=>{const ms=NODES.filter(n=>n.c===i&&(!s||(n.q+n.sub+n.label+n.rem.join(" ")).includes(s)));
+ return ms.length?`<div class="grp" style="--c:${c.col}"><h3><i></i>${esc(c.name)}</h3>${ms.map(n=>`<button data-open="${n.id}"><em>${n.id}</em><span>${esc(n.q)}</span></button>`).join("")}</div>`:""}).join("")||`<p class="foot">ไม่พบคำถามที่ตรงกับ “${esc(s)}” ลองคำอื่นดู</p>`}
+function closeList(){listEl.classList.remove("on")}
+document.getElementById("openList").onclick=()=>{renderList(qEl.value);listEl.classList.add("on");qEl.focus()};
+document.getElementById("closeList").onclick=closeList;
+qEl.addEventListener("input",()=>renderList(qEl.value));
+groups.addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b){closeList();open(b.dataset.open)}});
+
+const hint=document.getElementById("hint");setTimeout(()=>hint.style.opacity=0,6000);
+function route(){const h=location.hash.slice(1);if(byId[h])open(h,true)}
+addEventListener("hashchange",route);route();
+}
+</script>
+<script>document.getElementById("lng").onchange=e=>{location.href=e.target.value+location.hash}</script>
+<script>document.addEventListener("click",e=>{const b=e.target.closest(".vid .dv");if(!b)return;const f=document.createElement("iframe");f.src="https://drive.google.com/file/d/"+b.dataset.d+"/preview";f.allow="autoplay; fullscreen";f.allowFullscreen=true;f.title=b.getAttribute("aria-label");b.replaceWith(f)})</script>
+</body>
+</html>

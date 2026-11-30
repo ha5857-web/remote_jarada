@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapa de preguntas Jarada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+.vid .dv{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;background:#000 center/cover no-repeat;display:grid;place-items:center;cursor:pointer}.vid .dv .pb{background:rgba(0,0,0,.45)}.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+
+/* VOICE: 진료실의 차분함 — 밤하늘처럼 고요하고, 글씨는 또렷하게
+   IDEA: 아이 성장의 질문들로 그린 별자리 지도(플라네타리움)
+   PICTURE: 화면 전체를 채우는 3D 질문 성단, 주제마다 하나의 성운
+   COLOUR and TYPE: 깊은 숲빛 밤 #07140F, 주제별 6색 별, 크림 글씨 / IBM Plex Sans KR
+   LAYOUT: 지도 풀블리드, 위에 제목과 주제 칩, 질문을 누르면 아래(넓으면 오른쪽) 카드 */
+:root{color-scheme:dark;--bg:#07140f;--ink:#f2efe6;--mut:#9fb3aa;--line:rgba(242,239,230,.12);--card:#0f211b;--card2:#152c24;--or:#e9a23b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 90% at 50% 40%,#123127 0%,#0a1c16 45%,#050e0b 100%);color:var(--ink);font:16px/1.55 "Noto Sans",system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#cv:active{cursor:grabbing}
+header{position:fixed;top:0;left:0;right:0;padding:16px max(4vw,16px) 0;pointer-events:none;z-index:3}
+.top{display:flex;align-items:center;gap:12px}
+.logo{flex:none;width:34px;height:34px;border-radius:50%;background:var(--or);display:grid;place-items:center;font-weight:700;color:#fff;font-size:15px}
+h1{margin:0;font-size:20px;line-height:1.15;font-weight:700;letter-spacing:-.01em}
+.sub{margin:2px 0 0;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb{margin-left:auto;display:flex;gap:8px;pointer-events:auto}
+.ib{height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:rgba(10,28,22,.7);backdrop-filter:blur(8px);cursor:pointer;font-size:14px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.ib:hover{background:rgba(30,60,48,.8)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:14px 0 6px;pointer-events:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:rgba(10,28,22,.65);backdrop-filter:blur(8px);font-size:14px;cursor:pointer;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.chip[aria-pressed=true]{background:var(--ink);color:#0b1a15;border-color:var(--ink)}
+.chip small{opacity:.6;font-size:12px}
+:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+#hint{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:13px;color:var(--mut);background:rgba(10,28,22,.7);padding:8px 14px;border-radius:18px;border:1px solid var(--line);transition:opacity .6s;pointer-events:none;white-space:nowrap;z-index:2}
+#sheet{position:fixed;z-index:5;left:0;right:0;bottom:0;max-height:62vh;overflow-y:auto;background:var(--card);border-radius:22px 22px 0 0;border-top:1px solid var(--line);box-shadow:0 -20px 60px rgba(0,0,0,.45);transform:translateY(105%);transition:transform .45s cubic-bezier(.2,.8,.2,1);padding:10px 20px calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+#sheet.on{transform:none}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+.sh-top{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
+.sh-top i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.x{margin-left:auto;width:44px;height:44px;border-radius:50%;border:0;background:var(--card2);cursor:pointer;font-size:20px;line-height:1}
+#sheet h2{margin:6px 0 6px;font-size:24px;line-height:1.25;font-weight:700;text-wrap:balance}
+.ans{margin:0 0 16px;color:#d9e4de;font-size:16px}
+.vid{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#1e5b45,#0d2a20);display:grid;place-items:center;margin-bottom:18px;border:1px solid var(--line)}
+.vid video{position:absolute;inset:0;width:100%;height:100%;background:#000}
+.vid .pl{display:grid;justify-items:center;gap:8px;text-align:center;padding:12px}
+.vid .pb{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);display:grid;place-items:center}
+.vid .pb::after{content:"";border-left:16px solid rgba(255,255,255,.75);border-top:10px solid transparent;border-bottom:10px solid transparent;margin-left:4px}
+.vid b{font-size:15px}.vid span{font-size:13px;color:var(--mut)}
+.vmeta{margin:-10px 0 18px;font-size:13px;color:var(--mut)}
+.vid .doc{position:absolute;left:14px;bottom:12px;font-size:12px;color:#cfe0d7}
+h3{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--mut)}
+ol.rem{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:8px}
+ol.rem li{display:grid;grid-template-columns:26px 1fr;gap:8px;font-size:15px;line-height:1.5}
+ol.rem li::before{content:counter(r);counter-increment:r;width:24px;height:24px;border-radius:50%;background:var(--c);color:#0b1a15;font-weight:700;font-size:13px;display:grid;place-items:center;margin-top:1px}
+ol.rem{counter-reset:r}
+.book{display:flex;gap:14px;align-items:center;padding:14px;border-radius:14px;background:var(--card2);margin-bottom:18px;border:1px solid var(--line)}
+.cover{flex:none;width:44px;height:60px;border-radius:4px 7px 7px 4px;background:linear-gradient(90deg,#174a37 0 12%,#1e5b45 12%);display:grid;place-items:center;font-weight:700;color:var(--or);box-shadow:2px 3px 0 rgba(0,0,0,.3)}
+.book p{margin:0;font-size:14px;line-height:1.45}
+.book p b{display:block;font-size:15px}
+.book a{color:var(--or);font-size:13px;text-decoration:none;font-weight:600}
+.bk-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bk-acts a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);font-size:13.5px}
+.bk-acts a.eb{background:var(--or);color:#1b1206;border-color:var(--or)}
+.bk-note{display:block;margin-top:6px;font-size:12px;color:var(--mut)}
+.next{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.nx{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:transparent;cursor:pointer;text-align:left;font-size:14px}
+.nx:hover{background:var(--card2)}
+.nx i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.nx em{font-style:normal;color:var(--mut);font-size:12px}
+#list{position:fixed;inset:0;z-index:6;background:rgba(5,14,11,.96);backdrop-filter:blur(6px);display:none;overflow-y:auto;padding:18px max(5vw,16px) 40px}
+#list.on{display:block}
+.lh{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto 14px}
+.lh h2{margin:0;font-size:20px}
+#q{width:100%;max-width:760px;display:block;margin:0 auto 18px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;font:16px "Noto Sans",sans-serif}
+.grp{max-width:760px;margin:0 auto 18px}
+.grp h3{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:15px}
+.grp h3 i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.grp button{display:flex;width:100%;gap:12px;align-items:baseline;padding:12px 4px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;text-align:left;font-size:15px}
+.grp button em{font-style:normal;color:var(--mut);font-size:13px;flex:none;width:26px}
+.foot{max-width:760px;margin:24px auto 0;font-size:13px;color:var(--mut)}
+@media(min-width:900px){
+ #sheet{left:auto;top:0;width:420px;max-height:none;border-radius:0;border-top:0;border-left:1px solid var(--line);transform:translateX(105%);padding:24px 28px 32px}
+ #sheet.on{transform:none}.grab{display:none}
+ h1{font-size:22px}
+}
+@media(prefers-reduced-motion:reduce){#sheet{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Mapa de preguntas. Use el botón Lista para ver todas las preguntas."></canvas>
+<header>
+ <div class="top">
+  <div class="logo" aria-hidden="true">J</div>
+  <div><h1>Mapa de preguntas Jarada</h1><p class="sub">Clínica Pediátrica Samsung Jarada</p></div>
+  <div class="tb" style="gap:8px;display:flex"><label class="lgw" style="position:relative;flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(10,28,22,.7);display:grid;place-items:center;color:inherit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg><select id="lng" aria-label="Language" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px"><option value="../">한국어</option><option value="../en/">English</option><option value="../zh_hans/">简体中文</option><option value="../zh_hant/">繁體中文</option><option value="../ja/">日本語</option><option value="../vi/">Tiếng Việt</option><option value="../th/">ไทย</option><option value="../id/">Bahasa Indonesia</option><option value="../es/" selected>Español</option><option value="../ar/">العربية</option><option value="../mn/">Монгол</option></select></label><button class="ib" id="openList" aria-label="Ver lista de preguntas">☰ Lista</button></div>
+ </div>
+ <nav class="chips" id="chips" aria-label="Temas"></nav>
+</header>
+<div id="hint">Arrastre para girar, toque una estrella para abrir una pregunta</div>
+<aside id="sheet" aria-live="polite"></aside>
+<section id="list" aria-label="Todas las preguntas">
+ <div class="lh"><h2>Todas las preguntas</h2><button class="x" id="closeList" aria-label="Cerrar" style="margin-left:auto">×</button></div>
+ <input id="q" type="search" placeholder="Buscar preguntas (p. ej., edad ósea, inyección, vitamina)" autocomplete="off">
+ <div id="groups"></div>
+ <p class="foot">Los videos y el contenido se basan en el libro «Jarada» del Dr. Ha Jae-wook. Consulte con su médico las decisiones clínicas.</p>
+</section>
+<script>
+{
+const CATS=[{"name": "Crecimiento", "col": "#3CC2A0"}, {"name": "Edad ósea", "col": "#F0B44C"}, {"name": "Pubertad precoz", "col": "#EE6A8E"}, {"name": "Tratamiento supresor", "col": "#9A93F5"}, {"name": "Hormona de crecimiento", "col": "#4AA8E8"}, {"name": "Estilo de vida", "col": "#AED65E"}, {"name": "Obesidad infantil", "col": "#F2895E"}, {"name": "Complicaciones metabólicas", "col": "#D07AE0"}, {"name": "Tratamiento de la obesidad", "col": "#F5D76E"}];
+const NODES=[{"id": "A1", "c": 0, "label": "¿Crece bien?", "q": "¿Mi hijo está creciendo bien?", "sub": "No es una sola medida, sino cuántos cm crece en un año", "rem": ["Antes de la pubertad, lo normal es crecer unos 5–7 cm al año", "Menos de 4 cm/año antes de la pubertad: hay que buscar la causa", "Mida cada 3–6 meses del mismo modo y calcule por año"], "links": ["A2", "A3"], "book": "Cap. 1-2 «Cómo medir y valorar la estatura del niño»"}, {"id": "A2", "c": 0, "label": "Creció poco esta vez", "q": "Esta vez creció poco. ¿Es un problema?", "sub": "La estatura crece por escalones. Mire la línea, no un punto", "rem": ["La estatura crece por escalones, con fases rápidas y lentas", "Marque un punto cada 6 meses y mírelo como una línea", "Bajar dos líneas de percentil o menos de 4 cm/año requiere revisión"], "links": ["A3", "B1"], "book": "Cap. 1-2 «Cómo medir y valorar la estatura del niño»"}, {"id": "A3", "c": 0, "label": "Bajo el percentil 3", "q": "¿Y si está por debajo del percentil 3?", "sub": "Si está entre los 3 más bajos de 100 niños de su edad, buscamos la causa", "rem": ["Entre los percentiles 3 y 97 casi siempre es una diferencia normal", "Menos del 3% o bajar dos líneas significa buscar la causa", "Velocidad, edad ósea, sangre y luego prueba de estímulo"], "links": ["A4", "B1", "A5"], "book": "Cap. 1-2 «Cómo medir y valorar la estatura del niño»"}, {"id": "A4", "c": 0, "label": "Padres de desarrollo tardío", "q": "Yo crecí tarde. ¿Mi hijo también?", "sub": "Crecer tarde viene de familia. Empieza tarde y crece hasta más tarde", "rem": ["Crecer tarde viene de familia: empieza tarde y dura más", "Edad ósea menor con velocidad normal sugiere desarrollo tardío", "Si la velocidad baja, no lo dé por hecho; busque la causa"], "links": ["B1", "C1"], "book": "Cap. 1-4 «Todo sobre la edad ósea»"}, {"id": "A5", "c": 0, "label": "Prueba de GH", "q": "¿Cómo es la prueba de hormona de crecimiento?", "sub": "Se usa un fármaco estimulante para ver si se libera suficiente hormona", "rem": ["La prueba de estímulo es la prueba estándar para confirmar déficit de GH", "Sin ayuno de 8 horas, el resultado puede ser inexacto", "Para tratamiento cubierto, ambas pruebas deben salir bajas"], "links": ["E1", "E7", "A3"], "book": "Cap. 2-2 «Pruebas antes del tratamiento con hormona de crecimiento»"}, {"id": "B1", "c": 1, "label": "Radiografía de mano", "q": "¿Por qué una radiografía de la mano?", "sub": "La forma de los huesos de la mano muestra la edad del cuerpo: la edad ósea", "rem": ["La edad ósea es la edad del cuerpo leída en la forma de los huesos de la mano", "El sesamoideo del pulgar indica que la pubertad está cerca", "Se hace cada 6 meses a 1 año para ver los cambios"], "links": ["B2"], "book": "Cap. 1-4 «Todo sobre la edad ósea»"}, {"id": "B2", "c": 1, "label": "Edad ósea menor", "q": "Edad ósea menor: ¿todo se convierte en estatura?", "sub": "Queda más tiempo, pero solo cerca de la mitad se convierte en estatura", "rem": ["Edad ósea menor significa que los cartílagos siguen abiertos más tiempo", "El tiempo extra no se vuelve todo estatura, solo cerca de la mitad", "Si la velocidad es lenta, hay que buscar la causa"], "links": ["B3"], "book": "Cap. 1-4 «Todo sobre la edad ósea»"}, {"id": "B3", "c": 1, "label": "Talla prevista", "q": "¿Es fiable la talla prevista?", "sub": "La predicción no es un destino; muestra una dirección", "rem": ["Error: ±5–7 cm antes de la pubertad, ±2–3 cm al final", "No incluye la estatura de los padres; mire la dirección, no la cifra", "Cuanto más precisa, menos tiempo para cambiar"], "links": ["A2", "F1"], "book": "Cap. 1-3 «Talla prevista: ¿cuánto crecerá mi hijo?»"}, {"id": "C1", "c": 2, "label": "¿Cuándo empieza la pubertad?", "q": "¿A qué edad es normal que empiece la pubertad?", "sub": "El límite es 8 años en niñas y 9 en niños", "rem": ["Botón mamario antes de 8 años o testículos antes de 9 requieren evaluación", "En niños, la pubertad empieza con un volumen testicular de 4 mL", "El estirón de los niños llega 1–2 años tras el aumento testicular"], "links": ["C2", "C7"], "book": "Cap. 3-1 «¿Qué es la pubertad precoz?»"}, {"id": "C2", "c": 2, "label": "¿Siempre tratar?", "q": "¿La pubertad precoz siempre debe tratarse?", "sub": "El problema no es empezar antes, sino avanzar rápido", "rem": ["En la pubertad precoz importa más la velocidad que la edad de inicio", "Al principio, talla, exploración y edad ósea cada 3 meses", "Si avanza lento, se puede vigilar cada 6 meses"], "links": ["C3", "B1"], "book": "Cap. 3-1 «¿Qué es la pubertad precoz?»"}, {"id": "C3", "c": 2, "label": "Prueba LHRH", "q": "¿Cómo se lee la prueba de LHRH?", "sub": "Un pico de LH de 5 o más indica pubertad precoz central", "rem": ["La prueba de LHRH extrae sangre durante 90 minutos tras la inyección", "Un pico de LH de 5 o más es pubertad precoz real y cumple criterio del seguro", "Si es dudoso, se vigila 3–6 meses y se decide"], "links": ["C4", "C6"], "book": "Cap. 3-2 «Diagnóstico y pruebas»"}, {"id": "C4", "c": 2, "label": "¿Hace falta RM?", "q": "¿Mi hijo necesita una resonancia cerebral?", "sub": "En los niños, las causas cerebrales son relativamente frecuentes; la recomendamos", "rem": ["En niños, la pubertad precoz tiene causa cerebral con más frecuencia; se recomienda resonancia", "En niñas: obligatoria antes de 6; de 6 a 8 según velocidad y síntomas", "La resonancia exige estar quieto 20–30 minutos"], "links": ["C5"], "book": "Cap. 3-2 «Diagnóstico y pruebas»"}, {"id": "C5", "c": 2, "label": "Sin tratamiento", "q": "Sin tratamiento, ¿cuánta estatura se pierde?", "sub": "Niños unos 20 cm y niñas unos 10 cm menos que su talla genética", "rem": ["Sin tratamiento se describe una pérdida de unos 20 cm en niños y 10 cm en niñas", "Aunque ahora sea alto, el cierre precoz reduce la talla final", "Evaluar pronto es la clave para proteger la talla final"], "links": ["D1"], "book": "Cap. 3-4 «Tratamiento con análogos de GnRH»"}, {"id": "C6", "c": 2, "label": "¿Por qué el seguro?", "q": "¿Por qué empezar mientras se cumple el criterio del seguro?", "sub": "El tratamiento dura años, así que la diferencia total es grande", "rem": ["El seguro exige edad de inicio, LH de 5 o más, edad ósea y edad al tratar", "El tratamiento dura 2–4 años; con o sin seguro cambia mucho el costo", "Si le preocupa, consulte pronto para dejar constancia"], "links": ["D1"], "book": "Cap. 3-6 «Cobertura del seguro y costos»"}, {"id": "C7", "c": 2, "label": "Solo mamas", "q": "Solo le creció el pecho. ¿Es pubertad precoz?", "sub": "La telarquia aislada desaparece sola en más del 90%", "rem": ["La telarquia aislada desaparece sola en más del 90%", "Sin vello ni estirón, edad ósea normal y LH menor de 2 sugieren telarquia aislada", "Vigile cada 3–6 meses y reevalúe antes si los cambios se aceleran"], "links": ["C3", "C2"], "book": "Cap. 3-3 «Telarquia aislada»"}, {"id": "D1", "c": 3, "label": "Inyección supresora", "q": "¿La inyección supresora lo hará más alto?", "sub": "No aumenta la estatura; evita que se pierda", "rem": ["La inyección supresora no aumenta la estatura; evita que se pierda", "Frena la edad ósea y mantiene abiertos los cartílagos más tiempo", "Se usa desde hace más de 40 años; la pubertad vuelve a la normalidad al dejarla"], "links": ["D2"], "book": "Cap. 3-4 «Tratamiento con análogos de GnRH»"}, {"id": "D2", "c": 3, "label": "¿Funciona?", "q": "¿Cómo saber si la supresión funciona?", "sub": "Si la distancia entre edad ósea y edad real no aumenta, funciona", "rem": ["La señal clave es que la distancia entre edad ósea y real se mantiene", "A los 3 meses, análisis 30 minutos tras la inyección para confirmar", "Un leve sangrado tras la primera dosis es normal; si dura más de 2 semanas, avísenos"], "links": ["D3", "D5"], "book": "Cap. 3-4 «Tratamiento con análogos de GnRH»"}, {"id": "D3", "c": 3, "label": "1 mes vs 3 meses", "q": "¿Qué diferencia hay entre la inyección mensual y la trimestral?", "sub": "El efecto es el mismo; elija la que mejor se adapte a su familia", "rem": ["La mensual y la trimestral tienen la misma eficacia y seguridad", "Retrasarse hace que las hormonas vuelvan a subir; respete las fechas", "En los primeros 3–6 meses puede parecer que crece más rápido"], "links": ["D4"], "book": "Cap. 3-4 «Tratamiento con análogos de GnRH»"}, {"id": "D4", "c": 3, "label": "¿Hasta cuándo?", "q": "¿Cuánto dura el tratamiento supresor?", "sub": "Termina cuando la edad ósea llega a la de la pubertad normal", "rem": ["Se termina con edad ósea de unos 12 años (niñas) y 13 (niños)", "Que la pubertad se reanude al dejarlo es normal", "El seguro cubre hasta los 11 (niñas) y 12 (niños) años"], "links": ["E1"], "book": "Cap. 3-4 «Tratamiento con análogos de GnRH»"}, {"id": "D5", "c": 3, "label": "Aumento de peso", "q": "¿Y si engorda durante el tratamiento?", "sub": "La grasa es materia prima de las hormonas sexuales y el interruptor de la pubertad", "rem": ["La grasa es materia prima de las hormonas sexuales y la leptina adelanta la pubertad", "Ganar peso durante el tratamiento puede debilitar la supresión", "No lo deje pasar hambre; el objetivo es crecer manteniendo el peso"], "links": ["F1", "F3", "G1"], "book": "Cap. 5-2 «Por qué la obesidad causa pubertad precoz»"}, {"id": "E1", "c": 4, "label": "Terapia combinada", "q": "¿Hace falta añadir hormona de crecimiento?", "sub": "Se considera si crece demasiado lento o la talla prevista es muy baja durante la supresión", "rem": ["Considere GH si crece menos de 4 cm/año o la previsión está bajo el percentil 3", "Se decide tras 6–12 meses de supresión sola", "La GH añadida casi nunca está cubierta; háblelo con calma"], "links": ["E2"], "book": "Cap. 3-5 «Tratamiento combinado con hormona de crecimiento»"}, {"id": "E2", "c": 4, "label": "Pruebas previas", "q": "¿Qué pruebas se hacen antes de la hormona de crecimiento?", "sub": "Primero, una radiografía de columna para descartar escoliosis", "rem": ["Antes de la GH, radiografía de columna para descartar escoliosis", "IGF-1, tiroides y glucosa como valores de partida", "Durante el tratamiento: análisis cada 3–6 meses, edad ósea cada 6–12"], "links": ["E3"], "book": "Cap. 2-5 «Efectos secundarios y seguimiento»"}, {"id": "E3", "c": 4, "label": "Dosis y técnica", "q": "¿Qué dosis y cómo se inyecta la hormona de crecimiento?", "sub": "Empezar con dosis baja y ajustar por IGF-1. 6–7 veces por semana, antes de dormir", "rem": ["La hormona de crecimiento empieza con dosis baja y se ajusta por IGF-1", "Inyecte 6–7 veces por semana, justo antes de dormir", "Cambie de sitio, pulse hasta el fondo y espere 10 segundos"], "links": ["E4"], "book": "Cap. 2-6 «Cómo inyectar la hormona de crecimiento»"}, {"id": "E4", "c": 4, "label": "Dosis olvidadas", "q": "¿Qué hago si olvidé dos dosis?", "sub": "Olvidar un día no pasa nada; el problema es olvidar seguido", "rem": ["Un día olvidado: al día siguiente, dosis normal", "Nunca ponga dosis doble", "Olvidar seguido reduce el efecto; cree el hábito y anote"], "links": ["E5"], "book": "Cap. 2-6 «Cómo inyectar la hormona de crecimiento»"}, {"id": "E5", "c": 4, "label": "Con fiebre", "q": "Mi hijo tiene fiebre, ¿puedo inyectarle?", "sub": "Si está bastante animado, puede inyectarse como siempre", "rem": ["Resfriado leve y el niño animado: inyecte como siempre", "Muy decaído o vomitando: un día de pausa y consúltenos", "Dolor de cabeza con vómitos, cojera o problemas de visión: llame enseguida"], "links": [], "book": "Cap. 2-6 «Cómo inyectar la hormona de crecimiento»"}, {"id": "E6", "c": 4, "label": "¿Cuánto más alto?", "q": "¿Cuánto más alto lo hará la hormona de crecimiento?", "sub": "Depende mucho del diagnóstico, la edad de inicio y la constancia", "rem": ["El efecto de la GH depende del diagnóstico; el déficit responde mejor", "La talla baja idiopática gana solo unos 3–5 cm; decida con cuidado", "Empezar pronto e inyectar a diario con regularidad da el mejor resultado"], "links": ["E7", "E1"], "book": "Cap. 2-3 «Efecto del tratamiento con hormona de crecimiento»"}, {"id": "E7", "c": 4, "label": "Seguro de GH", "q": "¿Cómo cubre el seguro la hormona de crecimiento?", "sub": "La cobertura depende del diagnóstico; no hace falta solicitarla aparte", "rem": ["La cobertura de la GH depende de diagnósticos como el déficit de GH", "Con y sin seguro, el costo mensual difiere 3–4 veces", "No hace falta solicitarla; el médico la receta con cobertura"], "links": ["A5", "E3"], "book": "Cap. 2-4 «Cobertura del seguro»"}, {"id": "F1", "c": 5, "label": "¿Qué comer?", "q": "¿Qué debe comer para crecer?", "sub": "Reparta la proteína en tres comidas, sobre todo de origen animal", "rem": ["Los niños necesitan cerca de 1 g de proteína por kg de peso al día", "Repartirla en tres comidas ayuda al cuerpo a aprovecharla", "Sobre todo proteína animal, que se absorbe mejor"], "links": ["F2", "F3"], "book": "Cap. 4-2 «Proteínas»"}, {"id": "F2", "c": 5, "label": "Suplementos de altura", "q": "¿Los suplementos de altura lo harán más alto?", "sub": "Ningún suplemento hace crecer más; son solo complementos alimenticios", "rem": ["Ningún suplemento hace a su hijo más alto", "Los suplementos son complementos alimenticios, no medicamentos", "Compruebe qué falta y suplemente solo eso; la comida es lo primero"], "links": ["F4"], "book": "Cap. 4-3 «Vitaminas y minerales esenciales»"}, {"id": "F3", "c": 5, "label": "Alimentos a evitar", "q": "¿Qué alimentos conviene evitar?", "sub": "Reduzca dulces, bebidas azucaradas y ultraprocesados, y cambie el orden al comer", "rem": ["Reduzca dulces, bebidas azucaradas y ultraprocesados", "Primero verdura, luego proteína y al final los hidratos", "Mezcle un 30–50% de integrales en el arroz blanco"], "links": ["F1"], "book": "Cap. 4-4 «Plan práctico de alimentación para crecer»"}, {"id": "F4", "c": 5, "label": "Vitamina D · hierro", "q": "¿Necesita vitamina D y hierro?", "sub": "Compruébelo primero y suplemente solo si están bajos", "rem": ["Vitamina D menor de 20 es déficit; 800–1.000 UI al día con la comida", "Hierro solo con anemia confirmada, a la dosis del médico", "La sobredosis de hierro es peligrosa; guárdelo fuera del alcance"], "links": ["F5"], "book": "Cap. 4-1 «Vitamina D, calcio y magnesio»"}, {"id": "F5", "c": 5, "label": "Sueño", "q": "¿Cuántas horas debe dormir?", "sub": "En primaria, 9 horas o más; la hormona de crecimiento se libera durmiendo", "rem": ["La mayor parte de la GH se libera durmiendo, sobre todo en el primer sueño profundo", "En primaria, 9 horas o más, a la cama a las 21–22 h", "Habitación oscura y fresca; evite pantallas y picar de noche"], "links": ["A1"], "book": "Cap. 1-1 «Bases del crecimiento en estatura»"}, {"id": "G1", "c": 6, "label": "¿Tiene obesidad?", "q": "¿Mi hijo tiene obesidad?", "sub": "Se valora por el percentil de IMC; desde el 95 es obesidad", "rem": ["La obesidad infantil se valora por el percentil de IMC; 95 o más es obesidad", "El 75–80% de la obesidad infantil continúa en la edad adulta", "Si tiene obesidad pero es bajo, o el cuello se oscurece, consulte"], "links": ["G2", "H1", "D5"], "book": "Cap. 5-1 «Entender y diagnosticar la obesidad infantil»"}, {"id": "G2", "c": 6, "label": "Cambiar desde hoy", "q": "¿Qué podemos cambiar desde hoy?", "sub": "Cambie la familia y el hogar antes de confiar en la fuerza de voluntad del niño", "rem": ["Mientras crece, basta con mantener el peso; la obesidad mejora al crecer", "Medio plato de verdura, siempre desayunar, 60 minutos de actividad al día", "Toda la familia cambia junta, no solo el niño"], "links": ["G3", "F3"], "book": "Cap. 5-3 «Principios prácticos de prevención y manejo»"}, {"id": "G3", "c": 6, "label": "Prevención por edad", "q": "¿Qué vigilar en cada edad?", "sub": "La lactancia y los 5–7 años, cuando aumentan las células grasas, son la etapa clave", "rem": ["Las células grasas aumentan en la lactancia y a los 5–7 años, y duran toda la vida", "Empiece las papillas por verdura y limite pantallas en la primera infancia", "A los 5–7 años, siga el IMC en la curva de crecimiento"], "links": ["G1"], "book": "Cap. 5-4 «Prevención de la obesidad a lo largo de la vida»"}, {"id": "H1", "c": 7, "label": "Resistencia a la insulina", "q": "¿Qué es la resistencia a la insulina?", "sub": "El punto de partida de toda enfermedad metabólica; la tiene cerca del 70% de los niños con obesidad", "rem": ["La resistencia a la insulina es el punto de partida de toda enfermedad metabólica", "La piel oscura y gruesa en cuello y axilas es la señal clave", "4–6 meses de cambios de hábitos la mejoran claramente"], "links": ["H2", "H3"], "book": "Cap. 6-1 «Entender la resistencia a la insulina»"}, {"id": "H2", "c": 7, "label": "Índice SPISE", "q": "¿Qué es el índice SPISE?", "sub": "Refleja la sensibilidad a la insulina con tres datos básicos, sin medir insulina", "rem": ["El SPISE se calcula con IMC, triglicéridos y HDL", "Cuanto más alto, mejor; mire la tendencia, no un solo valor", "Cambiar peso, ejercicio y bebidas mejora el número"], "links": ["H6"], "book": "Cap. 6-2 «Índice SPISE»"}, {"id": "H3", "c": 7, "label": "¿Diabetes en niños?", "q": "¿Los niños también tienen diabetes?", "sub": "La diabetes tipo 2 es ya un tercio de los casos nuevos en niños y adolescentes", "rem": ["La diabetes tipo 2 ya es frecuente en niños y avanza sin síntomas", "Desde 10 años con sobrepeso y antecedentes o señal en la piel: haga la prueba", "Cambiar hábitos en la prediabetes previene el 58%"], "links": ["I1", "I2"], "book": "Cap. 6-3 «Diabetes tipo 2»"}, {"id": "H4", "c": 7, "label": "Hígado graso", "q": "Me dijeron que mi hijo tiene hígado graso", "sub": "Lo tiene cerca del 40% de los niños con obesidad; es una enfermedad silenciosa", "rem": ["El hígado graso afecta a cerca del 40% de los niños con obesidad, sin síntomas", "Bajar solo un 3–5% del peso reduce la grasa del hígado", "Cambie refrescos y zumos por agua"], "links": ["H6"], "book": "Cap. 6-4 «Hígado graso»"}, {"id": "H5", "c": 7, "label": "Presión · colesterol", "q": "¿Hay que revisar la tensión y el colesterol?", "sub": "Del 10 al 30% de los niños con obesidad tiene hipertensión y del 40 al 50%, dislipidemia", "rem": ["Los niños con obesidad pueden tener tensión y colesterol altos sin síntomas", "Todos una vez a los 9–11 años; antes si hay obesidad o antecedentes", "Bajar un 10% del peso mejora mucho la tensión y los triglicéridos"], "links": ["H6"], "book": "Cap. 6-5 «Hipertensión y dislipidemia»"}, {"id": "H6", "c": 7, "label": "Síndrome metabólico", "q": "¿Qué es el síndrome metabólico?", "sub": "Tres o más de cinco criterios. La adolescencia es el momento ideal para revertirlo", "rem": ["Tres o más de cintura, triglicéridos, HDL, tensión y glucosa es síndrome metabólico", "El 30% de los adolescentes con obesidad tiene síndrome metabólico", "Bajar despacio un 7–10% del peso en un año marca una gran diferencia"], "links": ["I2"], "book": "Cap. 6-6 «Síndrome metabólico»"}, {"id": "I1", "c": 8, "label": "Sensor de glucosa", "q": "¿Para qué sirve el monitor continuo de glucosa?", "sub": "Un sensor en el brazo muestra la glucosa las 24 horas, y el niño lo ve por sí mismo", "rem": ["El monitor continuo muestra la glucosa las 24 horas con un sensor en el brazo", "Los niños cambian al ver cómo cada alimento sube su glucosa", "Incluso 2–4 semanas de uso intensivo son eficaces"], "links": ["G2"], "book": "Cap. 7-1 «Monitor continuo de glucosa»"}, {"id": "I2", "c": 8, "label": "¿Medicamentos?", "q": "¿La obesidad necesita medicación?", "sub": "La medicina no sustituye los hábitos. Se considera tras 6 meses de esfuerzo, si se cumplen criterios", "rem": ["La medicina se considera tras 6+ meses de cambios de hábitos, si se cumplen criterios", "La mayoría empieza con metformina, y se usa GLP-1 si hace falta", "Revisamos el efecto cada 6 meses para decidir si continuar"], "links": ["I3"], "book": "Cap. 7-2 «Indicaciones de la medicación»"}, {"id": "I3", "c": 8, "label": "Inyección GLP-1", "q": "¿Y las inyecciones GLP-1 como Wegovy?", "sub": "El medicamento más eficaz contra la obesidad, con la hormona de saciedad del propio cuerpo", "rem": ["Las inyecciones GLP-1 usan la hormona de saciedad y bajan el peso un 10–15%", "Desde los 12 años, con una decisión cuidadosa por el crecimiento", "Son caras y de largo plazo, y la dieta y el ejercicio deben seguir"], "links": ["I4"], "book": "Cap. 7-3 «Agonistas del receptor de GLP-1»"}, {"id": "I4", "c": 8, "label": "¿Cirugía?", "q": "¿Se llega alguna vez a la cirugía?", "sub": "Un último recurso irreversible, solo en casos extremos", "rem": ["La cirugía de la obesidad es un último recurso irreversible", "Crecimiento casi terminado, obesidad grave, tratamientos fallidos y complicaciones graves: todo debe cumplirse", "Tras la cirugía hacen falta de por vida reglas al comer, suplementos y controles"], "links": ["G2"], "book": "Cap. 7-4 «Tratamiento quirúrgico de la obesidad grave»"}];
+const BOOK_URL="https://smartstore.naver.com/ibhb/products/13308605263";
+// 전자책 = 자라다 케어 앱의 「보호자 안내서」. #reader=장번호|장제목 으로 열면 그 장으로 바로 갑니다.
+const EBOOK_URL="https://jaradacare.com/app.html";
+const ebookKey=n=>{const m=/^(\d-\d)장\s*「([^」]+)」/.exec(n.book||"");return m?m[1]+"|"+m[2]+"|"+String(n.q||"").replace(/\|/g," "):""};
+const ebookHref=n=>EBOOK_URL+"#reader="+encodeURIComponent(ebookKey(n));
+let HOST_READER=false;   // 자라다 케어 앱 안에서 열렸으면 앱이 알려 줍니다 → 새 창 없이 앱의 전자책으로 바로
+addEventListener("message",e=>{if(e.data&&e.data.type==="jrd-host"&&e.data.reader)HOST_READER=true});
+try{if(parent!==window)parent.postMessage({type:"jrd-qmap-ready"},"*")}catch(e){}
+const VIDEO_BASE="videos/";
+const DRV={"A1": "1m0HqPzJ4P0x-zsd2cWtGv8g45NCdn4pV", "A2": "1-HtqPO_DlVyQ7jx6DKvhFncylPgf-008", "A3": "1YjuRSeDn_h9Z-WWpuNkI7O5K5aTSTqgG", "A4": "1-3vlXiHH5yW7fbyhbsMYLK9T9xmZuGiQ", "A5": "1Ml2C2byeqdMjalG_MAOEtIZsHCWE4uUV", "B1": "1_D4GP6NMO2QWHB506evOrga77o6_GovX", "B2": "1_2xwJcDku2OoTk2-FDwJV2YtHd2qJut8", "B3": "1--bz5EPebcEH5BtJ-cSYAPo9Jl-FrEoW", "C1": "1ZkEfSrdeV4NAeMj4R5jxOJw9TBtS67F1", "C2": "1R_ycMct5en4GwpmRVfip4mxTYpSa6Mbp", "C3": "110fcAQWfdR7OWbqLCsJ7EhW7qqmGc2hN", "C4": "19aQNEHTteAk0E9huVMDNaWQCIZSl2Iex", "C5": "1LLeroUmb_a9cCjc9sbYxDzuZWtJIUDSH", "C6": "1z2ZB1nRixt8xE-p_DZH0Np20miT1kvAg", "C7": "1yNqv9H0PNL7DBdvZezWkIsxMtd6LNaz1", "D1": "16zzdzTw0it5XaSHGajeR5XAmmDpMpIpA", "D2": "1yzj22ota2n5X1FwoADvFO7SUJE7OtSMI", "D3": "1exrwc-nGgo17ECeNc6oRSZi_HpUt9dwP", "D4": "19jc58O-a5AFSSbocM_iWuWpGn1ff9wh7", "D5": "12PjAAMwgOj4MlQBAm3D3nUDzeZEsPUFO", "E1": "1ObmXFqFS1CGuNCyzmSPmWIxoCpYeBYSM", "E2": "1R6i9GBOqgSUS246sIYHLCMJgJ5wyRKa2", "E3": "1MfuwqqL_jraFMz7dATWWUUBn-qhqEF2W", "E4": "1-INnt9Z2u5CZjdbWDgaviWoFI0QwZ3GO", "E5": "1DtUTL8OKnXcauSo8k-a6pwIAEAtbyORC", "E6": "1ykcXUUEwlT5f38pM3EdOQ-jd310uFMid", "E7": "1zSIPeYVTRg3RjMZzQeGoD53iuw-5DZ7z", "F1": "1siXp7jU9DZtZixi-5KWUBEs6PCDuk2Lx", "F2": "166OedDynci5Ig2-q43iD0vXP40dAQkLb", "F3": "108HYz1WE5AxIKVPEEBh7LvMMgX6pzAis", "F4": "1Ixvpsdoi52zj7rtsF_LzovMpM_myb6AT", "F5": "1xt21sl6e24aE4DgQadEVoHcXnI5xFf_Y", "G1": "1T0jHTzCuuxeg19MgZMnp0w4FiFqEMlI9", "G2": "13Fks7iecmqGZqpJBL0wI1EtT7en9XFr1", "G3": "11KDPo1ZaoD4Fvni9SYfbAcTpnfrmEbX3", "H1": "1jopi9oSaxbpadCg1x-Tva5m7w_aGXwan", "H2": "1YgBX2_QA2j3dbRxEHaG6YKyizbYF1ffk", "H3": "186tVicgYzmbA9q43OEtCk9BivGYFFTsy", "H4": "1eeH0nsW0hrpMNXHCk_B66JxascqPvaRe", "H5": "1Za3x3Rgq-2SLYP8hDCqWTIP6-UH2YA3C", "H6": "1Dqjufee83HP8jlkO0p1FRTxfayTXTGzK", "I1": "1mcEmYp-sMAf4K0WtoSRtMxISZ_vgnq3b", "I2": "1cOSTl79pUezZ2-aW-Dpl3gGvtyedFyhe", "I3": "1bNmZNDrhN25t9xqwP3EZu0GND84E4j35", "I4": "1Py1rwmxQLxFfAQ9SgDwr6K0qvFpSOYjz"};            // 영상 업로드 후: videos/node_A1_ko.mp4
+const VIDEO_READY=new Set(["A1", "A2", "A3", "A4", "A5", "B1", "B2", "B3", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "D1", "D2", "D3", "D4", "D5", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "F1", "F2", "F3", "F4", "F5", "G1", "G2", "G3", "H1", "H2", "H3", "H4", "H5", "H6", "I1", "I2", "I3", "I4"]);   // 영상이 있는 노드
+const DUR={"A1": 97, "A2": 89, "A3": 88, "A4": 87, "A5": 106, "B1": 84, "B2": 84, "B3": 91, "C1": 90, "C2": 85, "C3": 88, "C4": 87, "C5": 83, "C6": 93, "C7": 102, "D1": 91, "D2": 94, "D3": 82, "D4": 88, "D5": 85, "E1": 97, "E2": 88, "E3": 99, "E4": 76, "E5": 83, "E6": 106, "E7": 111, "F1": 81, "F2": 74, "F3": 82, "F4": 89, "F5": 84, "G1": 100, "G2": 97, "G3": 95, "H1": 98, "H2": 96, "H3": 99, "H4": 101, "H5": 116, "H6": 103, "I1": 99, "I2": 97, "I3": 101, "I4": 99};                      // 노드별 영상 길이(초)
+const mmss=t=>"{m} min {s} s".replace("{m}",Math.floor(t/60)).replace("{s}",String(Math.round(t%60)).padStart(2,"0"));
+
+const byId=Object.fromEntries(NODES.map(n=>[n.id,n]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// 3D layout: cluster centres on a sphere, nodes around them
+const fib=(n,i)=>{const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),t=i*2.399963;return[Math.cos(t)*r,y,Math.sin(t)*r]};
+CATS.forEach((c,i)=>{c.p=fib(CATS.length,i).map(v=>v*1.32)});
+CATS.forEach((c,ci)=>{const ms=NODES.filter(n=>n.c===ci);ms.forEach((n,k)=>{const f=fib(ms.length+1,k+(ci%2?0:1));n.p=c.p.map((v,j)=>v+f[j]*.36)})});
+const EDGES=[];const seen=new Set();
+NODES.forEach(n=>n.links.forEach(l=>{const k=[n.id,l].sort().join();if(!seen.has(k)&&byId[l]){seen.add(k);EDGES.push([n,byId[l]])}}));
+NODES.forEach(n=>{n.inc=NODES.filter(m=>m.links.includes(n.id)).map(m=>m.id)});
+const STARS=Array.from({length:180},(_,i)=>{const f=fib(180,i),r=3.2+((i*37)%17)/10;return{p:f.map(v=>v*r),a:.15+((i*13)%10)/22}});
+
+const cv=document.getElementById("cv"),g=cv.getContext("2d");
+let W=0,H=0,DPR=1;
+if(!g.roundRect)g.roundRect=function(x,y,w,h){this.rect(x,y,w,h)};
+const cam={yaw:.5,pitch:-.25,zoom:1,ty:.5,tp:-.25,tz:1};
+let sel=null,cat=-1,dragging=false,lastInteract=performance.now(),screen=[],labelHits=[];
+
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;g.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener("resize",resize);resize();
+
+function rot(p){const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
+ let x=p[0]*cy+p[2]*sy,z=-p[0]*sy+p[2]*cy,y=p[1];const y2=y*cp-z*sp,z2=y*sp+z*cp;return[x,y2,z2]}
+function view(){const wide=W>=900,sheet=document.getElementById("sheet").classList.contains("on");
+ const cx=wide&&sheet?(W-420)/2:W/2;const top=150,bot=sheet&&!wide?H*.62:0;const cy=top+(H-top-bot)/2+ (wide?0:10);
+ const f=Math.min(wide&&sheet?W-420:W,H-top-bot)*(W<600?.25:.30)*cam.zoom;return{cx,cy,f}}
+function proj(p,v){const r=rot(p),d=3.4,s=v.f*d/(d-r[2]);return{x:v.cx+r[0]*s,y:v.cy-r[1]*s,z:r[2],s}}
+function rgba(hex,a){const n=parseInt(hex.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
+function focusSet(){if(sel){return new Set([sel.id,...sel.links,...sel.inc])}if(cat>=0)return new Set(NODES.filter(n=>n.c===cat).map(n=>n.id));return null}
+
+function aimAt(p){const r=Math.hypot(p[0],p[2]);cam.ty=Math.atan2(-p[0],p[2]);cam.tp=Math.atan2(p[1],r);
+ // shortest yaw turn
+ while(cam.ty-cam.yaw>Math.PI)cam.ty-=2*Math.PI;while(cam.ty-cam.yaw<-Math.PI)cam.ty+=2*Math.PI}
+
+function draw(t){
+ const idle=!dragging&&!sel&&cat<0&&t-lastInteract>2500&&!RM;
+ if(idle){cam.yaw+=.0016;cam.ty=cam.yaw}
+ const k=RM?1:.08;cam.yaw+=(cam.ty-cam.yaw)*k;cam.pitch+=(cam.tp-cam.pitch)*k;cam.zoom+=(cam.tz-cam.zoom)*k;
+ g.clearRect(0,0,W,H);const v=view(),F=focusSet();
+ for(const s of STARS){const q=proj(s.p,v);if(q.s<=0)continue;g.fillStyle=`rgba(230,240,235,${s.a*(.4+.6*(q.z+4)/8)})`;g.fillRect(q.x,q.y,1.3,1.3)}
+ const dep=z=>Math.max(.25,Math.min(1,.62+z*.38));
+ // nebulae
+ CATS.forEach((c,i)=>{const q=proj(c.p,v);c.P=q;const on=!F||(cat===i)||(sel&&sel.c===i);const R=q.s*.52;
+  const gr=g.createRadialGradient(q.x,q.y,0,q.x,q.y,R);gr.addColorStop(0,rgba(c.col,(on?.16:.05)*dep(q.z)));gr.addColorStop(1,rgba(c.col,0));g.fillStyle=gr;g.beginPath();g.arc(q.x,q.y,R,0,7);g.fill()});
+ NODES.forEach(n=>n.P=proj(n.p,v));
+ // edges
+ for(const[a,b]of EDGES){const hot=sel&&(a===sel||b===sel),dim=F&&!(F.has(a.id)&&F.has(b.id));
+  const al=hot?.85:dim?.04:.16*dep((a.P.z+b.P.z)/2);
+  if(hot){const gr=g.createLinearGradient(a.P.x,a.P.y,b.P.x,b.P.y);gr.addColorStop(0,rgba(CATS[a.c].col,al));gr.addColorStop(1,rgba(CATS[b.c].col,al));g.strokeStyle=gr;g.lineWidth=1.8}
+  else{g.strokeStyle=`rgba(220,235,228,${al})`;g.lineWidth=1}
+  g.beginPath();g.moveTo(a.P.x,a.P.y);g.lineTo(b.P.x,b.P.y);g.stroke()}
+ // nodes back to front
+ const order=[...NODES].sort((a,b)=>a.P.z-b.P.z);screen=[];
+ for(const n of order){const q=n.P,c=CATS[n.c].col,dim=F&&!F.has(n.id),d=dep(q.z),isS=n===sel;
+  const r=Math.max(3,q.s*(isS?.05:.034)),al=dim?.18:d;
+  const gl=g.createRadialGradient(q.x,q.y,0,q.x,q.y,r*3.4);gl.addColorStop(0,rgba(c,(isS?.55:.32)*al));gl.addColorStop(1,rgba(c,0));
+  g.fillStyle=gl;g.beginPath();g.arc(q.x,q.y,r*3.4,0,7);g.fill();
+  const body=g.createRadialGradient(q.x-r*.35,q.y-r*.4,r*.1,q.x,q.y,r);body.addColorStop(0,rgba("#ffffff",.9*al));body.addColorStop(.35,rgba(c,al));body.addColorStop(1,rgba(c,.75*al));
+  g.fillStyle=body;g.beginPath();g.arc(q.x,q.y,r,0,7);g.fill();
+  if(isS){g.strokeStyle=rgba("#ffffff",.9);g.lineWidth=2;g.beginPath();g.arc(q.x,q.y,r+5+Math.sin(t/300)*1.5,0,7);g.stroke()}
+  screen.push({n,x:q.x,y:q.y,r:Math.max(r*1.8,24),rv:Math.max(r+6,12),z:q.z,dim})}
+ // cluster titles
+ g.textAlign="center";g.textBaseline="middle";
+ CATS.forEach((c,i)=>{const q=c.P,on=!F||cat===i||(sel&&sel.c===i);const a=(on?.95:.25)*Math.max(0,Math.min(1,.4+q.z*.7));if(a<.05)return;
+  g.font=`700 ${Math.round(Math.max(13,q.s*.055))}px "Noto Sans",sans-serif`;g.fillStyle=rgba(c.col,a);g.fillText(c.name,q.x,q.y-q.s*.44)});
+ // labels, greedy no-overlap, front first
+ const boxes=[];labelHits=[];const pri=n=>(n===sel?3:F&&F.has(n.id)?2:0)+n.P.z;
+ const cand=[...NODES].sort((a,b)=>pri(b)-pri(a));
+ g.font='500 13px "Noto Sans",sans-serif';
+ for(const n of cand){const q=n.P,forced=F&&F.has(n.id);if(F&&!forced)continue;if(!forced&&q.z<-.15)continue;
+  const tw=g.measureText(n.label).width+14,bx=q.x-tw/2,by=q.y+Math.max(9,q.s*.04)+4,bh=22;
+  if(boxes.some(b=>bx<b[0]+b[2]&&bx+tw>b[0]&&by<b[1]+b[3]&&by+bh>b[1]))continue;boxes.push([bx,by,tw,bh]);labelHits.push({n,x:bx-4,y:by-4,w:tw+8,h:bh+8});
+  const a=forced?1:Math.max(.35,Math.min(1,.55+q.z*.6));
+  g.fillStyle=`rgba(7,20,15,${.72*a})`;g.beginPath();g.roundRect(bx,by,tw,bh,11);g.fill();
+  g.fillStyle=n===sel?"#ffffff":`rgba(242,239,230,${a})`;g.fillText(n.label,q.x,by+bh/2+.5)}
+ requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+
+// pointer: drag / pinch / tap
+const pts=new Map();let down=null,pinch0=0,zoom0=1;
+cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);lastInteract=performance.now();
+ if(pts.size===1)down={x:e.clientX,y:e.clientY,moved:false,yaw:cam.ty,pitch:cam.tp,tol:e.pointerType==="mouse"?6:14};
+ if(pts.size===2){const[a,b]=[...pts.values()];pinch0=Math.hypot(a[0]-b[0],a[1]-b[1]);zoom0=cam.tz}});
+cv.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pts.size===2){const[a,b]=[...pts.values()];cam.tz=Math.max(.6,Math.min(2.4,zoom0*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch0));if(down)down.moved=true;return}
+ if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.hypot(dx,dy)>down.tol){down.moved=true;dragging=true}
+ if(down.moved){cam.ty=down.yaw+dx*.0065;cam.tp=Math.max(-1.3,Math.min(1.3,down.pitch+dy*.0065));if(RM){cam.yaw=cam.ty;cam.pitch=cam.tp}}});
+const up=e=>{pts.delete(e.pointerId);lastInteract=performance.now();
+ if(down&&!down.moved&&pts.size===0){const X=down.x,Y=down.y,near=(lim,w)=>{let h=null,bd=1e9;for(const s of screen){const d=Math.hypot(s.x-X,s.y-Y)/s[lim]+(s.dim?.35:0)-(s.z>0?w:0);if(d<1&&d<bd){bd=d;h=s}}return h};
+  let hit=near("rv",.1)||labelHits.find(b=>X>=b.x&&X<=b.x+b.w&&Y>=b.y&&Y<=b.y+b.h)||near("r",.15);
+  if(hit)open(hit.n.id);else if(sel)close()}
+ if(pts.size===0){down=null;dragging=false}};
+cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+cv.addEventListener("wheel",e=>{e.preventDefault();cam.tz=Math.max(.6,Math.min(2.4,cam.tz*Math.exp(-e.deltaY*.0012)));lastInteract=performance.now()},{passive:false});
+addEventListener("keydown",e=>{if(e.key==="Escape"){if(listEl.classList.contains("on"))closeList();else close()}
+ if(e.target.tagName==="INPUT")return;if(e.key==="ArrowLeft")cam.ty-=.3;if(e.key==="ArrowRight")cam.ty+=.3;if(e.key==="ArrowUp")cam.tp-=.2;if(e.key==="ArrowDown")cam.tp+=.2;lastInteract=performance.now()});
+
+// chips
+const chipsEl=document.getElementById("chips");
+chipsEl.innerHTML=`<button class="chip" data-c="-1" aria-pressed="true">Todo</button>`+CATS.map((c,i)=>`<button class="chip" data-c="${i}" aria-pressed="false" style="--c:${c.col}"><i></i>${esc(c.name)} <small>${NODES.filter(n=>n.c===i).length}</small></button>`).join("");
+function setCat(i){cat=i;sel=null;sheet.classList.remove("on");if(location.hash)history.replaceState(null,"",location.pathname+location.search);
+ chipsEl.querySelectorAll(".chip").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.c===i)));
+ if(i>=0){aimAt(CATS[i].p);cam.tz=1.55}else cam.tz=1;lastInteract=performance.now()}
+chipsEl.addEventListener("click",e=>{const b=e.target.closest(".chip");if(b)setCat(+b.dataset.c)});
+
+// sheet
+const sheet=document.getElementById("sheet");
+function chipBtn(id,tag){const m=byId[id];return`<button class="nx" data-go="${m.id}" style="--c:${CATS[m.c].col}"><i></i><span>${esc(m.q)}${tag?` <em>${tag}</em>`:""}</span></button>`}
+function open(id,fromHash){const n=byId[id];if(!n)return;sel=n;cat=-1;
+ chipsEl.querySelectorAll(".chip").forEach(b=>b.setAttribute("aria-pressed","false"));
+ const c=CATS[n.c];const ready=VIDEO_READY.has(n.id);
+ sheet.style.setProperty("--c",c.col);
+ sheet.innerHTML=`<div class="grab"></div>
+ <div class="sh-top"><i></i>${esc(c.name)} · ${esc(n.id)}<button class="x" id="x" aria-label="Cerrar">×</button></div>
+ <h2>${esc(n.q)}</h2><p class="ans">${esc(n.sub)}</p>
+ <div class="vid">${ready?`<button type="button" class="dv" data-d="${DRV[n.id]}" style="background-image:url(${VIDEO_BASE}node_${n.id}.jpg)" aria-label="Video explicativo del Dr. Ha Jae-wook"><span class="pb"></span></button>`:`<div class="pl"><div class="pb"></div><b>Video explicativo del doctor en preparación</b><span>Aprox. 1 min 30 s · pronto podrá verlo aquí</span></div><div class="doc">Dr. Ha Jae-wook · Clínica Pediátrica Samsung Jarada</div>`}</div>
+ ${ready&&DUR[n.id]?`<p class="vmeta">Video explicativo del Dr. Ha Jae-wook · ${mmss(DUR[n.id])}</p>`:""}
+ <h3>Recuerde</h3><ol class="rem">${n.rem.map(r=>`<li>${esc(r)}</li>`).join("")}</ol>
+ <div class="book"><div class="cover" aria-hidden="true">J</div><p><b>Más en el libro</b>«Jarada» ${esc(n.book)}</p></div>
+ ${n.links.length?`<h3>Ver a continuación</h3><div class="next">${n.links.map(l=>chipBtn(l)).join("")}</div>`:""}
+ ${n.inc.length?`<h3 style="margin-top:14px">Antes de esta pregunta</h3><div class="next">${n.inc.filter(x=>!n.links.includes(x)).map(l=>chipBtn(l)).join("")}</div>`:""}`;
+ sheet.classList.add("on");sheet.scrollTop=0;aimAt(n.p);cam.tz=1.45;
+ if(!fromHash&&location.hash!=="#"+n.id)history.replaceState(null,"",location.pathname+location.search+"#"+n.id);
+ document.getElementById("x").onclick=close;hint.style.opacity=0}
+function close(){sheet.querySelectorAll("video").forEach(v=>v.pause());sheet.querySelectorAll(".vid iframe").forEach(f=>f.remove());sel=null;sheet.classList.remove("on");cam.tz=1;lastInteract=performance.now()-1500;if(location.hash)history.replaceState(null,"",location.pathname+location.search)}
+sheet.addEventListener("click",e=>{const eb=e.target.closest("[data-ebook]");if(eb){e.preventDefault();if(HOST_READER){parent.postMessage({type:"jrd-reader",q:eb.dataset.ebook},"*");return}let w=null;try{w=window.open(eb.href,"_blank");if(w)w.opener=null}catch(_){}if(!w){try{top.location.href=eb.href}catch(_){location.href=eb.href}}return}
+ const b=e.target.closest("[data-go]");if(b)open(b.dataset.go)});
+
+// list
+const listEl=document.getElementById("list"),qEl=document.getElementById("q"),groups=document.getElementById("groups");
+function renderList(f=""){const s=f.trim();groups.innerHTML=CATS.map((c,i)=>{const ms=NODES.filter(n=>n.c===i&&(!s||(n.q+n.sub+n.label+n.rem.join(" ")).includes(s)));
+ return ms.length?`<div class="grp" style="--c:${c.col}"><h3><i></i>${esc(c.name)}</h3>${ms.map(n=>`<button data-open="${n.id}"><em>${n.id}</em><span>${esc(n.q)}</span></button>`).join("")}</div>`:""}).join("")||`<p class="foot">Ninguna pregunta coincide con «${esc(s)}». Pruebe otra palabra.</p>`}
+function closeList(){listEl.classList.remove("on")}
+document.getElementById("openList").onclick=()=>{renderList(qEl.value);listEl.classList.add("on");qEl.focus()};
+document.getElementById("closeList").onclick=closeList;
+qEl.addEventListener("input",()=>renderList(qEl.value));
+groups.addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b){closeList();open(b.dataset.open)}});
+
+const hint=document.getElementById("hint");setTimeout(()=>hint.style.opacity=0,6000);
+function route(){const h=location.hash.slice(1);if(byId[h])open(h,true)}
+addEventListener("hashchange",route);route();
+}
+</script>
+<script>document.getElementById("lng").onchange=e=>{location.href=e.target.value+location.hash}</script>
+<script>document.addEventListener("click",e=>{const b=e.target.closest(".vid .dv");if(!b)return;const f=document.createElement("iframe");f.src="https://drive.google.com/file/d/"+b.dataset.d+"/preview";f.allow="autoplay; fullscreen";f.allowFullscreen=true;f.title=b.getAttribute("aria-label");b.replaceWith(f)})</script>
+</body>
+</html>
