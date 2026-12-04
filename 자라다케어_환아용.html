@@ -3053,6 +3053,19 @@ let CP = { plan:null, rows:[], other:false, msg:'', busy:false, sent:null };
  vi:{prepTitle:'📎 Chuẩn bị trước cuộc gọi',prepSub:'Nếu có kết quả xét nghiệm máu hoặc phim X-quang, vui lòng tải lên trước cuộc gọi để bác sĩ xem trước.',prepBtn:'📤 Tải lên kết quả xét nghiệm / X-quang',prepDone:'✅ Gần đây bạn đã tải lên {n} tệp. Nếu còn, hãy tải thêm.'},
  th:{prepTitle:'📎 เตรียมก่อนการโทร',prepSub:'หากมีผลตรวจเลือดหรือฟิล์มเอกซเรย์ กรุณาอัปโหลดก่อนโทร เพื่อให้แพทย์ดูล่วงหน้า',prepBtn:'📤 อัปโหลดผลตรวจ/เอกซเรย์',prepDone:'✅ คุณอัปโหลดไว้ {n} ไฟล์ล่าสุด หากมีเพิ่มสามารถอัปโหลดต่อได้'}
 };Object.keys(X).forEach(l=>{CP_TX[l]=Object.assign(CP_TX[l]||{},X[l])})})();
+(function(){ const X = {
+  ko:{ taken:'방금 고르신 시간은 다른 분이 먼저 예약했어요. 아래에서 다시 골라 주세요.', moreDays:'날짜 더 보기' },
+  en:{ taken:'Sorry — the time you chose was just booked by someone else. Please pick another time below.', moreDays:'Show more dates' },
+  zh:{ taken:'您刚选的时间已被他人先预约，请在下方重新选择。', moreDays:'查看更多日期' },
+  zt:{ taken:'您剛選的時間已被他人先預約，請在下方重新選擇。', moreDays:'查看更多日期' },
+  vi:{ taken:'Giờ bạn vừa chọn đã có người khác đặt trước. Vui lòng chọn lại bên dưới.', moreDays:'Xem thêm ngày' },
+  ja:{ taken:'お選びの時間は先にほかの方が予約されました。下から選び直してください。', moreDays:'ほかの日を見る' },
+  th:{ taken:'เวลาที่คุณเลือกมีผู้อื่นจองไปแล้ว กรุณาเลือกใหม่ด้านล่าง', moreDays:'ดูวันอื่นเพิ่ม' },
+  id:{ taken:'Waktu yang Anda pilih baru saja dipesan orang lain. Silakan pilih lagi di bawah.', moreDays:'Lihat tanggal lain' },
+  es:{ taken:'La hora que eligió acaba de reservarla otra persona. Elija otra abajo.', moreDays:'Ver más fechas' },
+  ar:{ taken:'تم حجز الموعد الذي اخترتموه للتو من قبل شخص آخر. يُرجى اختيار موعد آخر أدناه.', moreDays:'عرض مواعيد أخرى' },
+  mn:{ taken:'Таны сонгосон цагийг өөр хүн түрүүлж захиалсан байна. Доороос дахин сонгоно уу.', moreDays:'Өөр өдрүүд харах' }
+}; Object.keys(X).forEach(l=>{ CP_TX[l] = Object.assign(CP_TX[l]||{}, X[l]); }); })();
 function cpUplCount(){ try{ const o = JSON.parse(localStorage.getItem('jrd_upl_'+PID)||'[]'); return o.filter(x=>Date.now()-x.t < 30*864e5).length; }catch(e){ return 0; } }
 function cpGoUpload(){ try{ switchTab('files'); window.scrollTo({ top:0, behavior:'smooth' }); }catch(e){} }
 function cpPrepHtml(){ const n = cpUplCount(); return `<div class="cp-prep" style="margin:12px 0;padding:12px;border-radius:12px;background:#FFF8E8;border:1.5px solid #E8C97A;"><div style="font-weight:800;margin-bottom:4px;">${cpT('prepTitle')}</div><div class="cp-sub" style="margin-bottom:8px;">${escapeHtml(cpT('prepSub'))}</div><button type="button" class="btn" style="width:100%;" onclick="cpGoUpload()">${cpT('prepBtn')}</button>${n ? `<div class="cp-sub" style="margin-top:8px;color:#1E7B3A;font-weight:700;">${escapeHtml(cpT('prepDone',{n}))}</div>` : ''}</div>`; }
@@ -3122,9 +3135,19 @@ function cpRender(){
   el.innerHTML = `<div class="cp-wrap"${rtl}><div class="cp-h">${cpT('pickTitle')}</div>
     <div class="cp-sub">${escapeHtml(cpT('pickSub', { tz: cpTzName() }))}</div>
     ${st.k==='asked' ? `<div class="cp-msg">${cpT('asked')}</div>` : ''}
-    <div class="cp-slots">${slots.map(s=>`<button type="button" class="cp-slot" ${CP.busy?'disabled':''} onclick="cpPick('${s}')"><b>${escapeHtml(cpFmt(s, CP_TZ))}</b><small>${escapeHtml(cpT('korea', { t: cpFmt(s, 'Asia/Seoul', { weekday:undefined }) }))}</small></button>`).join('')}</div>
+    ${p.taken ? `<div class="cp-msg">${cpT('taken')}</div>` : ''}
+    ${cpSlotsHtml(slots)}
     ${CP.other ? cpOtherHtml() : `<button type="button" class="cp-lite" onclick="CP.other=true;cpRender()">${cpT('other')}</button>`}
     ${CP.msg ? `<div class="cp-msg">${escapeHtml(CP.msg)}</div>` : ''}${cpLineHtml()}</div>`;
+}
+/* 열린 예약(원장님 가능 시간 전체)은 칸이 많아서 날짜별로 묶어 보여 줘요 — 날짜(현지) 한 줄 + 그날 시간 버튼들 */
+function cpSlotsHtml(slots){
+  const btn = s => `<button type="button" class="cp-slot" ${CP.busy?'disabled':''} onclick="cpPick('${s}')"><b>${escapeHtml(cpFmt(s, CP_TZ, { month:undefined, day:undefined, weekday:undefined }))}</b>${CP_TZ === 'Asia/Seoul' ? '' : `<small>${escapeHtml(cpT('korea', { t: cpFmt(s, 'Asia/Seoul', { month:undefined, day:undefined, weekday:undefined }) }))}</small>`}</button>`;
+  if(slots.length <= 6) return `<div class="cp-slots">${slots.map(s=>`<button type="button" class="cp-slot" ${CP.busy?'disabled':''} onclick="cpPick('${s}')"><b>${escapeHtml(cpFmt(s, CP_TZ))}</b><small>${escapeHtml(cpT('korea', { t: cpFmt(s, 'Asia/Seoul', { weekday:undefined }) }))}</small></button>`).join('')}</div>`;
+  const days = []; slots.forEach(s=>{ const k = cpFmt(s, CP_TZ, { hour:undefined, minute:undefined }); const d = days.find(x=>x.k===k); if(d) d.s.push(s); else days.push({ k, s:[s] }); });
+  const show = CP.allDays ? days : days.slice(0, 6);
+  return show.map(d=>`<div class="cp-day"><div class="cp-dayh">${escapeHtml(d.k)}</div><div class="cp-slots">${d.s.map(btn).join('')}</div></div>`).join('')
+    + (days.length > show.length ? `<button type="button" class="cp-lite" onclick="CP.allDays=true;cpRender()">${cpT('moreDays')}</button>` : '');
 }
 function cpOtherHtml(){ return `<div class="cp-other"><textarea id="cpOtherText" rows="3" placeholder="${escapeHtml(cpT('otherPh'))}"></textarea><div class="cp-row"><button type="button" class="btn" ${CP.busy?'disabled':''} onclick="cpAsk()">${cpT('send')}</button><button type="button" class="cp-lite" onclick="CP.other=false;cpRender()">${cpT('cancel')}</button></div></div>`; }
 async function cpPost(kind, iso, extra){
@@ -3156,7 +3179,7 @@ function cpIcs(){
 /* 질문함에는 꼬리표 대신 보호자 언어로 */
 (function(){ if(typeof vrQaText !== 'function') return; const base = vrQaText; vrQaText = function(text){ const c = cpTag(text); if(c){ if(c.kind==='pick') return cpT('qaPick', { t: cpFmt(c.iso, CP_TZ) }); return cpT('qaAsk') + ' — ' + String(text||'').split('\n').slice(1).filter(l=>!/^\[cp:/.test(l)).join(' '); } return base(text); }; })();
 (function cpStyle(){ const s = document.createElement('style'); s.textContent = `
-  #cpCard{border:2px solid #1B6F86;background:#F4FAFC}.cp-h{font-size:17px;font-weight:800;color:#1B3A4B;margin-bottom:4px}.cp-sub{font-size:12.5px;color:var(--secondary,#5B7280);line-height:1.6}
+  #cpCard{border:2px solid #1B6F86;background:#F4FAFC}.cp-day{margin:8px 0}.cp-dayh{font-size:13px;font-weight:800;color:#1B3A4B;margin-bottom:4px}.cp-day .cp-slots{flex-direction:row;flex-wrap:wrap;margin:0;gap:6px}.cp-day .cp-slot{padding:8px 10px;min-width:30%;flex:1 1 30%}.cp-day .cp-slot b{font-size:15px;white-space:nowrap}.cp-h{font-size:17px;font-weight:800;color:#1B3A4B;margin-bottom:4px}.cp-sub{font-size:12.5px;color:var(--secondary,#5B7280);line-height:1.6}
   .cp-big{font-size:24px;font-weight:800;color:#1B6F86;margin:6px 0 2px;line-height:1.25}.cp-left{display:inline-block;margin:6px 0;padding:3px 10px;border-radius:999px;background:#E3F1F5;color:#1B6F86;font-weight:800;font-size:13px}.cp-left.hot{background:#D7263D;color:#fff}
   .cp-join{display:block;text-align:center;margin:10px 0 6px;font-size:17px!important;padding:14px!important}.cp-join.hot{background:#D7263D!important;animation:cpPulse 1.2s infinite}@keyframes cpPulse{50%{opacity:.75}}
   .cp-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}.cp-lite{background:none;border:1px solid #BCD6DE;border-radius:999px;padding:6px 11px;font-size:12.5px;color:#1B3A4B;cursor:pointer;text-decoration:none;font-family:inherit}

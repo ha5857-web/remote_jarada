@@ -1419,7 +1419,7 @@
       </div>
     </div>
     <div class="field"><label>화상통화 주기(개월)</label><input type="number" id="p_interval" value="3" min="1" max="12"></div>
-    <div class="field"><label>화상통화 링크 (Zoom 등 고정 개인 회의실)</label><input type="text" id="p_zoom" placeholder="https://zoom.us/j/xxxxxxxxxx"></div>
+    <div class="field" style="display:none"><label>화상통화 링크 (Zoom 등 고정 개인 회의실)</label><input type="text" id="p_zoom" placeholder="https://zoom.us/j/xxxxxxxxxx"></div>
     <div class="field">
       <label>보호자 선호 언어 (환아용 링크·안내 메시지에 사용)</label>
       <select id="p_lang">
@@ -12376,12 +12376,12 @@ const VC_TZ = [
 const VC_LANG_TZ = { zh:'Asia/Shanghai', zt:'Asia/Taipei', vi:'Asia/Ho_Chi_Minh', ja:'Asia/Tokyo', th:'Asia/Bangkok', id:'Asia/Jakarta', mn:'Asia/Ulaanbaatar', ar:'Asia/Dubai' };
 const VC_LOCALE = { ko:'ko-KR', en:'en-US', zh:'zh-CN', zt:'zh-TW', vi:'vi-VN', ja:'ja-JP', es:'es-ES', th:'th-TH', id:'id-ID', ar:'ar', mn:'mn-MN' };
 const VC_MSG = {
-  ko:{ propose:'[삼성자라다 소아청소년과] {name} 보호자님, 다음 화상통화 시간을 정하려고 해요. 아래 링크를 열면 계신 곳 시각으로 후보가 보여요. 편한 시간을 누르시면 바로 예약됩니다.\n{slots}\n{link}', confirm:'[삼성자라다 소아청소년과] {name} 화상통화가 {time}(현지 시각)으로 잡혔어요. 그 시간에 아래 링크를 열고 「화상통화 참여하기」를 눌러 주세요.\n{link}', remind:'[삼성자라다 소아청소년과] 알림: {name} 화상통화가 {time}(현지 시각)에 있어요. 10분 전에 아래 링크를 열어 주세요.\n{link}' },
-  en:{ propose:'[Samsung Jarada Pediatrics] Dear guardian of {name}, we would like to schedule the next video call. Open the link below to see the options in your local time and tap the one that suits you — it will be booked right away.\n{slots}\n{link}', confirm:'[Samsung Jarada Pediatrics] The video call for {name} is booked for {time} (your local time). At that time, open the link below and tap "Join video call".\n{link}', remind:'[Samsung Jarada Pediatrics] Reminder: the video call for {name} is at {time} (your local time). Please open the link below 10 minutes before.\n{link}' },
-  zh:{ propose:'[三星Jarada儿科] {name}的监护人您好，我们想安排下一次视频通话。打开下方链接即可按您当地时间查看候选时间，点选合适的时间即完成预约。\n{slots}\n{link}', confirm:'[三星Jarada儿科] {name}的视频通话已约在{time}（当地时间）。届时请打开下方链接并点击“参加视频通话”。\n{link}', remind:'[三星Jarada儿科] 提醒：{name}的视频通话在{time}（当地时间）。请提前10分钟打开下方链接。\n{link}' },
-  zt:{ propose:'[三星Jarada兒科] {name}的監護人您好，我們想安排下一次視訊通話。打開下方連結即可依您當地時間查看候選時間，點選合適的時間即完成預約。\n{slots}\n{link}', confirm:'[三星Jarada兒科] {name}的視訊通話已約在{time}（當地時間）。屆時請打開下方連結並點選「參加視訊通話」。\n{link}', remind:'[三星Jarada兒科] 提醒：{name}的視訊通話在{time}（當地時間）。請提前10分鐘打開下方連結。\n{link}' },
-  vi:{ propose:'[Nhi khoa Samsung Jarada] Kính gửi phụ huynh của {name}, chúng tôi muốn hẹn lịch gọi video tiếp theo. Mở liên kết bên dưới để xem các khung giờ theo giờ địa phương và chọn giờ phù hợp — lịch hẹn sẽ được đặt ngay.\n{slots}\n{link}', confirm:'[Nhi khoa Samsung Jarada] Cuộc gọi video của {name} đã được hẹn vào {time} (giờ địa phương). Đến giờ, hãy mở liên kết bên dưới và bấm "Tham gia gọi video".\n{link}', remind:'[Nhi khoa Samsung Jarada] Nhắc lịch: cuộc gọi video của {name} vào {time} (giờ địa phương). Vui lòng mở liên kết bên dưới trước 10 phút.\n{link}' },
-  ja:{ propose:'[サムスンジャラダ小児科] {name}様の保護者様、次回のビデオ通話の日時を決めたいと思います。下のリンクを開くと現地時間で候補が表示されます。ご都合のよい時間を押すとすぐに予約されます。\n{slots}\n{link}', confirm:'[サムスンジャラダ小児科] {name}様のビデオ通話は{time}（現地時間）に決まりました。その時間に下のリンクを開き「ビデオ通話に参加」を押してください。\n{link}', remind:'[サムスンジャラダ小児科] お知らせ：{name}様のビデオ通話は{time}（現地時間）です。10分前に下のリンクを開いてください。\n{link}' },
+  ko:{ open:'[삼성자라다 소아청소년과] {name} 보호자님, 다음 화상통화 예약이 열렸어요. 아래 링크를 열면 가능한 시간이 계신 곳 시각으로 보여요. 편한 시간을 누르시면 바로 예약됩니다.\n{link}', propose:'[삼성자라다 소아청소년과] {name} 보호자님, 다음 화상통화 시간을 정하려고 해요. 아래 링크를 열면 계신 곳 시각으로 후보가 보여요. 편한 시간을 누르시면 바로 예약됩니다.\n{slots}\n{link}', confirm:'[삼성자라다 소아청소년과] {name} 화상통화가 {time}(현지 시각)으로 잡혔어요. 그 시간에 아래 링크를 열고 「화상통화 참여하기」를 눌러 주세요.\n{link}', remind:'[삼성자라다 소아청소년과] 알림: {name} 화상통화가 {time}(현지 시각)에 있어요. 10분 전에 아래 링크를 열어 주세요.\n{link}' },
+  en:{ open:'[Samsung Jarada Pediatrics] Dear guardian of {name}, booking for the next video call is now open. Open the link below to see the available times in your local time, and tap one to book it right away.\n{link}', propose:'[Samsung Jarada Pediatrics] Dear guardian of {name}, we would like to schedule the next video call. Open the link below to see the options in your local time and tap the one that suits you — it will be booked right away.\n{slots}\n{link}', confirm:'[Samsung Jarada Pediatrics] The video call for {name} is booked for {time} (your local time). At that time, open the link below and tap "Join video call".\n{link}', remind:'[Samsung Jarada Pediatrics] Reminder: the video call for {name} is at {time} (your local time). Please open the link below 10 minutes before.\n{link}' },
+  zh:{ open:'[三星Jarada儿科] {name}的监护人您好，下一次视频通话已开放预约。打开下方链接即可按您当地时间查看可预约时间，点击即可直接预约。\n{link}', propose:'[三星Jarada儿科] {name}的监护人您好，我们想安排下一次视频通话。打开下方链接即可按您当地时间查看候选时间，点选合适的时间即完成预约。\n{slots}\n{link}', confirm:'[三星Jarada儿科] {name}的视频通话已约在{time}（当地时间）。届时请打开下方链接并点击“参加视频通话”。\n{link}', remind:'[三星Jarada儿科] 提醒：{name}的视频通话在{time}（当地时间）。请提前10分钟打开下方链接。\n{link}' },
+  zt:{ open:'[三星Jarada兒科] {name}的監護人您好，下一次視訊通話已開放預約。打開下方連結即可依您當地時間查看可預約時間，點選即可直接預約。\n{link}', propose:'[三星Jarada兒科] {name}的監護人您好，我們想安排下一次視訊通話。打開下方連結即可依您當地時間查看候選時間，點選合適的時間即完成預約。\n{slots}\n{link}', confirm:'[三星Jarada兒科] {name}的視訊通話已約在{time}（當地時間）。屆時請打開下方連結並點選「參加視訊通話」。\n{link}', remind:'[三星Jarada兒科] 提醒：{name}的視訊通話在{time}（當地時間）。請提前10分鐘打開下方連結。\n{link}' },
+  vi:{ open:'[Nhi khoa Samsung Jarada] Kính gửi phụ huynh của {name}, lịch gọi video tiếp theo đã mở. Mở liên kết bên dưới để xem các khung giờ còn trống theo giờ địa phương và bấm chọn để đặt lịch ngay.\n{link}', propose:'[Nhi khoa Samsung Jarada] Kính gửi phụ huynh của {name}, chúng tôi muốn hẹn lịch gọi video tiếp theo. Mở liên kết bên dưới để xem các khung giờ theo giờ địa phương và chọn giờ phù hợp — lịch hẹn sẽ được đặt ngay.\n{slots}\n{link}', confirm:'[Nhi khoa Samsung Jarada] Cuộc gọi video của {name} đã được hẹn vào {time} (giờ địa phương). Đến giờ, hãy mở liên kết bên dưới và bấm "Tham gia gọi video".\n{link}', remind:'[Nhi khoa Samsung Jarada] Nhắc lịch: cuộc gọi video của {name} vào {time} (giờ địa phương). Vui lòng mở liên kết bên dưới trước 10 phút.\n{link}' },
+  ja:{ open:'[サムスンジャラダ小児科] {name}様の保護者様、次回のビデオ通話の予約を受け付けています。下のリンクを開くと予約できる時間が現地時間で表示されます。ご都合のよい時間を押すとすぐに予約されます。\n{link}', propose:'[サムスンジャラダ小児科] {name}様の保護者様、次回のビデオ通話の日時を決めたいと思います。下のリンクを開くと現地時間で候補が表示されます。ご都合のよい時間を押すとすぐに予約されます。\n{slots}\n{link}', confirm:'[サムスンジャラダ小児科] {name}様のビデオ通話は{time}（現地時間）に決まりました。その時間に下のリンクを開き「ビデオ通話に参加」を押してください。\n{link}', remind:'[サムスンジャラダ小児科] お知らせ：{name}様のビデオ通話は{time}（現地時間）です。10分前に下のリンクを開いてください。\n{link}' },
   es:{ propose:'[Pediatría Samsung Jarada] Estimado/a tutor/a de {name}: queremos programar la próxima videollamada. Abra el enlace para ver las opciones en su hora local y toque la que le convenga; quedará reservada al instante.\n{slots}\n{link}', confirm:'[Pediatría Samsung Jarada] La videollamada de {name} quedó para el {time} (hora local). A esa hora, abra el enlace y toque «Unirse a la videollamada».\n{link}', remind:'[Pediatría Samsung Jarada] Recordatorio: la videollamada de {name} es el {time} (hora local). Abra el enlace 10 minutos antes.\n{link}' },
   th:{ propose:'[กุมารเวชกรรมซัมซุงจาราดา] เรียนผู้ปกครองของ {name} เราต้องการนัดวิดีโอคอลครั้งถัดไป เปิดลิงก์ด้านล่างเพื่อดูเวลาที่เสนอตามเวลาท้องถิ่นของท่าน แล้วแตะเวลาที่สะดวก ระบบจะจองให้ทันที\n{slots}\n{link}', confirm:'[กุมารเวชกรรมซัมซุงจาราดา] วิดีโอคอลของ {name} นัดไว้เวลา {time} (เวลาท้องถิ่น) เมื่อถึงเวลา กรุณาเปิดลิงก์ด้านล่างและแตะ "เข้าร่วมวิดีโอคอล"\n{link}', remind:'[กุมารเวชกรรมซัมซุงจาราดา] แจ้งเตือน: วิดีโอคอลของ {name} เวลา {time} (เวลาท้องถิ่น) กรุณาเปิดลิงก์ด้านล่างก่อน 10 นาที\n{link}' },
   id:{ propose:'[Pediatri Samsung Jarada] Yth. wali {name}, kami ingin menjadwalkan panggilan video berikutnya. Buka tautan di bawah untuk melihat pilihan waktu dalam waktu setempat Anda, lalu ketuk yang sesuai — jadwal langsung tercatat.\n{slots}\n{link}', confirm:'[Pediatri Samsung Jarada] Panggilan video {name} dijadwalkan pada {time} (waktu setempat). Pada waktu itu, buka tautan di bawah dan ketuk "Ikuti panggilan video".\n{link}', remind:'[Pediatri Samsung Jarada] Pengingat: panggilan video {name} pada {time} (waktu setempat). Mohon buka tautan di bawah 10 menit sebelumnya.\n{link}' },
@@ -12394,6 +12394,73 @@ const VC_LINK_DEFAULT = 'https://meet.google.com/tha-jydb-smf';   // 병원 Goog
 function vcDefLink(){ try{ const v = localStorage.getItem('jrd_call_link'); return v === null ? VC_LINK_DEFAULT : v; }catch(e){ return VC_LINK_DEFAULT; } }
 const VC_LINE_DEFAULT = '@214wlixe';   // 병원 LINE 공식계정 (삼성자라다소아청소년과의원) — 설정에서 바꾸면 그 값이 먼저
 function vcLineId(){ try{ const v = (localStorage.getItem('jrd_line_oa') || VC_LINE_DEFAULT).trim(); return /^@?[A-Za-z0-9._-]{3,30}$/.test(v) ? (v[0]==='@' ? v : '@' + v) : ''; }catch(e){ return ''; } }
+/* ⏰ 원장님 화상통화 가능 시간(한국 시각) — 월·화·수·금 12:00~14:00, 한 통화 20분.
+   해외 환아의 「다음 화상통화 예정일」 4주 전이 되면 이 시간들로 보호자 앱에 「예약 열림」이 자동으로 떠요.
+   보호자가 하나 고르면 자동 확정 · 다른 아이가 잡은 칸은 자동으로 빠져요 · 공휴일 제외. */
+const VC_AVAIL = { days:[1,2,3,5], from:'12:00', to:'14:00', dur:20, openBefore:28 };
+const VC_HOLI = ['2026-12-25','2027-01-01','2027-02-08','2027-02-09','2027-03-01','2027-05-03','2027-05-05','2027-05-13','2027-07-19','2027-08-16','2027-09-14','2027-09-15','2027-09-16','2027-10-04','2027-10-11','2027-12-27'];
+function vcAvailText(){ const W = ['일','월','화','수','목','금','토']; return VC_AVAIL.days.map(d=>W[d]).join('·') + ' ' + VC_AVAIL.from + '~' + VC_AVAIL.to; }
+function vcAddDays(ds, n){ const d = new Date(ds + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0,10); }
+function vcNext(p){ try{ return nextCallInfo(p) || ''; }catch(e){ return ''; } }
+function vcTaken(rows, exceptPid){
+  const out = [];
+  patients.forEach(o=>{ if(!o.accessCode || o.accessCode === exceptPid) return; const op = vcPlanOf(rows, o.accessCode); if(!op) return;
+    if(op.status === 'confirmed' && op.slot) out.push({ t: Date.parse(op.slot), d: op.dur || 20 });
+    else if(op.status === 'open' || op.status === 'proposed'){ const k = vcPicks(rows, o.accessCode, op.ver).find(x=>x.t.kind==='pick'); if(k) out.push({ t: Date.parse(k.t.iso), d: op.dur || 20 }); } });
+  return out;
+}
+function vcAvailSlots(from, to, taken){
+  const res = [], A = VC_AVAIL, [fh,fm] = A.from.split(':').map(Number), [th,tm] = A.to.split(':').map(Number);
+  for(let ds = from; ds <= to; ds = vcAddDays(ds, 1)){
+    if(A.days.indexOf(new Date(ds + 'T00:00:00Z').getUTCDay()) < 0 || VC_HOLI.indexOf(ds) >= 0) continue;
+    for(let m = fh*60 + fm; m + A.dur <= th*60 + tm; m += A.dur){
+      const iso = vcKstIso(ds, String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0')), t = Date.parse(iso);
+      if(t < Date.now() + 12*3600e3) continue;
+      if((taken||[]).some(x=>Math.abs(x.t - t) < Math.max(x.d, A.dur)*60000)) continue;
+      res.push(iso);
+    }
+  }
+  return res;
+}
+function vcWindow(p){
+  const tmr = vcAddDays(todayStr(), 1), nx = vcNext(p);
+  let from = nx ? vcAddDays(nx, -14) : tmr; if(from < tmr) from = tmr;
+  let to = nx ? vcAddDays(nx, 14) : vcAddDays(tmr, 27); if(to < vcAddDays(from, 20)) to = vcAddDays(from, 20);
+  return { from, to, due: nx };
+}
+async function vcOpen(p, rows, by){
+  const w = vcWindow(p), slots = vcAvailSlots(w.from, w.to, vcTaken(rows, p.accessCode));
+  const plan = { v:1, ver: Date.now().toString(36), status:'open', slots, slot:null, dur: VC_AVAIL.dur, link: vcLinkOf(p), line: vcLineId(), tz: vcGuessTz(p, rows) || '', by: by || 'auto', due: w.due || '', from: w.from, to: w.to };
+  await vcSavePlan(p, plan); return plan;
+}
+async function vcOpenNow(id){
+  const p = getPatient(id); if(!p) return;
+  try{ const rows = await vcFetchRows(true); await vcOpen(p, rows, '의사'); }catch(e){ alert('예약을 열지 못했어요: ' + (e.message||'')); }
+  vcRender(p); try{ vcDash(); }catch(e){}
+}
+/* ✅ 통화 마침 — 메모와 다음 예정일만 적으면 기록이 남고, 다음 예약은 예정일 4주 전에 자동으로 열려요 */
+function vcFinish(id){
+  const p = getPatient(id); if(!p) return;
+  const iv = p.interval || 3, def = addMonths(todayStr(), iv);
+  let ov = document.getElementById('vcFinOv');
+  if(!ov){ ov = document.createElement('div'); ov.id = 'vcFinOv'; ov.className = 'modal-ov'; ov.onclick = e=>{ if(e.target===ov) ov.classList.remove('open'); }; document.body.appendChild(ov); }
+  ov.innerHTML = `<div class="modal"><div class="modal-head"><h3>✅ 통화 마침 — ${escapeHtml(p.name||'')}</h3><button class="modal-close" onclick="document.getElementById('vcFinOv').classList.remove('open')">✕</button></div>
+    <div class="field"><label>통화 메모 (보호자 전달사항·소견)</label><textarea id="vcFinMemo" style="width:100%;min-height:110px;padding:10px;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:14px;"></textarea></div>
+    <div class="field"><label>다음 화상통화</label><div class="vc-row">${[3,6,12].map(n=>`<button type="button" class="btn btn-outline vc-sm" onclick="document.getElementById('vcFinNext').value='${addMonths(todayStr(), n)}'">${n}개월 뒤</button>`).join('')}<input type="date" id="vcFinNext" value="${def}"></div>
+      <div class="vc-dim">예정일 4주 전에 보호자 앱에 예약이 자동으로 열려요 (${escapeHtml(vcAvailText())}).</div></div>
+    <div class="vc-row" style="margin-top:10px;"><button class="btn btn-primary" onclick="vcFinishSave('${p.id}')">저장</button><span class="vc-dim">키·몸무게·검사 결과까지 적으려면 저장 후 「+ 방문/화상통화 기록 추가」를 쓰세요.</span></div></div>`;
+  ov.classList.add('open');
+}
+async function vcFinishSave(id){
+  const p = getPatient(id); if(!p) return;
+  const memo = String((document.getElementById('vcFinMemo')||{}).value||'').trim(), nx = String((document.getElementById('vcFinNext')||{}).value||'');
+  if(!p.records) p.records = [];
+  p.records.push({ id: uid(), date: todayStr(), callDone: true, memo, nextCall: nx });
+  p.updatedAt = new Date().toISOString(); savePatients();
+  document.getElementById('vcFinOv').classList.remove('open');
+  try{ const rows = await vcFetchRows(true), plan = vcPlanOf(rows, p.accessCode); if(plan && plan.status !== 'cancelled'){ plan.status = 'done'; plan.doneAt = new Date().toISOString(); await vcSavePlan(p, plan); } }catch(e){}
+  try{ renderDetail(); renderPatientList(); vcDash(); }catch(e){}
+}
 function vcLinkOf(p){ return (p && p.vcLink) || vcDefLink() || (p && p.zoomLink) || ''; }
 function vcSaveSettings(id){
   const g = x => String((document.getElementById(x)||{}).value||'').trim();
@@ -12447,12 +12514,31 @@ async function vcSync(rows){
   let changed = 0;
   for(const p of patients){
     if(!p.accessCode) continue;
-    const plan = vcPlanOf(rows, p.accessCode); if(!plan || plan.status !== 'proposed') continue;
-    const pick = vcPicks(rows, p.accessCode, plan.ver).find(x=>x.t.kind==='pick'); if(!pick) continue;
+    let plan = vcPlanOf(rows, p.accessCode);
+    // 예정일 4주 전이 되면 보호자 예약을 자동으로 열어요(원장님이 닫은 것은 다시 열지 않음)
+    if(p.location !== 'domestic' && !p.archived && (!plan || plan.status === 'done' || (plan.status === 'confirmed' && plan.slot && Date.parse(plan.slot) < Date.now() - 14*864e5))){
+      const nx = vcNext(p);
+      if(nx && nx <= vcAddDays(todayStr(), VC_AVAIL.openBefore)){ try{ plan = await vcOpen(p, rows, 'auto'); changed++; }catch(e){} }
+      continue;
+    }
+    if(!plan || (plan.status !== 'proposed' && plan.status !== 'open')) continue;
+    const pick = vcPicks(rows, p.accessCode, plan.ver).find(x=>x.t.kind==='pick');
+    if(!pick){
+      if(plan.status === 'open'){ // 다른 아이가 잡은 칸·지난 칸을 빼서 새로 고침 (같은 판이라 보호자가 이미 연 화면도 그대로 유효)
+        const tmr = vcAddDays(todayStr(), 1), fresh = vcAvailSlots(plan.from && plan.from > tmr ? plan.from : tmr, plan.to || vcAddDays(tmr, 27), vcTaken(rows, p.accessCode));
+        if(fresh.join() !== (plan.slots||[]).join()){ plan.slots = fresh; try{ await vcSavePlan(p, plan); changed++; }catch(e){} }
+      }
+      continue;
+    }
     const t0 = Date.parse(pick.t.iso), dur = (plan.dur||20)*60000;
     const clash = patients.find(o=>{ if(o===p || !o.accessCode) return false; const op = vcPlanOf(rows, o.accessCode); if(!op || op.status!=='confirmed' || !op.slot) return false; const t1 = Date.parse(op.slot); return Math.abs(t1 - t0) < Math.max(dur, (op.dur||20)*60000); });
-    if(clash){ if(plan.clash !== clash.name){ plan.clash = clash.name; try{ await vcSavePlan(p, plan); changed++; }catch(e){} } continue; }
-    Object.assign(plan, { status:'confirmed', slot: pick.t.iso, pickTz: pick.t.tz || '', pickedAt: pick.r.timestamp || new Date().toISOString(), clash: '' });
+    if(clash){
+      if(plan.status === 'open'){ // 열린 예약에서 겹치면: 그 칸을 빼고 새 판으로 — 보호자 앱에 「방금 다른 분이 예약했어요, 다시 골라 주세요」
+        plan.slots = (plan.slots||[]).filter(x=>Math.abs(Date.parse(x) - t0) >= dur); plan.ver = Date.now().toString(36); plan.taken = 1;
+        try{ await vcSavePlan(p, plan); changed++; }catch(e){} continue;
+      }
+      if(plan.clash !== clash.name){ plan.clash = clash.name; try{ await vcSavePlan(p, plan); changed++; }catch(e){} } continue; }
+    Object.assign(plan, { status:'confirmed', taken: 0, slot: pick.t.iso, pickTz: pick.t.tz || '', pickedAt: pick.r.timestamp || new Date().toISOString(), clash: '' });
     if(pick.t.tz && !p.vcTz){ p.vcTz = pick.t.tz; savePatients(); }
     try{ await vcSavePlan(p, plan); await vcPost({ id: uid(), pid: p.accessCode, type:'answer', refId: pick.r.id, answer:'✅' }); changed++; }catch(e){}
   }
@@ -12469,6 +12555,22 @@ function vcStatusHtml(p, plan, rows, tz){
   if(pick && plan.clash) h += `<div class="vc-st bad">⚠️ 보호자가 ${both(pick.t.iso)}을 골랐는데 ${escapeHtml(plan.clash)} 통화와 겹쳐요. 후보를 다시 보내 주세요.</div>`;
   asks.forEach(x=>{ const txt = String(x.r.question||'').split('\n').slice(1).filter(l=>!/^\[cp:/.test(l)).join(' ').trim(); h += `<div class="vc-st bad">💬 다른 시간 요청 (${escapeHtml(vcTzLabel(x.t.tz))}): ${escapeHtml(txt||'-')}</div>`; });
   return h;
+}
+function vcAutoHtml(p, plan, rows, tz){
+  const both = iso => `<b>${vcFmt(iso,'Asia/Seoul')}</b> 서울${tz && tz !== 'Asia/Seoul' ? ' · 현지 ' + vcFmt(iso, tz) : ''}`;
+  if(plan && plan.status === 'open'){
+    const asks = vcPicks(rows, p.accessCode, plan.ver).filter(x=>x.t.kind==='ask');
+    const pick = vcPicks(rows, p.accessCode, plan.ver).find(x=>x.t.kind==='pick');
+    let h = pick ? `<div class="vc-st ok">✅ 보호자가 골랐어요: ${both(pick.t.iso)} — 곧 확정으로 바뀌어요</div>`
+                 : `<div class="vc-st wait">🟢 보호자 예약 열림 — ${escapeHtml(vcAvailText())} 중 <b>${(plan.slots||[]).length}칸</b> (${fmtDate(plan.from)} ~ ${fmtDate(plan.to)})<br>보호자가 앱에서 고르면 자동으로 확정돼요.</div>`;
+    asks.forEach(x=>{ const txt = String(x.r.question||'').split('\n').slice(1).filter(l=>!/^\[cp:/.test(l)).join(' ').trim(); h += `<div class="vc-st bad">💬 보호자가 다른 시간을 원해요: ${escapeHtml(txt||'-')} — 아래 「예외」로 직접 후보를 보내 주세요.</div>`; });
+    return h + `<div class="vc-row"><button class="btn btn-primary vc-sm" onclick="vcShare('${p.id}','open')">📨 예약 안내 보내기</button><button class="btn btn-outline vc-sm" onclick="vcCancel('${p.id}')">예약 닫기</button></div>`;
+  }
+  if(plan && plan.status === 'proposed') return vcStatusHtml(p, plan, rows, tz);
+  if(plan && plan.status === 'confirmed' && plan.slot && Date.parse(plan.slot) > Date.now() - 14*864e5) return vcStatusHtml(p, plan, rows, tz);
+  const nx = vcNext(p), od = nx ? vcAddDays(nx, -VC_AVAIL.openBefore) : '';
+  return `<div class="vc-st">${nx ? `다음 화상통화 예정일 <b>${fmtDate(nx)}</b> — ${od > todayStr() ? fmtDate(od) + '에' : '곧'} 보호자 앱에 예약이 자동으로 열려요 (${escapeHtml(vcAvailText())}).` : '다음 화상통화 예정일이 없어요.'}${plan && plan.status==='cancelled' ? '<br><span class="vc-dim">예약을 닫아 두셨어요 — 다시 열 때까지 자동으로 열리지 않아요.</span>' : ''}</div>
+    <div class="vc-row"><button class="btn btn-outline vc-sm" onclick="vcOpenNow('${p.id}')">🟢 지금 예약 열기</button></div>`;
 }
 async function vcRender(p){
   const box = document.getElementById('vcBox'); if(!box || !p) return;
@@ -12495,9 +12597,9 @@ async function vcRender(p){
   const kind = /meet\.google/.test(link) ? 'Google Meet' : /zoom\.us/.test(link) ? 'Zoom' + (link === p.zoomLink && !p.vcLink && !vcDefLink() ? ' (무료면 40분 제한)' : '') : '화상통화';
   box.innerHTML = `<div class="vc-card">
     <div class="vc-h">📅 화상통화 일정 <button class="btn btn-outline vc-sm" onclick="vcSummary('${p.id}')">📋 통화 전 한눈에 보기</button></div>
-    ${vcStatusHtml(p, plan, rows, tz)}
-    ${plan && plan.status==='confirmed' ? `<div class="vc-row"><button class="btn btn-primary vc-sm" onclick="vcShare('${p.id}','confirm')">✉️ 확정 안내 보내기</button><button class="btn btn-outline vc-sm" onclick="vcShare('${p.id}','remind')">🔔 알림 보내기</button>${/^https?:/.test(plan.link||link)?`<a class="btn btn-outline vc-sm" href="${escapeHtml(plan.link||link)}" target="_blank" rel="noopener">🎥 통화 열기</a>`:''}<button class="btn btn-outline vc-sm" onclick="vcCancel('${p.id}')">취소</button></div>` : ''}
-    <details class="vc-new"${!plan || plan.status!=='confirmed' ? ' open' : ''}><summary>${plan && plan.status!=='cancelled' ? '🔁 새 후보 시간 보내기' : '➕ 후보 시간 보내기'}</summary>
+    ${vcAutoHtml(p, plan, rows, tz)}
+    ${plan && plan.status==='confirmed' ? `<div class="vc-row"><button class="btn btn-primary vc-sm" onclick="vcFinish('${p.id}')">✅ 통화 마침</button><button class="btn btn-outline vc-sm" onclick="vcShare('${p.id}','confirm')">✉️ 확정 안내 보내기</button><button class="btn btn-outline vc-sm" onclick="vcShare('${p.id}','remind')">🔔 알림 보내기</button>${/^https?:/.test(plan.link||link)?`<a class="btn btn-outline vc-sm" href="${escapeHtml(plan.link||link)}" target="_blank" rel="noopener">🎥 통화 열기</a>`:''}<button class="btn btn-outline vc-sm" onclick="vcCancel('${p.id}')">취소</button></div>` : ''}
+    <details class="vc-new"><summary>✋ 예외: 가능 시간 밖으로 직접 후보 보내기</summary>
       <div class="vc-row"><label class="vc-lab">보호자 시간대</label><select onchange="vcSetTz('${p.id}',this.value)"><option value="">— 골라 주세요 —</option>${opts}</select>${tz?`<span class="vc-dim">현지 지금 ${escapeHtml(nowLocal)}</span>`:'<span class="vc-st bad" style="padding:2px 8px;">시간대를 골라야 현지 시각이 보여요</span>'}</div>
       <div class="vc-row"><label class="vc-lab">날짜 (한국)</label><input type="date" value="${d.date}" min="${todayStr()}" onchange="vcSetDate('${p.id}',this.value)"><label class="vc-lab">통화 길이</label><select onchange="VC.draft['${p.id}'].dur=+this.value">${[15,20,30,40].map(n=>`<option value="${n}"${n===d.dur?' selected':''}>${n}분</option>`).join('')}</select></div>
       <div class="vc-legend"><span class="vc-chip good">보호자 낮</span><span class="vc-chip okay">이른 아침·늦은 밤</span><span class="vc-chip night">한밤중</span> — 한국 시각을 누르면 후보에 담겨요 (작은 글씨가 현지 시각)</div>
@@ -12542,7 +12644,7 @@ function vcMessage(p, kind, plan){
   const lang = vcLang(p), loc = VC_LOCALE[lang] || 'en-US', tz = (plan && plan.pickTz) || vcGuessTz(p, VC.rows||[]) || 'Asia/Seoul';
   const link = buildPatientLinkAndMsg(p).link, nm = p.name || '';
   const one = iso => vcFmt(iso, tz, loc, { year:undefined }) + (tz==='Asia/Seoul' ? '' : ' (' + vcFmt(iso, 'Asia/Seoul', loc, { weekday:undefined }) + ' KST)');
-  const tpl = VC_MSG[lang][kind];
+  const tpl = VC_MSG[lang][kind] || VC_MSG.en[kind];
   const slots = kind==='propose' ? (plan.slots||[]).map((s,i)=>`${i+1}) ${one(s)}`).join('\n') : '';
   const lineId = (plan && plan.line) || vcLineId();
   return tpl.split('{name}').join(nm).split('{slots}').join(slots).split('{time}').join(plan && plan.slot ? vcFmt(plan.slot, tz, loc) : '').split('{link}').join(link) + (lang === 'vi' ? '\nZalo: ' + FV_CLINIC_ZALO + ' ' + FV_CLINIC_ZALO_URL : (lineId ? '\nLINE: https://line.me/R/ti/p/' + encodeURIComponent(lineId) : ''));
@@ -12552,12 +12654,12 @@ async function vcShare(id, kind, plan){
   if(!plan){ try{ plan = vcPlanOf(await vcFetchRows(), p.accessCode); }catch(e){} }
   if(!plan){ alert('보낼 일정이 없어요.'); return; }
   const msg = vcMessage(p, kind, plan), digits = String(p.phone||'').replace(/\D/g,'');
-  const subj = encodeURIComponent('[Samsung Jarada Pediatrics] ' + (kind==='propose' ? 'Video call scheduling' : kind==='confirm' ? 'Video call booked' : 'Video call reminder') + ' — ' + (p.name||''));
+  const subj = encodeURIComponent('[Samsung Jarada Pediatrics] ' + (kind==='propose' || kind==='open' ? 'Video call scheduling' : kind==='confirm' ? 'Video call booked' : 'Video call reminder') + ' — ' + (p.name||''));
   let ov = document.getElementById('vcShareOv');
   if(!ov){ ov = document.createElement('div'); ov.id = 'vcShareOv'; ov.className = 'modal-ov'; ov.onclick = e=>{ if(e.target===ov) ov.classList.remove('open'); }; document.body.appendChild(ov); }
-  const title = kind==='propose' ? '📨 후보 시간 보내기' : kind==='confirm' ? '✉️ 확정 안내 보내기' : '🔔 알림 보내기';
+  const title = kind==='open' ? '📨 예약 안내 보내기' : kind==='propose' ? '📨 후보 시간 보내기' : kind==='confirm' ? '✉️ 확정 안내 보내기' : '🔔 알림 보내기';
   ov.innerHTML = `<div class="modal"><div class="modal-head"><h3>${title} — ${escapeHtml(p.name||'')}</h3><button class="modal-close" onclick="document.getElementById('vcShareOv').classList.remove('open')">✕</button></div>
-    <div class="vc-dim" style="margin-bottom:6px;">${kind==='propose' ? '✅ 후보를 서버에 저장했어요. 보호자가 환아 앱을 열면 맨 위에 자기 나라 시각으로 보여요. 아래 안내를 보호자 언어로 만들었으니 편한 방법으로 보내 주세요.' : '보호자 언어로 만든 안내예요. 고쳐서 보내도 돼요.'}</div>
+    <div class="vc-dim" style="margin-bottom:6px;">${kind==='open' ? '보호자 앱에 예약이 열려 있어요. 이 안내를 보내면 보호자가 링크를 열어 직접 시간을 고르고, 고르는 즉시 확정돼요.' : kind==='propose' ? '✅ 후보를 서버에 저장했어요. 보호자가 환아 앱을 열면 맨 위에 자기 나라 시각으로 보여요. 아래 안내를 보호자 언어로 만들었으니 편한 방법으로 보내 주세요.' : '보호자 언어로 만든 안내예요. 고쳐서 보내도 돼요.'}</div>
     <textarea id="vcShareText" style="width:100%;min-height:190px;font-size:13px;padding:10px;border:1px solid var(--border);border-radius:8px;font-family:inherit;" dir="auto">${escapeHtml(msg)}</textarea>
     <div class="vc-row" style="margin-top:10px;">
       <button class="btn btn-primary" onclick="vcShareGo('copy')">📋 복사</button>
@@ -12624,27 +12726,27 @@ async function vcDash(){
   const items = [];
   patients.forEach(p=>{ if(!p.accessCode) return; const plan = vcPlanOf(rows, p.accessCode); if(!plan || plan.status==='cancelled') return;
     if(plan.status==='confirmed' && plan.slot && Date.parse(plan.slot) > Date.now() - 2*3600e3) items.push({ p, plan, k:0, t:Date.parse(plan.slot) });
-    else if(plan.status==='proposed') items.push({ p, plan, k:1, t:Date.parse(plan.updatedAt||0) || 0, ask: vcPicks(rows, p.accessCode, plan.ver).some(x=>x.t.kind==='ask') }); });
+    else if(plan.status==='proposed' || plan.status==='open') items.push({ p, plan, k:1, t:Date.parse(plan.updatedAt||0) || 0, ask: vcPicks(rows, p.accessCode, plan.ver).some(x=>x.t.kind==='ask') }); });
   items.sort((a,b)=>a.k-b.k || a.t-b.t);
   // 환자가 요청하지 않아도: 해외 환아의 「다음 화상통화 예정일」이 가까우면(60일 이내·지난 것 포함) 시간 미정으로 미리 보여 줌
   const sched = [], tdy = todayStr();
   patients.forEach(p=>{ if(!p || p.location==='domestic' || p.archived) return;
     const plan = p.accessCode ? vcPlanOf(rows, p.accessCode) : null;
-    if(plan && (plan.status==='proposed' || (plan.status==='confirmed' && plan.slot && Date.parse(plan.slot) > Date.now() - 2*3600e3))) return;
+    if(plan && (plan.status==='proposed' || plan.status==='open' || (plan.status==='confirmed' && plan.slot && Date.parse(plan.slot) > Date.now() - 2*3600e3))) return;
     let nx; try{ nx = nextCallInfo(p); }catch(e){ nx = null; } if(!nx) return;
     const dd = Math.round((Date.parse(nx+'T00:00:00') - Date.parse(tdy+'T00:00:00'))/864e5);
     if(dd <= 60) sched.push({ p, nx, dd }); });
   sched.sort((a,b)=>a.dd-b.dd);
   const total = items.length + sched.length;
   if(cnt){ cnt.style.display = total ? '' : 'none'; cnt.textContent = total; }
-  const schedHtml = sched.length ? '<div class="vc-dim" style="margin:10px 0 4px;font-weight:700;">⏳ 예정일은 있는데 시간이 아직 안 정해진 환아</div>' + sched.map(({p,nx,dd})=>`<div class="call-card ${dd<=7?'soon':''}" onclick="openDetail('${p.id}')"><div class="who"><div class="name">${escapeHtml(p.name)}</div></div><div class="meta">다음 화상통화 예정일 ${escapeHtml(nx)} · ${dd<0?`${-dd}일 지남`:dd===0?'오늘':`D-${dd}`} — 눌러서 후보 시간 보내기</div></div>`).join('') : '';
+  const schedHtml = sched.length ? '<div class="vc-dim" style="margin:10px 0 4px;font-weight:700;">⏳ 예정일은 있는데 시간이 아직 안 정해진 환아</div>' + sched.map(({p,nx,dd})=>`<div class="call-card ${dd<=7?'soon':''}" onclick="openDetail('${p.id}')"><div class="who"><div class="name">${escapeHtml(p.name)}</div></div><div class="meta">다음 화상통화 예정일 ${escapeHtml(nx)} · ${dd<0?`${-dd}일 지남`:dd===0?'오늘':`D-${dd}`} — 4주 전에 보호자 예약이 자동으로 열려요</div></div>`).join('') : '';
   if(!items.length && sched.length){ box.innerHTML = '<div class="empty-note">확정·제안된 화상통화는 아직 없어요.</div>' + schedHtml; return; }
-  if(!items.length){ box.innerHTML = '<div class="empty-note">잡힌 화상통화가 없어요. 환아 화면의 「📅 화상통화 일정」에서 후보 시간을 보내세요.</div>'; return; }
+  if(!items.length){ box.innerHTML = '<div class="empty-note">잡힌 화상통화가 없어요. 예정일 4주 전이 되면 보호자 예약이 자동으로 열려요 (' + vcAvailText() + ').</div>'; return; }
   box.innerHTML = items.map(({p, plan, k, ask})=>{
     const tz = plan.pickTz || plan.tz;
-    const right = k===0 ? (()=>{ const ms = Date.parse(plan.slot) - Date.now(); return ms < 0 ? '진행 중' : ms < 864e5 ? `${Math.floor(ms/3600e3)}시간 ${Math.floor(ms%3600e3/60000)}분 후` : `D-${Math.ceil(ms/864e5)}`; })() : (ask ? '💬 다른 시간 요청' : plan.clash ? '⚠️ 겹침' : '⏳ 선택 대기');
+    const right = k===0 ? (()=>{ const ms = Date.parse(plan.slot) - Date.now(); return ms < 0 ? '진행 중 · 끝나면 ✅ 통화 마침' : vcDay(plan.slot,'Asia/Seoul') === todayStr() ? '오늘 ' + vcFmt(plan.slot,'Asia/Seoul',null,{ month:undefined, day:undefined, weekday:undefined }) : ms < 864e5 ? `${Math.floor(ms/3600e3)}시간 ${Math.floor(ms%3600e3/60000)}분 후` : `D-${Math.ceil(ms/864e5)}`; })() : (ask ? '💬 다른 시간 요청' : plan.clash ? '⚠️ 겹침' : plan.status==='open' ? '🟢 예약 열림' : '⏳ 선택 대기');
     return `<div class="call-card ${k===0 && Date.parse(plan.slot)-Date.now() < 864e5 ? 'soon' : ''}" onclick="openDetail('${p.id}')"><div class="who"><div class="name">${escapeHtml(p.name)} <span style="font-weight:400;color:var(--secondary);font-size:11.5px;">${escapeHtml(vcTzLabel(tz))}</span></div>
-      <div class="meta">${k===0 ? `📹 ${escapeHtml(vcFmt(plan.slot,'Asia/Seoul'))} 서울 · 현지 ${escapeHtml(vcFmt(plan.slot, tz))}` : `후보 ${plan.slots.length}개 보냄 · ${escapeHtml(plan.slots.slice(0,3).map(s=>vcFmt(s,'Asia/Seoul')).join(', '))}`}</div></div><div class="badge">${right}</div></div>`;
+      <div class="meta">${k===0 ? `📹 ${escapeHtml(vcFmt(plan.slot,'Asia/Seoul'))} 서울 · 현지 ${escapeHtml(vcFmt(plan.slot, tz))}` : (plan.status==='open' ? `보호자가 앱에서 고르는 중 · ${escapeHtml(vcAvailText())} 중 ${(plan.slots||[]).length}칸` : `후보 ${plan.slots.length}개 보냄 · ${escapeHtml(plan.slots.slice(0,3).map(s=>vcFmt(s,'Asia/Seoul')).join(', '))}`)}</div></div><div class="badge">${right}</div></div>`;
   }).join('') + schedHtml;
 }
 (function vcStyle(){ const s = document.createElement('style'); s.textContent = `
