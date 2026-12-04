@@ -468,7 +468,7 @@
   </div>
 
   <div class="section-title collapsible" onclick="toggleDashSection('pendingMeasure')">
-    <h2>📏 키/몸무게 확인 대기 (해외 환자)</h2>
+    <h2>📏 집에서 잰 키·몸무게 (해외 환자)</h2>
     <span><span class="count-badge" id="pendingMeasureCount" style="display:none;"></span><span class="chevron" id="pendingMeasureChevron">▸</span></span>
   </div>
   <div id="pendingMeasureList" class="collapsible-body" style="display:none;margin-bottom:16px;"></div>
@@ -2736,6 +2736,41 @@ function renderVisitReq(rows){
     </div>`;
   }).join('');
 }
+/* 📏 집에서 잰 키·몸무게 — 승인 대기열이 아니라 「보호자가 스스로 기록 → 원장도 함께 보는」 목록.
+ * 아이마다 카드 하나: 보낸 시각(한국) · 잰 날 · 지난 병원/집 기록 대비 · 백분위 · 치료(GH·억제제) 상태.
+ * 한마디 버튼을 누르면 그 아이의 새 기록 전부에 ✓가 붙고, 카드에 「✓ ○일 ○시 보냄 · 한마디」가 14일 동안 남아요. */
+const MEAS_KEEP_DAYS = 14;
+function measTs(ts){ const d = new Date(ts); if(isNaN(d)) return ''; return d.toLocaleString('ko-KR', { timeZone:'Asia/Seoul', month:'numeric', day:'numeric', weekday:'short', hour:'2-digit', minute:'2-digit', hour12:false }); }
+function measTx(p){
+  const out = [], recs = (p.records||[]).slice().sort((a,b)=> a.date < b.date ? 1 : -1);
+  let per = {}; try{ per = getTreatmentPeriods(p) || {}; }catch(e){}
+  const ghRec = recs.find(r=>r.ghType || r.ghDose), spRec = recs.find(r=>r.suppType || r.suppNext);
+  const ghOn = per.gh ? !per.gh.end : !!(ghRec && ghRec.ghType);
+  if(ghOn || per.gh){
+    const dose = ghRec && ghRec.ghDose != null && ghRec.ghDose !== '' && +ghRec.ghDose ? ` ${ghRec.ghDose}` : '';
+    out.push(ghOn ? `💉 성장호르몬 중${per.gh ? ` (${per.gh.start}~)` : ''}${ghRec && ghRec.ghType ? ' · ' + ghRec.ghType + dose : ''}` : `💉 성장호르몬 끝 (${per.gh.start}~${per.gh.end})`);
+  }
+  const spOn = per.supp ? !per.supp.end : !!(spRec && spRec.suppType);
+  if(spOn || per.supp){
+    let nx = '';
+    if(spOn && spRec && spRec.suppNext){ const dd = mrestDaysSince(spRec.suppNext); nx = ` · 다음 주사 ${fmtDate(spRec.suppNext)} (${dd > 0 ? dd + '일 지남' : dd === 0 ? '오늘' : 'D-' + (-dd)})`; }
+    out.push(spOn ? `🛑 억제제 중${per.supp ? ` (${per.supp.start}~)` : ''}${spRec && spRec.suppType ? ' · ' + spRec.suppType : ''}${nx}` : `🛑 억제제 끝 (${per.supp.start}~${per.supp.end})`);
+  }
+  return out.length ? out.join('<br>') : '치료 없음 · 경과 관찰';
+}
+function measCompare(p, r, homeRows){
+  if(!r.height) return '';
+  const h = parseFloat(r.height), bits = [];
+  const prevC = (p.records||[]).filter(x=>x.date && x.height && x.date < r.date && isFinite(parseFloat(x.height))).sort((a,b)=> a.date < b.date ? 1 : -1)[0];
+  const prevH = (homeRows||[]).filter(x=>x.id !== r.id && x.date && x.height && x.date < r.date).sort((a,b)=> a.date < b.date ? 1 : -1)[0];
+  const line = (lab, x) => { const dv = Math.round((h - parseFloat(x.height))*10)/10, days = Math.round((new Date(r.date+'T00:00:00') - new Date(x.date+'T00:00:00'))/864e5);
+    return `${lab} ${fmtDate(x.date)} ${x.height}cm → <b>${dv > 0 ? '+' : ''}${dv}cm</b> (${days}일)${days >= 90 && dv > 0 ? ` · 연 ${Math.round(dv/days*365*10)/10}cm 속도` : ''}${dv <= 0 ? ' · ⚠️ 줄었거나 그대로 — 측정 오차 확인' : ''}`; };
+  bits.push(prevC ? line('🏥 병원 기록', prevC) : '🏥 앞선 병원 키 기록 없음');
+  if(prevH && (!prevC || prevH.date > prevC.date)) bits.push(line('🏠 지난 집 기록', prevH));
+  const pc = mackPct(p, r.height, r.date), pp = prevC ? mackPct(p, prevC.height, prevC.date) : null;
+  if(pc != null) bits.push(`📊 백분위 ${pc}${pp != null ? ` (지난 병원 기록 때 ${pp})` : ''}`);
+  return bits.join('<br>');
+}
 async function renderPendingMeasurements(){
   const list = document.getElementById('pendingMeasureList');
   const countEl = document.getElementById('pendingMeasureCount');
@@ -2746,35 +2781,72 @@ async function renderPendingMeasurements(){
     const rows = await res.json();
     try{ renderMeasureRest(rows); }catch(e){ console.error(e); }
     try{ renderVisitReq(rows); }catch(e){ console.error(e); }
-    const acked = new Set(rows.filter(r=>r.type==='answer' && r.refId).map(r=>r.refId));
-    const pending = rows.filter(r=>{
-      if(r.type!=='measurement') return false;
-      if(acked.has(r.id)) return false;
-      const p = patients.find(pp=>pp.accessCode===r.pid);
-      if(!p) return false;
-      if(getPatientCategory(p)!=='overseas') return false; // 국내 환자는 정기 대면진료로 확인하니 이 목록에서 제외 — 해외 환자만 남겨둠
-      const dismissed = new Set(p.dismissedInboxIds||[]);
-      if(dismissed.has(r.id)) return false;
-      return !(p.appliedInboxIds||[]).includes(r.id);
-    }).sort((a,b)=> a.timestamp < b.timestamp ? 1 : -1); // 최근 제출이 위로
-    setCountBadge(countEl, pending.length);
-    autoOpenDash('pendingMeasure', pending.length);
-    if(!pending.length){ list.innerHTML = `<div class="empty-note">확인 대기 중인 키/몸무게 기록이 없습니다. (해외 환자만 표시됩니다)</div>`; return; }
-    list.innerHTML = pending.map(r=>{
-      const p = patients.find(pp=>pp.accessCode===r.pid);
-      const vals = [r.height?`키 ${r.height}cm`:'', r.weight?`몸무게 ${r.weight}kg`:''].filter(Boolean).join(' · ');
-      const fr = freshness(r.timestamp);
-      return `<div class="patient-card${fr?' '+fr+'-item':''}" onclick="goToInboxMeasurement('${p.id}','${r.id}')">
-        <div>
-          <div class="name-row"><span class="name">${escapeHtml(p.name)}</span><span style="font-size:10px;color:var(--secondary);font-weight:700;margin-left:6px;">${timeAgo(r.timestamp)}</span>${freshTag(fr)}</div>
-          <div class="sub">${escapeHtml(vals)} · ${fmtDate(r.date)}</div>
-          ${r.height ? `<div class="mack-ctx">${escapeHtml(mackContext(p, r))}</div>` : ''}
-          ${mackChips(p.id, r)}
+    const ans = {};
+    rows.forEach(a=>{ if(a.type==='answer' && a.refId && (!ans[a.refId] || String(a.timestamp||'') > String(ans[a.refId].timestamp||''))) ans[a.refId] = a; });
+    const byPid = {};
+    rows.forEach(r=>{
+      if(r.type!=='measurement' || !(r.height || r.weight)) return;
+      const p = patients.find(pp=>pp.accessCode===r.pid); if(!p || getPatientCategory(p)!=='overseas') return;   // 국내 환자는 대면 진료로 보니 제외
+      (byPid[r.pid] = byPid[r.pid] || { p, all:[] }).all.push(r);
+    });
+    const cards = [];
+    Object.values(byPid).forEach(g=>{
+      const p = g.p, dismissed = new Set(p.dismissedInboxIds||[]), applied = new Set(p.appliedInboxIds||[]);
+      g.all.sort((a,b)=> String(a.timestamp||a.date) < String(b.timestamp||b.date) ? 1 : -1);
+      const fresh = g.all.filter(r=> !ans[r.id] && !dismissed.has(r.id) && !applied.has(r.id));
+      const top = fresh[0] || g.all[0], a = ans[top.id];
+      const ackAge = a ? (Date.now() - Date.parse(a.timestamp || 0))/864e5 : 999;
+      if(!fresh.length && !(a && ackAge < MEAS_KEEP_DAYS)) return;
+      cards.push({ p, fresh, top, a, all:g.all, t: Date.parse(top.timestamp || top.date) || 0 });
+    });
+    cards.sort((x,y)=> (y.fresh.length ? 1 : 0) - (x.fresh.length ? 1 : 0) || y.t - x.t);
+    const nNew = cards.filter(c=>c.fresh.length).length;
+    setCountBadge(countEl, nNew);
+    autoOpenDash('pendingMeasure', nNew);
+    if(!cards.length){ list.innerHTML = `<div class="empty-note">최근 2주 동안 보호자가 집에서 잰 기록이 없어요. (해외 환자만 표시)</div>`; return; }
+    list.innerHTML = `<div class="vc-dim" style="margin:0 2px 8px;">보호자가 스스로 기록하고 바로 그래프를 봐요. 원장님은 보시고 한마디만 남기시면 돼요 — 안 누르셔도 보호자 기록은 그대로 남아요.</div>` + cards.map(c=>{
+      const { p, fresh, top, a } = c, r = top;
+      const vals = [r.height?`키 <b>${r.height}</b>cm`:'', r.weight?`몸무게 ${r.weight}kg`:''].filter(Boolean).join(' · ');
+      const older = fresh.slice(1, 5).map(x=>`${fmtDate(x.date)} ${x.height ? x.height + 'cm' : x.weight + 'kg'} (${measTs(x.timestamp)} 보냄)`).join(' · ');
+      const fr = fresh.length ? freshness(r.timestamp) : '';
+      return `<div class="patient-card${fr?' '+fr+'-item':''}" style="${fresh.length ? '' : 'opacity:.75;'}" onclick="goToInboxMeasurement('${p.id}','${r.id}')">
+        <div style="flex:1;min-width:0;">
+          <div class="name-row"><span class="name">${escapeHtml(p.name)}</span><span style="font-size:10px;color:var(--secondary);margin-left:6px;">${escapeHtml(calcAge(p.dob)||'')}</span>${fresh.length ? `<span class="count-badge" style="margin-left:6px;">새 기록 ${fresh.length}</span>` : ''}${freshTag(fr)}</div>
+          <div class="mack-ctx" style="margin-top:2px;">${measTx(p)}</div>
+          <div class="sub" style="margin-top:6px;">📥 <b>${escapeHtml(measTs(r.timestamp) || '-')}</b> 보냄 (${timeAgo(r.timestamp)}) · 잰 날 ${fmtDate(r.date)}</div>
+          <div class="sub" style="font-size:14px;color:var(--primary);">${vals}</div>
+          ${r.height ? `<div class="mack-ctx">${measCompare(p, r, c.all)}</div>` : ''}
+          ${fresh.length > 1 ? `<div class="mack-ctx">앞서 보낸 것: ${escapeHtml(older)}${fresh.length > 5 ? ` 외 ${fresh.length - 5}건` : ''}</div>` : ''}
+          ${fresh.length ? mackChipsAll(p.id, fresh) : `<div class="mack-done">✓ ${escapeHtml(measTs(a.timestamp) || '방금')} 보냄 · ${escapeHtml(mackLabel(a.answer))}</div>`}
         </div>
         <div class="arrow">›</div>
       </div>`;
     }).join('');
   }catch(err){ list.innerHTML = `<div class="empty-note">불러오지 못했습니다.</div>`; }
+}
+/* 한마디 한 번 → 그 아이의 새 기록 전부에 ✓ (가장 최근 것엔 고른 한마디, 앞선 것엔 「확인」) + 차트 반영 */
+function mackChipsAll(patientId, fresh){
+  const ids = fresh.map(x=>x.id).join(',');
+  return `<div class="mack-row" onclick="event.stopPropagation()">` + MACK.map(([c,l])=>`<button class="mack-chip" onclick="measAckAll('${patientId}','${ids}','${c}',this)">${l}</button>`).join('') + `</div>`;
+}
+async function measAckAll(patientId, ids, code, btn){
+  const p = getPatient(patientId), api = getApiUrl(); if(!p || !api || !p.accessCode || mackBusy) return;
+  const row = btn && btn.parentElement; if(row) row.innerHTML = '<span class="vc-dim">보내는 중…</span>';
+  mackBusy = true;
+  let rows = []; try{ rows = await (await fetch(api)).json(); }catch(e){}
+  const list = String(ids).split(',').filter(Boolean);
+  try{
+    for(let i = 0; i < list.length; i++){
+      const answer = i === 0 ? `[[ack:${code}]]` : '[[ack:ok]]';
+      const res = await fetch(api, { method:'POST', body: JSON.stringify({ id: uid(), pid: p.accessCode, type:'answer', refId: list[i], answer }) });
+      let j = null; try{ j = await res.json(); }catch(e){}
+      if(j && j.status && j.status !== 'ok') throw new Error(j.message || j.code || '');
+      const m = rows.find(r=>r.id === list[i]); if(m) measApply(p, m.id, m.date, m.height, m.weight);
+    }
+  }catch(e){ mackBusy = false; alert('보내기에 실패했어요.' + (e && e.message ? '\n' + e.message : '')); renderPendingMeasurements(); return; }
+  mackBusy = false;
+  if(currentPatientId === patientId){ try{ renderDetail(); }catch(e){} }
+  renderPendingMeasurements();
 }
 
 /* ---------------- 키 입력에 「확인 ✓ + 한마디」 ----------------
@@ -2815,7 +2887,7 @@ function measApply(p, id, date, height, weight){
   if(!date || isNaN(new Date(date+'T00:00:00'))) date = todayStr();
   if(!p.records) p.records = [];
   const ex = p.records.find(r=>r.date===date);
-  if(ex){ if(height) ex.height = height; if(weight) ex.weight = weight; }
+  if(ex){ if(height && !ex.height) ex.height = height; if(weight && !ex.weight) ex.weight = weight; }
   else p.records.push({ id: uid(), date, height, weight, callDone:false });
   if(!p.appliedInboxIds) p.appliedInboxIds = [];
   p.appliedInboxIds.push(id);
