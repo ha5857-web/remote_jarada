@@ -4719,6 +4719,52 @@ async function labSyncFlow(visits){
     }
   }catch(e){}
 }
+/* flow에서 성장 리포트를 만들면 그 차트의 측정값(키·몸무게·골연령)을 환아 기록에 넣어 그래프가 같이 갱신되게 합니다.
+   새 날짜는 추가, 같은 날짜는 빈 칸만 채움(이미 있는 값은 덮지 않음). 지난 기록보다 오래된 날짜는 건드리지 않아요. */
+function grParseRecs(t){
+  return String(t||'').split('\n').map(l=>{
+    const d = l.match(/^(\d{4}-\d{2}-\d{2})/); if(!d) return null;
+    const h = l.match(/키\s*([\d.]+)/), w = l.match(/몸무게\s*([\d.]+)/), b = l.match(/골연령\s*(\d+)세\s*(\d+)개월/);
+    const r = { date:d[1], height: h ? parseFloat(h[1]) : null, weight: w ? parseFloat(w[1]) : null, ba: b ? (+b[1])*12 + (+b[2]) : null };
+    return (r.height > 30 && r.height < 230) ? r : null;
+  }).filter(Boolean);
+}
+async function grSyncFlow(visits){
+  try{
+    if(!Array.isArray(visits) || typeof patients==='undefined') return;
+    const lim = new Date(Date.now()-14*864e5).toISOString().slice(0,10), dg = s => String(s||'').replace(/\D/g,'').replace(/^0+/,''), byChart = {}, byName = {};
+    patients.forEach(p=>{ const c = dg(p.chartNo); if(c) byChart[c] = p; if(p.name) (byName[p.name] = byName[p.name] || []).push(p); });
+    let changed = 0; const touched = [];
+    for(const v of visits){
+      const g = v && v.gr;
+      if(!v || !v.id || v.id==='config:flow' || !v.name || v.hide || !g || !g.ready || !g.recsText) continue;
+      const vd = v.date || g.date || ''; if(!vd || vd < lim) continue;
+      let p = dg(v.chartNo) ? byChart[dg(v.chartNo)] : null;
+      if(!p && !dg(v.chartNo)){ const b = byName[v.name]; if(b && b.length===1) p = b[0]; }
+      if(!p) continue;
+      const sig = (g.at||0) + '|' + g.recsText.length;
+      if(p.grSync && p.grSync[v.id] === sig) continue;
+      if(!p.records) p.records = [];
+      const last = p.records.reduce((m,r)=> r && r.date && r.date > m ? r.date : m, '');
+      let n = 0;
+      grParseRecs(g.recsText).forEach(r=>{
+        if(r.date > vd) return;
+        const ex = p.records.find(x=>x && x.date===r.date);
+        if(ex){
+          if(r.height && !ex.height){ ex.height = r.height; n++; }
+          if(r.weight && !ex.weight){ ex.weight = r.weight; n++; }
+          if(r.ba != null && ex.boneAgeWristMonths == null && ex.boneAgeElbowMonths == null){ ex.boneAgeWristMonths = r.ba; n++; }
+        } else if(r.date >= last){
+          p.records.push({ id: uid(), date:r.date, height:r.height, weight:r.weight, boneAgeWristMonths:r.ba, src:'flow', callDone:false }); n++;
+        }
+      });
+      p.grSync = Object.assign({}, p.grSync||{}, { [v.id]: sig });
+      if(n){ p.records.sort((a,b)=> String(a.date).localeCompare(String(b.date))); p.updatedAt = new Date().toISOString(); touched.push(p.id); }
+      changed++;
+    }
+    if(changed){ savePatients(); if(touched.includes(currentPatientId)){ try{ renderDetail(); }catch(e){} } try{ renderPatientList(); }catch(e){} }
+  }catch(e){}
+}
 /* 오늘 flow에 올라온 아이마다 위 치료 정보를 붙여 줍니다(등록번호로 찾고, 등록번호가 없으면 이름이 하나뿐일 때만). 바뀐 아이만 저장. */
 async function txSyncFlow(visits){
   try{
@@ -9733,7 +9779,7 @@ function rvSyncFlow(visits){
 async function rvFlowPoll(){
   if(document.hidden || !getApiUrl()) return;
   try{ if(typeof isDoctorAppUnlocked==='function' && !isDoctorAppUnlocked()) return; }catch(e){}
-  try{ const fl = await bqPost({ action:'flowlist' }); if(fl && fl.status==='ok' && Array.isArray(fl.visits)){ rvSyncFlow(fl.visits); txSyncFlow(fl.visits); labSyncFlow(fl.visits); } }catch(e){}
+  try{ const fl = await bqPost({ action:'flowlist' }); if(fl && fl.status==='ok' && Array.isArray(fl.visits)){ rvSyncFlow(fl.visits); txSyncFlow(fl.visits); labSyncFlow(fl.visits); grSyncFlow(fl.visits); } }catch(e){}
 }
 setTimeout(rvFlowPoll, 7000);
 setInterval(rvFlowPoll, 90000);
