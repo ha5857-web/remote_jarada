@@ -1982,6 +1982,7 @@ function onAction(act,el){
     case 'gr-optpdf':FR.setOpt('pdf',!!el.checked);renderAll(false);break;
     case 'gr-rdir':rdPick();break;
     case 'gr-rdask':rdAsk();break;
+    case 'gr-rdback':FR.rdBackfill();break;
     case 'gr-optauto':FR.setOpt('autoprint',!!el.checked);renderAll(false);if(el.checked)toast('이 기기에서 자동 인쇄를 켰어요. 원장 확인이 끝난 리포트가 올라오면 바로 인쇄 창이 떠요.');break;
     case 'gr-paste':FR.pasteClick();break;
     case 'gr-predraft':FR.preDraftAll();break;
@@ -3449,7 +3450,7 @@ async function rdAsk(){if(!RD.h)return;try{RD.st=await RD.h.requestPermission({m
 document.addEventListener('pointerdown',function(){if(RD.h&&RD.st==='prompt'&&!RD.asked){RD.asked=true;rdAsk()}},true);
 function rdPill(){
   if(!rdCan())return '';
-  if(rdOk())return '<span class="rdpill">📁 PDF 자동 저장: <b>'+esc(RD.name)+'</b> / 월 / 날짜 <button type="button" class="btn sm ghost" data-act="gr-rdir">폴더 바꾸기</button></span>';
+  if(rdOk()){var n=0;try{n=FR.rdOld().length}catch(e){}return '<span class="rdpill">📁 PDF 자동 저장: <b>'+esc(RD.name)+'</b> / 월 / 날짜 '+(n?'<button type="button" class="btn sm" data-act="gr-rdback">지난 리포트도 저장 ('+n+')</button> ':'')+'<button type="button" class="btn sm ghost" data-act="gr-rdir">폴더 바꾸기</button></span>'}
   if(RD.h)return '<span class="rdpill warn">📁 「'+esc(RD.name)+'」 폴더 권한이 필요해요 <button type="button" class="btn sm" data-act="gr-rdask">허용하기</button> <button type="button" class="btn sm ghost" data-act="gr-rdir">다른 폴더</button></span>';
   return '<span class="rdpill"><button type="button" class="btn sm" data-act="gr-rdir">📁 리포트 PDF 저장 폴더 정하기</button> — 정하면 날짜별 폴더에 자동 저장(내려받기 창 없음)</span>';
 }
@@ -4664,13 +4665,31 @@ function confirmSave(){
     SAVING=true;syncBar();if(mine())say('PDF 만드는 중…');
     GR.pdfOf(modelOf(S.items.get(vid)),0.72).then(function(pdf){return pdf},function(){return null}).then(function(pdf){
       SAVING=false;
-      var toDir=rdOk();if(pdf&&(pdfOn()||toDir))rdSave(pdf.blob,pdf.name,g.date||cur.date,cur.chartNo);
+      var toDir=rdOk();if(pdf&&(pdfOn()||toDir))rdSave(pdf.blob,pdf.name,g.date||cur.date,cur.chartNo).then(function(r){if(r&&r.ok)rdMark(vid,g.reviewedAt||1)});
       if(!pdf&&pdfOn()&&!room){syncBar();if(mine())say('확인은 끝났고 직원 인쇄 대기에 올렸어요. PDF는 저장하지 못했어요(인터넷 확인) — [PDF 다시 저장]을 눌러 주세요.',true);else toast(name+': 확인 완료 · PDF는 저장하지 못했어요');return}
       done(name+': 확인'+(pdf&&(pdfOn()||toDir)?(toDir?' · 📁 폴더에 PDF 저장':' · PDF 저장'):'')+gt+' 완료 — 직원 인쇄 대기'+(room?' · 초진방에 올리는 중…':''));
       if(room)roomPush(vid,pdf);
       if(cardId&&pdf)cardPush(vid,pdf,cardId);   // 초진방이 없어도 카드 번호로 보호자 폰에 전달
     });
   });
+}
+/* 📁 이미 확인한 지난 리포트도 폴더에 저장 — flow 서버에 남아 있는 리포트를 다시 PDF로 만들어 날짜 폴더에 넣어요 */
+function rdSavedMap(){try{return JSON.parse(localStorage.getItem('jrd_rd_saved')||'{}')||{}}catch(e){return{}}}
+function rdMark(id,at){var m=rdSavedMap();m[id]=at||1;try{localStorage.setItem('jrd_rd_saved',JSON.stringify(m))}catch(e){}}
+function rdOld(){var m=rdSavedMap();return Array.from(S.items.values()).filter(function(v){var g=v&&v.gr;return g&&g.reviewed&&hasPost(g.post)&&m[v.id]!==(g.reviewedAt||1)}).sort(function(a,b){return String(a.gr.date||a.date).localeCompare(String(b.gr.date||b.date))})}
+var RDB=false;
+async function rdBackfill(){
+  if(RDB)return;if(!window.rdOk||!rdOk()){toast('먼저 PDF 저장 폴더를 정해 주세요.');return}
+  var L=rdOld();if(!L.length){toast('폴더에 넣을 지난 리포트가 없어요.');return}
+  RDB=true;var ok=0,bad=0;
+  for(var i=0;i<L.length;i++){
+    var v=L[i],g=v.gr;toast('📁 지난 리포트 저장 중… '+(i+1)+'/'+L.length+' · '+(v.name||''));
+    try{var m=modelOf(v);if(m.error)throw 0;var pdf=await GR.pdfOf(m,0.72);if(!pdf)throw 0;
+      var r=await rdSave(pdf.blob,pdf.name.replace(/_\d{8}(\.pdf)$/,'_'+String(g.date||v.date||'').replace(/-/g,'')+'$1'),g.date||v.date,v.chartNo);
+      if(r&&r.ok){rdMark(v.id,g.reviewedAt||1);ok++}else bad++}
+    catch(e){bad++}
+  }
+  RDB=false;toast('📁 지난 리포트 '+ok+'개를 날짜 폴더에 저장했어요'+(bad?' · '+bad+'개 실패':''));renderAll(false);
 }
 function toLater(){
   var v=V();if(!v)return;var g=collect()||Object.assign({},v.gr||{});
@@ -5077,7 +5096,7 @@ async function preDraftAll(){
   for(var i=0;i<t.length;i++){var r=await preDraft(t[i].id,true);if(c[r]!=null)c[r]++}
   toast('가안 '+c.ok+'명 완료'+(c.nodoc+c.nochart?' · 의사 앱에 EMR 차트가 없는 '+(c.nodoc+c.nochart)+'명은 건너뜀':'')+(c.fail?' · 실패 '+c.fail+'명':''));
 }
-return{cardBackfill:cardBackfill,labxApply:labxApply,open:open,close:close,listHtml:listHtml,print:printFor,unprint:unprint,queueCount:printQueueCount,printAll:printAll,toggleBlood:toggleBlood,roomRetry:roomRetry,setOpt:setOpt,pasteClick:pasteClick,fromChart:fromChart,pasteIntoOpen:pasteIntoOpen,looksLikeChart:looksLikeChart,autoTick:autoTick,importCodes:importCodes,preDraft:preDraft,preDraftAll:preDraftAll,intakeDraft:intakeDraft,curVisit:V};
+return{cardBackfill:cardBackfill,labxApply:labxApply,open:open,close:close,listHtml:listHtml,print:printFor,unprint:unprint,queueCount:printQueueCount,printAll:printAll,toggleBlood:toggleBlood,roomRetry:roomRetry,setOpt:setOpt,pasteClick:pasteClick,fromChart:fromChart,pasteIntoOpen:pasteIntoOpen,looksLikeChart:looksLikeChart,autoTick:autoTick,importCodes:importCodes,preDraft:preDraft,preDraftAll:preDraftAll,intakeDraft:intakeDraft,curVisit:V,rdOld:rdOld,rdBackfill:rdBackfill};
 })();
 /* 어디서든 EMR 차트를 Ctrl+V → 성장 리포트 (스캔 칸에 커서가 있어도 됨, 다른 입력칸은 그대로) */
 document.addEventListener('paste',function(e){try{
