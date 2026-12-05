@@ -501,6 +501,7 @@ body.mrep .tabs button{flex:none}
 .grq-staff{display:flex;flex-direction:column;gap:8px;justify-content:center}
 .grq-staff label,.grq-opts label{font-size:12.5px;display:flex;gap:6px;align-items:center;cursor:pointer}
 .btn.big{padding:10px 16px;font-size:15px;font-weight:700}
+.grpbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:6px 0 4px;font-size:13px}.grpbar label{display:flex;gap:6px;align-items:center;margin:0;font-weight:600}.grpbar select,.grpbar input{font:inherit;padding:4px 8px;border:1px solid var(--line,#d6dde3);border-radius:8px}.grpq input{min-width:240px}
 .rdpill{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}.rdpill.warn{color:#b63a32}
 .grq-opts{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--muted);margin:0 0 4px}
 .grwhy{font-size:11px;color:var(--muted)}
@@ -1879,7 +1880,7 @@ function renderMain(){
   if(!S.loaded){el.innerHTML='<div class="empty"><p>환자 기록을 불러오는 중입니다…</p></div>';return}
   if(UI.view==='cards'){if(!el.querySelector('[data-cc]'))el.innerHTML=renderCards();return}
   if(UI.view==='flow'){if(!el.querySelector('[data-fl]'))el.innerHTML=renderFlow();return}
-  if(UI.view==='report'){el.innerHTML=FR.listHtml();return}
+  if(UI.view==='report'){const f=document.activeElement;if(f&&f.dataset&&f.dataset.grq&&el.contains(f)){try{FR.pastPaint()}catch(e){}return}el.innerHTML=FR.listHtml();return}   // 검색 칸에 입력 중이면 칸은 그대로 두고 결과만 갱신
   el.innerHTML=UI.view==='board'?renderBoard():UI.view==='map'?(typeof renderMapView==='function'?renderMapView():renderMap()):renderStats();
   if(UI.view==='map'&&typeof afterMap==='function')afterMap();
 }
@@ -1983,6 +1984,8 @@ function onAction(act,el){
     case 'gr-rdir':rdPick();break;
     case 'gr-rdask':rdAsk();break;
     case 'gr-rdback':FR.rdBackfill();break;
+    case 'gr-pdf1':if(id)FR.pdfOne(id);break;
+    case 'gr-ptoday':FR.pastToday();break;
     case 'gr-optauto':FR.setOpt('autoprint',!!el.checked);renderAll(false);if(el.checked)toast('이 기기에서 자동 인쇄를 켰어요. 원장 확인이 끝난 리포트가 올라오면 바로 인쇄 창이 떠요.');break;
     case 'gr-paste':FR.pasteClick();break;
     case 'gr-predraft':FR.preDraftAll();break;
@@ -5041,6 +5044,47 @@ function mobListHtml(){
   h+='<div class="mr-foot"><label><input type="checkbox" data-act="gr-optpdf"'+(pdfOn()?' checked':'')+'> 확인할 때 PDF도 내려받기</label><button type="button" class="btn sm ghost" data-act="mob-off">컴퓨터 화면으로 보기</button></div></div>';
   return h;
 }
+/* 📅 지난 리포트: 날짜를 고르면 그날 리포트를 이름순으로, 검색하면 전체 날짜에서 이름·등록번호로 찾기 */
+var PQ={day:'',q:''},LASTTODAY='';
+function grDayOf(v){var g=v.gr||{};return g.date||v.date||(v.createdAt?ymdOf(v.createdAt):'')}
+function pastAll(){return Array.from(S.items.values()).filter(function(v){return v&&!v.hide&&v.gr&&hasPost(v.gr.post)&&grDayOf(v)})}
+function koCmp(a,b){return String(a.name||'').localeCompare(String(b.name||''),'ko')||String(a.chartNo||'').localeCompare(String(b.chartNo||''))}
+function dayLabel(d){var w='일월화수목금토'[new Date(d+'T00:00:00').getDay()]||'';return d.replace(/^(\d{4})-(\d{2})-(\d{2})$/,function(m,y,mo,dd){return y+'.'+mo+'.'+dd})+' ('+w+')'}
+function pastBar(){
+  var td=todayYmd(),cnt={};pastAll().forEach(function(v){var d=grDayOf(v);cnt[d]=(cnt[d]||0)+1});
+  var days=Object.keys(cnt).sort().reverse();
+  var opts='<option value="">오늘 — 진행 화면</option>'+days.map(function(d){return '<option value="'+d+'"'+(PQ.day===d?' selected':'')+'>'+dayLabel(d)+(d===td?' 오늘':'')+' · '+cnt[d]+'명</option>'}).join('');
+  return '<div class="grpbar"><label>📅 날짜별 리포트 <select data-grday="1">'+opts+'</select></label>'+
+    '<label class="grpq">🔎 <input type="search" data-grq="1" placeholder="전체 날짜에서 이름·등록번호 검색" value="'+esc(PQ.q)+'"></label>'+
+    ((PQ.day||PQ.q)?'<button type="button" class="btn sm ghost" data-act="gr-ptoday">오늘 화면으로</button>':'')+
+    '<span class="grwhy">'+days.length+'일 · 리포트 '+pastAll().length+'개 (flow 서버에 남아 있는 것)</span></div>';
+}
+function pastRow(v,showDate){
+  var g=v.gr||{},st=g.reviewed?'<span class="pill ok">확인함'+(g.printedAt?' · 인쇄함':'')+'</span>':'<span class="pill warn">원장 확인 전</span>';
+  return '<div class="frrow"><div class="frnm"><b>'+esc(v.name||'이름 없음')+'</b><span class="meta">'+(showDate?'<b>'+esc(dayLabel(grDayOf(v)))+'</b> · ':'')+esc(age(v))+(v.sex?' · '+esc(v.sex):'')+(v.chartNo?' · '+cnoHtml(v.chartNo):'')+'</span></div><div>'+st+'</div><div class="frbt">'+
+    '<button class="btn sm" data-act="gr-open" data-id="'+v.id+'">미리보기</button><button class="btn sm primary" data-act="gr-print" data-id="'+v.id+'">🖨 인쇄</button><button class="btn sm ghost" data-act="gr-pdf1" data-id="'+v.id+'">PDF</button></div></div>';
+}
+function pastBody(){
+  var L=pastAll(),q=String(PQ.q||'').trim();
+  if(q){
+    var qd=q.replace(/\D/g,''),ql=q.toLowerCase();
+    L=L.filter(function(v){return String(v.name||'').toLowerCase().indexOf(ql)>=0||(qd.length>=3&&String(v.chartNo||'').replace(/\D/g,'').indexOf(qd)>=0)})
+      .sort(function(a,b){return grDayOf(b).localeCompare(grDayOf(a))||koCmp(a,b)});
+    return '<div class="hint" style="margin:10px 0 2px;font-weight:700">🔎 「'+esc(q)+'」 검색 결과 '+L.length+'개 · 최근 날짜부터</div>'+(L.map(function(v){return pastRow(v,true)}).join('')||'<div class="empty"><p>찾는 리포트가 없어요.</p></div>');
+  }
+  L=L.filter(function(v){return grDayOf(v)===PQ.day}).sort(koCmp);
+  return '<div class="hint" style="margin:10px 0 2px;font-weight:700">📅 '+esc(dayLabel(PQ.day))+' 리포트 '+L.length+'개 · 이름순</div>'+(L.map(function(v){return pastRow(v,false)}).join('')||'<div class="empty"><p>이 날짜의 리포트가 없어요.</p></div>');
+}
+function pastPaint(){var el=document.getElementById('grmain');if(el)el.innerHTML=(PQ.day||PQ.q)?pastBody():LASTTODAY}
+document.addEventListener('input',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.grq){PQ.q=t.value;pastPaint()}});
+document.addEventListener('change',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.grday){PQ.day=t.value;renderAll(false)}});
+function pastToday(){PQ.day='';PQ.q='';renderAll(false)}
+async function pdfOne(id){
+  var v=S.items.get(id);if(!v)return;var m=modelOf(v);if(m.error){toast(m.error);return}
+  toast((v.name||'')+' PDF 만드는 중…');
+  try{var pdf=await GR.pdfOf(m,0.72);var d=grDayOf(v);var r=await rdSave(pdf.blob,pdf.name.replace(/_\d{8}(\.pdf)$/,'_'+d.replace(/-/g,'')+'$1'),d,v.chartNo);toast((v.name||'')+(r&&r.ok?' · 📁 '+r.path:' · PDF 내려받기'))}
+  catch(e){toast('PDF를 만들지 못했어요.')}
+}
 function listHtml(){
   if(isMob())return mobListHtml();
   var all=todayList();
@@ -5068,8 +5112,8 @@ function listHtml(){
       '<div class="hint" style="margin:0 0 2px">도착 처리를 안 해도 차트를 붙여넣으면 이름·등록번호로 찾아 리포트를 만들어요.</div>'+
       (UI.grBooked?booked.map(rowHtml).join(''):'');
   }
-  if(!a.length&&!booked.length)return top+'<div class="empty"><h2>오늘 등록된 환자가 없습니다</h2><p>환자가 등록되면 여기에서 성장 리포트를 만들고 인쇄할 수 있어요.</p></div>';
-  return top+rows+bk;
+  var bar=pastBar(),todayH=(!a.length&&!booked.length)?'<div class="empty"><h2>오늘 등록된 환자가 없습니다</h2><p>환자가 등록되면 여기에서 성장 리포트를 만들고 인쇄할 수 있어요.</p></div>':rows+bk;LASTTODAY=todayH;
+  return top+bar+'<div id="grmain">'+((PQ.day||PQ.q)?pastBody():todayH)+'</div>';
 }
 /* 예약 환자: 의사 앱에 올려 둔 EMR 차트(지난 진료)로 진료 전 가안을 미리 만들어 둠 — 진료 뒤엔 새로 들어간 줄만 고치면 됩니다 */
 function docChartText(p,want){
@@ -5099,7 +5143,7 @@ async function preDraftAll(){
   for(var i=0;i<t.length;i++){var r=await preDraft(t[i].id,true);if(c[r]!=null)c[r]++}
   toast('가안 '+c.ok+'명 완료'+(c.nodoc+c.nochart?' · 의사 앱에 EMR 차트가 없는 '+(c.nodoc+c.nochart)+'명은 건너뜀':'')+(c.fail?' · 실패 '+c.fail+'명':''));
 }
-return{cardBackfill:cardBackfill,labxApply:labxApply,open:open,close:close,listHtml:listHtml,print:printFor,unprint:unprint,queueCount:printQueueCount,printAll:printAll,toggleBlood:toggleBlood,roomRetry:roomRetry,setOpt:setOpt,pasteClick:pasteClick,fromChart:fromChart,pasteIntoOpen:pasteIntoOpen,looksLikeChart:looksLikeChart,autoTick:autoTick,importCodes:importCodes,preDraft:preDraft,preDraftAll:preDraftAll,intakeDraft:intakeDraft,curVisit:V,rdOld:rdOld,rdBackfill:rdBackfill};
+return{cardBackfill:cardBackfill,labxApply:labxApply,open:open,close:close,listHtml:listHtml,print:printFor,unprint:unprint,queueCount:printQueueCount,printAll:printAll,toggleBlood:toggleBlood,roomRetry:roomRetry,setOpt:setOpt,pasteClick:pasteClick,fromChart:fromChart,pasteIntoOpen:pasteIntoOpen,looksLikeChart:looksLikeChart,autoTick:autoTick,importCodes:importCodes,preDraft:preDraft,preDraftAll:preDraftAll,intakeDraft:intakeDraft,curVisit:V,rdOld:rdOld,rdBackfill:rdBackfill,pdfOne:pdfOne,pastToday:pastToday,pastPaint:pastPaint};
 })();
 /* 어디서든 EMR 차트를 Ctrl+V → 성장 리포트 (스캔 칸에 커서가 있어도 됨, 다른 입력칸은 그대로) */
 document.addEventListener('paste',function(e){try{
