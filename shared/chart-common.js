@@ -17,6 +17,89 @@ function fvLabOrdered(add){
   const B=/(혈액\s*검사|채혈|피\s*검사|\blabs?\b|LHRH|GnRH\s*(stim|자극)|자극\s*검사|IGF|CBC|호르몬\s*검사|갑상선\s*검사|\bTFT\b)/i, L=/(다음|next|f\s*\/\s*u|follow|개월\s*(후|뒤)|주\s*(후|뒤)|년\s*(후|뒤)|후에|뒤에|예정|내원\s*시)/i;
   return String(((add&&add.plan)||'')+'\n'+((add&&add.extra)||'')).split('\n').some(l => B.test(l) && !L.test(l));
 }
+/* 🩸 혈액검사 상태를 분명히 나눕니다
+   today   : 오늘 검사했고 결과가 차트에 있음
+   pending : 오늘 채혈했고 결과 대기
+   past    : 오늘은 안 함 — 지난 검사 결과(날짜)만 있음
+   recent  : 결과는 있는데 검사 날짜를 알 수 없음(오늘이라고 단정하지 않음)
+   none    : 오늘 안 함, 지난 결과도 없음
+   + plan  : 다음에 할지 검토 중 / 다음 내원 때 예정 (위와 함께 붙음) */
+const FV_LAB_ANY = /(혈액\s*검사|채혈|피\s*검사|\blabs?\b|LHRH|GnRH\s*(stim|자극)|자극\s*검사|IGF|CBC|호르몬\s*검사|갑상선|\bTFT\b|HbA1c|당화\s*혈색소|혈당|인슐린|지질|콜레스테롤|페리틴|비타민\s*D)/i;
+const FV_LAB_LATER = /(다음|next|f\s*\/\s*u|follow|개월\s*(후|뒤)|주\s*(후|뒤)|년\s*(후|뒤)|후에|뒤에|예정|내원\s*시|추후|나중)/i;
+const FV_LAB_CONSIDER = /(고려|검토|필요\s*시|필요하면|상의|\?|r\/o|여부)/i;
+function fvLabDates(t){
+  const out = []; String(t||'').replace(/(20\d{2})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/g, (m,y,mo,d)=>{ out.push(y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')); return m; })
+    .replace(/(?:^|[^\d.])(\d{2})\.(\d{2})\.(\d{2})(?![\d.])/g, (m,y,mo,d)=>{ if(+mo>=1&&+mo<=12&&+d>=1&&+d<=31) out.push('20'+y+'-'+mo+'-'+d); return m; });
+  return out.sort();
+}
+function fvLabStatus(o){
+  o = o || {};
+  const labs = String(o.labs||'').trim(), visit = o.visitDate || '', nl = (o.newLines||[]).map(x=>String(x).replace(/\s+/g,' ').trim()).filter(Boolean);
+  const planLs = String((o.plan||'')+'\n'+(o.extra||'')).split('\n').map(x=>x.trim()).filter(l=>l && FV_LAB_ANY.test(l));
+  const later = planLs.filter(l=>FV_LAB_LATER.test(l) || FV_LAB_CONSIDER.test(l));
+  const nowLs = planLs.filter(l=>!FV_LAB_LATER.test(l) && !FV_LAB_CONSIDER.test(l));
+  const dates = fvLabDates(labs), last = dates.length ? dates[dates.length-1] : '';
+  const results = !!labs && /\d/.test(labs.replace(/(20\d{2})\s*[-./년]\s*\d{1,2}\s*[-./월]\s*\d{1,2}|\d{2}\.\d{2}\.\d{2}/g,''));
+  const labNew = !!labs && nl.length > 0 && labs.split('\n').some(l=>{ const n = l.replace(/\s+/g,' ').trim(); return n && nl.some(x=>x===n || x.indexOf(n)>=0 || n.indexOf(x)>=0); });
+  const saysToday = /(오늘|today|금일|시행|채혈\s*함|drawn)/i.test(labs);
+  let k;
+  if(labs && results && ((last && visit && last===visit) || (!last && labNew))) k = 'today';
+  else if(nowLs.length || (labs && !results && (saysToday || labNew || (last && last===visit)))) k = 'pending';
+  else if(labs && results && last) k = 'past';
+  else if(labs && results) k = 'recent';
+  else k = (o.prev && String(o.prev).trim()) ? 'past' : 'none';
+  const plan = later.length ? (later.some(l=>FV_LAB_CONSIDER.test(l)) ? 'consider' : 'later') : '';
+  return { k, plan, planLine: later[0]||'', last, prev: String(o.prev||'').trim() };
+}
+function fvDot(d){ return String(d||'').replace(/-/g,'.'); }
+/* AI에게 주는 혈액검사 상태 안내(맨 앞에 붙임) */
+function fvLabAiNote(st){
+  const P = st.plan ? ` 다음 계획: 「${st.planLine}」 — ${st.plan==='consider'?'혈액검사를 할지 「검토 중」이라고만':'다음에 「할 예정」이라고'} 쓰세요.` : '';
+  switch(st.k){
+    case 'today':   return '[혈액검사 상태: 오늘 검사, 결과 있음 — 아래 결과를 「오늘 검사 결과」로 설명하세요.]' + P;
+    case 'pending': return '[혈액검사 상태: 오늘 채혈, 결과 아직 없음 — 결과 수치를 지어내지 말고 「오늘 검사했고 결과는 나오는 대로 안내」라고만 쓰세요.]' + P;
+    case 'past':    return `[혈액검사 상태: 오늘은 혈액검사 안 함 — 아래는 지난 검사${st.last?'('+fvDot(st.last)+')':''} 결과입니다. 「오늘 검사했다」고 쓰지 말고 「지난 검사에서는 …」으로 쓰세요.]` + P;
+    case 'recent':  return '[혈액검사 상태: 검사 날짜가 차트에 없음 — 「오늘 검사했다」고 단정하지 말고 「최근 혈액검사에서는 …」으로 쓰세요.]' + P;
+    default:        return '[혈액검사 상태: 오늘 혈액검사 안 함, 차트에 결과도 없음 — 혈액검사를 했다거나 결과를 안내하겠다는 말을 어느 칸에도 쓰지 마세요. 혈액검사 칸은 비워 두세요.]' + P;
+  }
+}
+/* 보호자 리포트 「혈액검사 결과 설명」 칸의 첫 줄(상태) */
+function fvLabHead(st){
+  const L = [];
+  if(st.k==='today') L.push('오늘 혈액검사를 했고, 결과가 나왔어요.');
+  else if(st.k==='pending') L.push('오늘 혈액검사를 했어요. 결과는 나오는 대로 정리해서 안내해 드릴게요.');
+  else if(st.k==='past') L.push('오늘은 혈액검사를 하지 않았어요.' + (st.last ? ` 아래는 지난 검사(${fvDot(st.last)}) 결과예요.` : ' 아래는 지난 검사 결과예요.'));
+  else if(st.k==='recent') L.push('아래는 최근 혈액검사 결과예요.');
+  else L.push('오늘은 혈액검사를 하지 않았어요.');
+  if(st.plan==='consider') L.push('혈액검사는 다음에 할지 검토 중이에요.');
+  else if(st.plan==='later') L.push('다음 내원 때 혈액검사를 할 예정이에요.');
+  return L.join(' ');
+}
+/* 상태 줄 + 본문. AI 본문에서 상태와 어긋나는 문장(「오늘 검사했어요」 등)은 뺍니다 */
+function fvLabCompose(st, body){
+  let b = String(body||'').trim();
+  const TODAYCLAIM = /(오늘|이번(\s*내원)?|금일)[^.!?\n]{0,30}(혈액\s*검사|채혈|피\s*검사|검사)[^.!?\n]{0,20}(했|진행|시행|받았|실시)|(오늘|이번|금일)\s*(한|받은|실시한|시행한|진행한|검사한)/;
+  const PENDCLAIM = /(결과가\s*나오면|결과는\s*나오는\s*대로|결과\s*안내)/;
+  const HEADDUP = /(혈액\s*검사를\s*하지\s*않았|검토\s*중이에요|할\s*예정이에요|결과가\s*나왔어요)/;
+  const keep = x => {
+    if(HEADDUP.test(x)) return false;
+    if(st.k!=='today' && st.k!=='pending' && TODAYCLAIM.test(x)) return false;
+    if(st.k!=='pending' && PENDCLAIM.test(x)) return false;
+    return true;
+  };
+  b = b.split('\n').map(line => line.split(/(?<=[.!?。])\s+/).filter(keep).join(' ').trim()).filter(Boolean).join('\n');
+  if(st.k==='pending' || st.k==='none') b = '';
+  if(st.k==='past' && !b && st.prev) b = st.prev;
+  const h = fvLabHead(st), cut = h.search(/ (혈액검사는 다음에 할지 검토 중이에요|다음 내원 때 혈액검사를 할 예정이에요)\./);
+  if(cut > 0 && b) return [h.slice(0, cut), b, h.slice(cut + 1)].join('\n');   // 지난 결과 목록 뒤에 다음 계획
+  return [h, b].filter(Boolean).join('\n');
+}
+/* 혈액검사를 오늘 안 했을 때 다른 칸에서 「오늘 검사했다 / 결과 나오면 안내」 문장 빼기 */
+function fvStripLabToday(t){
+  const R = /((오늘|이번(\s*내원)?|금일)[^.!?\n]{0,30}(혈액\s*검사|채혈|피\s*검사)[^.!?\n]{0,20}(했|진행|시행|받았|실시)|(혈액\s*)?검사\s*결과가\s*나오면|결과\s*안내를)/;
+  const s = String(t||''); if(!R.test(s)) return s;
+  return s.split('\n').map(line => line.split(/(?<=[.!?。])\s+/).filter(x=>!R.test(x)).join(' ').trim()).filter(Boolean).join('\n');
+}
 function splitChartForAI(rawText){
   let text = String(rawText||'').replace(/\r/g,'');
   const marker = '— 원본 메모 —';
@@ -42,8 +125,8 @@ function splitChartForAI(rawText){
   }
   lines.forEach((l, i) => {
     if(!l.trim() || isTableHeader(l) || isTableRow(l)) return;
+    if(labIdx >= 0 && i >= labIdx && i < labEnd){ if(!fvLabEmptyLine(l)) labs.push(l.trim()); return; }   // #Plan 아래에 적은 #Lab도 혈액검사로 — 「#Lab: ( )」 같은 빈 양식 줄은 검사 안 한 것
     if(planIdx >= 0 && i >= planIdx && i < end){ plan.push(l.trim()); return; }
-    if(labIdx >= 0 && i >= labIdx && i < labEnd){ if(!fvLabEmptyLine(l)) labs.push(l.trim()); return; }   // 「#Lab: ( )」 같은 빈 양식 줄은 검사 안 한 것
     if(FORM.test(l) || STRUCT.test(l)) return;
     extra.push(l.trim());
   });

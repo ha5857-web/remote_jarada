@@ -1694,7 +1694,7 @@
 
 <script src="shared/fv-common.js?v=20261120k"></script>
 <script src="shared/report-i18n.js?v=20261128a"></script>
-<script src="shared/chart-common.js?v=20261205b"></script>
+<script src="shared/chart-common.js?v=20261205c"></script>
 <script>
 
 /* ---------------- 성장 백분위 엔진 (2017 질병관리청 소아청소년 성장도표 LMS 계수) ---------------- */
@@ -3825,6 +3825,10 @@ async function fvGuideBuild(p, chartText, baseline){
   const shim = Object.assign({}, p, { firstVisit: p.firstVisit || { visitDate: todayStr() } });
   const draft = fvLocalDraft(text, add, rec, shim);
   const lm = labMsgOf(p, todayStr()), lmCore = lm ? labCore(lm.labMsg.t) : '';   // 🩸 오늘 검사의 승인된 혈액검사 결과 문자
+  const pastLm = (p.records||[]).filter(r=> r && r.labMsg && r.labMsg.t && (r.labMsg.d || r.date) < todayStr()).sort((a,b)=> String(a.labMsg.d||a.date).localeCompare(String(b.labMsg.d||b.date))).pop();
+  const labSt = fvLabStatus({ labs: [add.labs, lm ? todayStr() + '\n' + labCore(lm.labMsg.t) : ''].filter(Boolean).join('\n'), plan: add.plan, extra: add.extra,
+    newLines: add.hasBase ? String(add.labs||'').split('\n') : [], visitDate: todayStr(), prev: pastLm ? labCore(pastLm.labMsg.t) : '' });
+  if(labSt.k==='past' && !labSt.last && pastLm) labSt.last = pastLm.labMsg.d || pastLm.date;
   const labsIn = [add.labs, lmCore ? '[원장이 확인해 보호자에게 이미 보낸 혈액검사 결과 안내 — 이 내용과 어긋나지 않게 정리]\n' + lmCore : ''].filter(Boolean).join('\n\n');
   let ai = null, warn = '';
   if(getApiUrl()){
@@ -3832,7 +3836,7 @@ async function fvGuideBuild(p, chartText, baseline){
       var ac = new AbortController(), acT = setTimeout(()=>ac.abort(), 70000);   // 서버가 응답 없을 때 한 명에서 멈추지 않게
       const res = await fetch(getApiUrl(), { method:'POST', signal: ac.signal, body: JSON.stringify({
         action:'generatefirstvisitchart', kind, compare: fvGuideCompare(p), name:p.name, gender: p.sex==='M'?'남':'여', ageText: calcAge(p.dob),
-        chart: add.parts.chart, plan: add.plan, labs: String(labsIn||'').trim() ? withIgf(labsIn, igfNoteFor(p, [add.parts.chart, labsIn, add.text].join('\n'))) : (fvLabOrdered(add) ? '' : FV_NO_LAB_NOTE), labsDone: !!String(labsIn||'').trim(), extra: add.extra, added: add.text, intake: kind==='first' ? String(baseline||p.notes||'').slice(0,3000) : ''
+        chart: add.parts.chart, plan: add.plan, labs: [fvLabAiNote(labSt), String(labsIn||'').trim() ? withIgf(labsIn, igfNoteFor(p, [add.parts.chart, labsIn, add.text].join('\n'))) : (labSt.prev ? '[지난 검사 결과]\n' + labSt.prev : '')].filter(Boolean).join('\n\n'), labsDone: !!String(labsIn||'').trim(), extra: add.extra, added: add.text, intake: kind==='first' ? String(baseline||p.notes||'').slice(0,3000) : ''
       })});
       const data = await res.json(); clearTimeout(acT);
       if(data && data.via === 'jarada-codegs' && data.status === 'ok' && data.data) ai = data.data;
@@ -3846,9 +3850,9 @@ async function fvGuideBuild(p, chartText, baseline){
     exercise: pick('exercise', fvLifestyleDraft('exercise', shim)), nutrition: pick('nutrition', fvLifestyleDraft('nutrition', shim)), sleep: pick('sleep', fvLifestyleDraft('sleep', shim)),
     videos: []
   };
-  // 차트(#Lab)에 결과가 없으면 혈액검사를 하지 않은 것 — AI가 적었더라도 비웁니다
-  if(!String(labsIn||'').trim() && !fvLabOrdered(add)) ['summary','xray','direction'].forEach(k=>{ post[k] = fvStripLabClaims(post[k]); });
-  if(!String(labsIn||'').trim()){ if(post.labs){ warn = [warn, '차트에 혈액검사 결과가 없어 혈액검사 칸을 비웠어요'].filter(Boolean).join(' · '); } post.labs = ''; }
+  // 🩸 혈액검사 칸: 첫 줄에 상태(오늘 결과 / 오늘 채혈·결과 대기 / 오늘 안 함·지난 검사 / 다음에 검토·예정)
+  post.labs = fvLabCompose(labSt, (ai && ai.labs && String(ai.labs).trim()) || ((labSt.k==='today'||labSt.k==='recent') ? (draft.labs || lmCore) : labSt.k==='past' ? labSt.prev : ''));
+  if(labSt.k!=='today' && labSt.k!=='pending') ['summary','xray','direction'].forEach(k=>{ post[k] = (labSt.k==='none' && !labSt.plan) ? fvStripLabClaims(post[k]) : fvStripLabToday(post[k]); });
   try{
     const preNos = ((p.firstVisit && p.firstVisit.preVideos) || []).map(v=>v.no);
     let vids = JRDV.postVideos(add.text || text, '', p.sex, preNos).videos.slice();
