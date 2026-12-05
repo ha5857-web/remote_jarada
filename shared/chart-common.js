@@ -1,5 +1,22 @@
 /* 삼성자라다 — 차트 글 공용 함수 (index.html · flow.html 이 함께 씁니다)
  * 이 파일을 고치면 두 화면이 같이 바뀝니다. 고친 뒤에는 두 HTML의 ?v= 숫자도 올려 주세요. */
+/* 혈액검사 — 「#Lab: ( )」「#Lab: np」처럼 빈 양식 줄은 검사를 안 한 것으로 봅니다 */
+function fvLabEmptyLine(l){
+  const v = String(l||'').replace(/^\s*[#＃]\s*Lab[^:：\n]*[:：]?/i,'').replace(/\b(np|n\/?a|none|nil|nd|x)\b|없음|안\s*함|미\s*시행|해당\s*없음/gi,'');
+  return !v.replace(/[()\[\]\/\s\-–:：.,~]/g,'').trim();
+}
+const FV_NO_LAB_NOTE = '[오늘 혈액검사 없음 — 차트에 혈액검사 결과도 오늘 채혈 기록도 없습니다. 오늘 혈액검사를 했다거나, 결과가 나오면 안내하겠다는 말을 어느 칸에도 쓰지 마세요. 혈액검사 칸은 비워 두세요]';
+/* 혈액검사를 안 한 날: AI가 「혈액검사를 진행했어요 / 결과 나오면 안내」라고 쓴 문장을 뺍니다 */
+const FV_LAB_CLAIM = /(혈액\s*검사|채혈|피\s*검사|IGF|IGFBP|검사\s*결과(가|는|를|에\s*따라)|결과가\s*나오면|결과\s*안내)/i;
+function fvStripLabClaims(t){
+  const s = String(t||''); if(!FV_LAB_CLAIM.test(s)) return s;
+  return s.split(/\n/).map(line => line.split(/(?<=[.!?。])\s+|(?<=(?:요|다)\.?)\s+(?=\S)/).filter(x => !FV_LAB_CLAIM.test(x)).join(' ').trim()).filter(Boolean).join('\n');
+}
+/* 플랜·메모에 「오늘 채혈」이 적혀 있으면(나중 예정 말고) 검사는 했고 결과 대기 */
+function fvLabOrdered(add){
+  const B=/(혈액\s*검사|채혈|피\s*검사|\blabs?\b|LHRH|GnRH\s*(stim|자극)|자극\s*검사|IGF|CBC|호르몬\s*검사|갑상선\s*검사|\bTFT\b)/i, L=/(다음|next|f\s*\/\s*u|follow|개월\s*(후|뒤)|주\s*(후|뒤)|년\s*(후|뒤)|후에|뒤에|예정|내원\s*시)/i;
+  return String(((add&&add.plan)||'')+'\n'+((add&&add.extra)||'')).split('\n').some(l => B.test(l) && !L.test(l));
+}
 function splitChartForAI(rawText){
   let text = String(rawText||'').replace(/\r/g,'');
   const marker = '— 원본 메모 —';
@@ -26,7 +43,7 @@ function splitChartForAI(rawText){
   lines.forEach((l, i) => {
     if(!l.trim() || isTableHeader(l) || isTableRow(l)) return;
     if(planIdx >= 0 && i >= planIdx && i < end){ plan.push(l.trim()); return; }
-    if(labIdx >= 0 && i >= labIdx && i < labEnd){ labs.push(l.trim()); return; }
+    if(labIdx >= 0 && i >= labIdx && i < labEnd){ if(!fvLabEmptyLine(l)) labs.push(l.trim()); return; }   // 「#Lab: ( )」 같은 빈 양식 줄은 검사 안 한 것
     if(FORM.test(l) || STRUCT.test(l)) return;
     extra.push(l.trim());
   });

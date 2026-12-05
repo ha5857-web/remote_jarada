@@ -601,7 +601,7 @@ body.mrep .tabs button{flex:none}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="shared/report-i18n.js?v=20261128a"></script>
-<script src="shared/chart-common.js?v=20261205a"></script>
+<script src="shared/chart-common.js?v=20261205b"></script>
 <script>
 /* ---------- 단계·공간 정의 ---------- */
 const STEPS=[
@@ -1018,7 +1018,7 @@ function cardHtml(v,now){
     <span class="nm">${esc(v.name||'이름 없음')}${exTag(v)}${invTag(v)}${grPill(v)}${txPill(v)}${askPill(v)}${ratePill(v)}</span>
     <span class="meta">${esc(age(v))}${v.sex?' · '+esc(v.sex):''}${v.chartNo?' · '+cnoHtml(v.chartNo):''}${v.card&&isTodayV(v)?' · <b>🎫 '+esc(v.card)+'</b>':''}</span>
     <span class="st" style="${w?'color:var(--warn);font-weight:600':''}">${st}</span>
-    ${dl}${v.step<0&&!v.card?`<span class="qd" role="button" data-act="card-next" data-id="${v.id}" title="카드를 미리 배정해 둡니다 (도착 처리는 따로)">🎫 ${esc(nextCard())} 미리 주기</span>`:''}${v.step<0?`<span class="qd" role="button" data-act="vid-open" data-id="${v.id}" title="이 아이가 볼 영상을 미리 고릅니다">🎬 ${v.vids?'영상 '+esc(v.vids):'영상 고르기'}</span>`:''}${v.step<0&&v.card?`<span class="qd" role="button" data-act="arrive" data-id="${v.id}" title="내원했을 때 누르면 대기 시간이 시작돼요">✅ 도착</span>`:''}${v.step>=0&&v.step<10?`<span class="qd" role="button" data-act="quick-done" data-id="${v.id}" title="남은 단계를 건너뛰고 바로 완료 처리">바로 완료 ▸</span>`:''}<span class="bar">${bar}</span></button>`;
+    ${dl}${v.step<0&&!v.card?`<span class="qd" role="button" data-act="card-next" data-id="${v.id}" title="카드를 미리 배정해 둡니다 (도착 처리는 따로)">🎫 ${esc(nextCard())} 미리 주기</span>`:''}${v.step<0?`<span class="qd" role="button" data-act="vid-open" data-id="${v.id}" title="이 아이가 볼 영상을 미리 고릅니다">🎬 ${v.vids?'영상 '+esc(v.vids):'영상 고르기'}</span>`:''}${v.step<0?`<span class="qd" role="button" data-act="arrive" data-id="${v.id}" title="내원했을 때 누르면 대기 시간이 시작돼요${v.card?'':' — 카드가 없으면 다음 카드를 함께 줍니다'}">✅ 도착</span>`:''}${v.step>=0&&v.step<10?`<span class="qd" role="button" data-act="quick-done" data-id="${v.id}" title="남은 단계를 건너뛰고 바로 완료 처리">바로 완료 ▸</span>`:''}<span class="bar">${bar}</span></button>`;
 }
 function notifyText(v){
   return `[삼성자라다 소아청소년과] ${v.name} 어린이의 검사 결과가 모두 나왔습니다. 결과는 진료 시간에 병원으로 문의하시거나 내원해서 확인해 주세요.`;
@@ -1964,7 +1964,7 @@ function onAction(act,el){
     case 'vid-open':if(v){UI.sel=v.id;UI.vidOpen=v.id;renderAll(true);$('#detail').scrollIntoView({block:'nearest'})}break;
     case 'vid-tog':if(v){const n=el.dataset.n;let c=String(v.vids||'').replace(/[^1-7]/g,'').split('').filter((x,i,a)=>a.indexOf(x)===i);const i=c.indexOf(n);if(i>=0)c.splice(i,1);else c.push(n);v.vids=c.join('');v.vidsSrc='manual';v.first=true;put(v,true);UI.vidOpen=v.id;renderAll(true)}break;
     case 'vid-clear':if(v){v.vids='';v.vidsSrc='manual';put(v,true);UI.vidOpen=v.id;renderAll(true)}break;
-    case 'arrive':if(v){v.step=0;v.log=[{s:0,t:Date.now()}];put(v,true);renderAll(true)}break;
+    case 'arrive':if(v){v.step=0;v.log=[{s:0,t:Date.now()}];if(!v.card&&linkCard(v,nextCard()))break;put(v,true);renderAll(true)}break;   // 카드 없이 도착을 눌러도 한 번에: 다음 카드 배정 + 도착
     case 'next':if(v)advance(v);break;
     case 'next-force':if(v)advance(v,true);break;
     case 'xv':if(v){const n=String(el.dataset.n),c=String(v.xv||'').split('').filter(Boolean);const k=c.indexOf(n);if(k>=0)c.splice(k,1);else c.push(n);v.xv=c.sort().join('');put(v,true);renderDetail(true)}break;
@@ -4081,8 +4081,10 @@ function mergeRecs(oldText,parsed){
 }
 async function callAI(v,g,add,compare,intake,kind){
   var lx=v.labx&&v.labx.t?'[원장이 확인해 보호자에게 이미 보낸 혈액검사 결과 안내 — 이 내용과 어긋나지 않게 정리]\n'+v.labx.t:'';   // 🩸 의사 앱에서 승인·발송한 혈액검사 문자
+  var hasLab=!!(String(add.labs||'').trim()||lx),ordered=String((add.plan||'')+'\n'+(add.extra||'')).split('\n').some(function(l){return BLOOD_RE.test(l)&&!LATER_RE.test(l)});
+  var labsIn=hasLab?[add.labs,lx,igfNote([add.parts.chart,add.labs,add.text,lx].join('\n'),g.sex)].filter(Boolean).join('\n\n'):(ordered?'':FV_NO_LAB_NOTE);   // 혈액검사 안 한 날은 AI에 분명히 알려 줌
   var j=await api({action:'generatefirstvisitchart',kind:kind,compare:compare,name:v.name||'',gender:g.sex==='M'?'남':'여',ageText:g.dob?calcAge(g.dob):'',
-    intake:intake,chart:add.parts.chart,plan:add.plan,labs:[add.labs,lx,igfNote([add.parts.chart,add.labs,add.text,lx].join('\n'),g.sex)].filter(Boolean).join('\n\n'),extra:add.extra,added:add.text});
+    intake:intake,chart:add.parts.chart,plan:add.plan,labs:labsIn,labsDone:hasLab,extra:add.extra,added:add.text});
   if(j&&j.via==='jarada-codegs'&&j.status==='ok'&&j.data)return{ok:true,data:j.data};
   return{ok:false,old:!(j&&j.via==='jarada-codegs'),msg:(j&&j.message)||''};
 }
@@ -4477,6 +4479,7 @@ async function runFor(id,text,useAI,opt){
       var planT=String(add.plan||'')+'\n'+String(add.extra||''),ordered=planT.split('\n').some(function(l){return BLOOD_RE.test(l)&&!LATER_RE.test(l)}),prevL=String((oldPost&&oldPost.labs)||(v.labx&&v.labx.t)||'').trim();
       g.post.labs=ordered?'오늘 혈액검사를 시행했습니다. 결과는 나오는 대로 정리해서 안내해 드릴게요.'
         :(prevL?'이번 내원에서는 혈액검사를 하지 않았습니다. 지난 검사 결과는 아래와 같아요.\n'+prevL:'이번 내원에서는 혈액검사를 하지 않았습니다.');
+      if(!ordered)['summary','xray','direction'].forEach(function(k){g.post[k]=fvStripLabClaims(g.post[k])});   // 「혈액검사를 진행했어요」 같은 문장 빼기
       warn=(warn?warn+' · ':'')+'차트에 새 혈액검사 결과가 없어 '+(ordered?'「검사 시행, 결과 대기」':'「이번에는 검사 안 함」')+' 문구로 채웠어요';
     }
     /* 「원장님이 말씀드릴 거예요」처럼 떠넘기는 문장은 빼고, 방금 완성해서 건네는 리포트 말투로 */
