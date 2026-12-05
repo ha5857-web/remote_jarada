@@ -551,7 +551,7 @@ body.mrep .tabs button{flex:none}
   #grprint .grpj:last-child{break-after:auto;page-break-after:auto}
   .rp{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
-.ikbox{border:2px solid #f59e0b;background:#fffbeb;border-radius:14px;padding:10px 12px;margin:0 0 12px}.ikh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer}.ikh .meta{flex:1;min-width:180px}.ikrow{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;border-top:1px solid #fde68a;padding:8px 0 4px;margin-top:8px}.ikm{flex:1;min-width:220px}.ikb{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ikbox{border:2px solid #f59e0b;background:#fffbeb;border-radius:14px;padding:10px 12px;margin:0 0 12px}.ikh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer}.ikh .meta{flex:1;min-width:180px}.ikrow{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;border-top:1px solid #fde68a;padding:8px 0 4px;margin-top:8px}.ikm{flex:1;min-width:220px}.ikv b{color:#0f766e}.ikb{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 </style>
 <div class="app" id="app">
   <header class="top">
@@ -601,7 +601,7 @@ body.mrep .tabs button{flex:none}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="shared/report-i18n.js?v=20261128a"></script>
-<script src="shared/chart-common.js?v=20261111a"></script>
+<script src="shared/chart-common.js?v=20261205a"></script>
 <script>
 /* ---------- 단계·공간 정의 ---------- */
 const STEPS=[
@@ -1398,7 +1398,7 @@ function parseVids(text){
 const VLK={};
 function needIntakeVids(v){
   if(!v||v.hide||!isTodayV(v)||v.rev||!(v.step>=0&&v.step<8))return false;
-  if(v.vids&&!(v.vidsSrc==='default'&&v.vids===sdVids(v.sex,v.age||0)))return false;
+  if(v.vids&&v.vidsSrc!=='guess'&&!(v.vidsSrc==='default'&&v.vids===sdVids(v.sex,v.age||0)))return false;
   const chart=String(v.chartNo||'').replace(/\D/g,''),name=String(v.name||'').trim();
   return chart.length>=3||(name.length>=2&&!/^등록번호/.test(name));
 }
@@ -2818,13 +2818,46 @@ async function ikPoll(force){
   }catch(e){if(force&&!(e&&e.code==='AUTH_REQUIRED'))toast('초진기록지 확인 중 오류가 났어요.')}
   finally{IK.busy=false}
   for(var i=0;i<made.length;i++)await ikDraft(made[i]);
+  var nv=ikList().filter(function(v){return v.gr&&v.gr.ready&&!v.vids}).slice(0,4);for(var q=0;q<nv.length;q++)await ikVids(nv[q].id);
 }
 async function ikDraft(id){
   var v=S.items.get(id);if(!v||!v.intk||v.hide)return;
   v.intk.st='gen';put(v,true);renderIk();
   var ok=false;try{ok=await FR.intakeDraft(id,ikText(v.intk.raw,v.intk.lang),v.dob||'')}catch(e){}
   v=S.items.get(id);if(!v||!v.intk)return;v.intk.st=ok?'ok':'fail';v.intk.genAt=Date.now();put(v,true);renderIk();
-  if(ok)toast((v.name||'초진')+': 초진기록지로 리포트 가안을 만들었어요 (승인 대기)');
+  if(ok){toast((v.name||'초진')+': 초진기록지로 리포트 가안을 만들었어요 (승인 대기)');await ikVids(id)}
+}
+/* 🎬 볼 영상 — 가안이 나오면 같은 초진기록지로 대기 영상(1~7번) 추천도 함께 넣어 둡니다.
+ * 서버 환자 찾기(flowlookup)의 기록지 추천 번호를 쓰고, 못 찾으면 기록지 글로 짐작(guess) — 승인 뒤 서버 추천이 나오면 자동으로 바뀝니다. */
+function ikGuessVids(v){
+  var t=String((v.intk&&v.intk.raw)||'')+' '+String((v.gr&&v.gr.post&&v.gr.post.summary)||''),o=['1'];
+  if(/성조숙|사춘기|가슴|몽우리|멍울|음모|겨드랑|초경|생리|여드름|변성|고환/.test(t))o.push('3');
+  if(/성장\s*호르몬|주사|저신장|작아|작은|안\s*커|키가\s*안/.test(t))o.push('5');
+  if(/비만|과체중|체중|살이|살찌|뚱뚱|몸무게가\s*많/.test(t))o.push('7');
+  o.push('2');return o.filter(function(n,i,a){return a.indexOf(n)===i}).slice(0,4).join('');
+}
+async function ikVids(id){
+  var v=S.items.get(id);if(!v||v.hide||(v.vids&&v.vidsSrc!=='guess'))return;
+  var got='';
+  try{
+    var j=await api({action:'flowlookup',chartNo:'',name:String(v.name||'').trim(),phone:(v.intk&&v.intk.phone)||''});
+    var mm=(j&&j.status==='ok'&&Array.isArray(j.matches))?j.matches.filter(function(m){return m&&/[1-7]/.test(String(m.vids||''))&&String(m.name||'').replace(/\s/g,'')===String(v.name||'').replace(/\s/g,'')}):[];
+    if(mm.length)got=String(mm[0].vids).replace(/[^1-7]/g,'').slice(0,7);
+  }catch(e){}
+  v=S.items.get(id);if(!v)return;
+  if(got){v.vids=got;v.vidsSrc='intake'}else if(!v.vids){v.vids=ikGuessVids(v);v.vidsSrc='guess'}else return;
+  put(v,true);renderIk();
+}
+function ikVidsHtml(v){
+  var nos=String(v.vids||'').replace(/[^1-7]/g,'').split('').filter(function(n,i,a){return a.indexOf(n)===i});
+  if(!nos.length)return (v.gr&&v.gr.ready)?'<div class="meta">🎬 볼 영상 고르는 중…</div>':'';
+  return '<div class="meta ikv">🎬 볼 영상'+(v.vidsSrc==='guess'?' <span title="기록지 글로 짐작한 순서 — 서버 추천이 나오면 바뀌어요">(짐작)</span>':'')+': '+nos.map(function(n){var x=JRD_VIDEOS.find(function(y){return y.no===+n});return '<b>'+n+'.</b> '+esc(x?x.title:'')}).join(' → ')+
+    ' <button class="btn sm ghost" data-ik="vids" data-id="'+v.id+'" title="영상 번호 바꾸기">✏️</button></div>';
+}
+function ikEditVids(id){
+  var v=S.items.get(id);if(!v)return;
+  var a=prompt('볼 영상 번호를 순서대로 넣어 주세요 (예: 135)\n'+JRD_VIDEOS.map(function(x){return x.no+'. '+x.title}).join('\n'),v.vids||'');if(a===null)return;
+  v.vids=String(a).replace(/[^1-7]/g,'').split('').filter(function(n,i,x){return x.indexOf(n)===i}).join('');v.vidsSrc='manual';put(v,true);renderIk();
 }
 function ikApprove(id){
   var v=S.items.get(id);if(!v)return;
@@ -2835,7 +2868,7 @@ function ikApprove(id){
 function ikAttach(id){
   var v=S.items.get(id),t=v&&ikDup(v);if(!v||!t)return;
   if(t.gr&&t.gr.ready&&!confirm(t.name+'에게 이미 리포트가 있어요. 초진기록지 가안으로 바꿀까요?'))return;
-  if(v.gr)t.gr=Object.assign({},v.gr);if(!t.dob&&v.dob)t.dob=v.dob;if(v.preSrc)t.preSrc=v.preSrc;
+  if(v.gr)t.gr=Object.assign({},v.gr);if(!t.dob&&v.dob)t.dob=v.dob;if(v.vids&&(!t.vids||t.vidsSrc==='default'||t.vidsSrc==='guess')){t.vids=v.vids;t.vidsSrc=v.vidsSrc}if(v.preSrc)t.preSrc=v.preSrc;
   t.intake=Object.assign({},t.intake||{},{chief:(t.intake&&t.intake.chief)||v.intake.chief,fatherH:(t.intake&&t.intake.fatherH)||v.intake.fatherH,motherH:(t.intake&&t.intake.motherH)||v.intake.motherH});
   put(t,true);v.hide=Date.now();put(v,true);renderAll(true);toast(t.name+': 초진기록지 가안을 오늘 명단의 이 아이에게 붙였어요.');
 }
@@ -2850,7 +2883,7 @@ function renderIk(){
     var sum=g.ready&&g.post&&g.post.summary?String(g.post.summary).replace(/\s+/g,' ').slice(0,90):'';
     return '<div class="ikrow"><div class="ikm"><b>'+esc(v.name)+'</b> <span class="meta">'+esc([v.intk&&v.intk.sexOk?v.sex:'',age,v.dob?v.dob.replace(/-/g,'.'):''].filter(Boolean).join(' · '))+(k.lang&&k.lang!=='ko'?' · 🌏 '+esc(String(k.lang).toUpperCase()):'')+'</span> '+st+
       '<div class="meta">📥 '+esc(ikWhen(k.ts))+' 제출'+(k.phone?' · '+esc(k.phone):'')+(sum?' · '+esc(sum)+'…':'')+'</div>'+
-      (dup?'<div class="meta" style="color:#b45309">⚠️ 오늘 명단에 같은 이름('+esc(dup.name)+(dup.chartNo?' · '+esc(dup.chartNo):'')+')이 있어요</div>':'')+'</div>'+
+      ikVidsHtml(v)+(dup?'<div class="meta" style="color:#b45309">⚠️ 오늘 명단에 같은 이름('+esc(dup.name)+(dup.chartNo?' · '+esc(dup.chartNo):'')+')이 있어요</div>':'')+'</div>'+
       '<div class="ikb">'+(g.ready?'<button class="btn sm" data-ik="open" data-id="'+v.id+'">📄 가안 보기·고치기</button>':(k.st==='fail'?'<button class="btn sm" data-ik="redo" data-id="'+v.id+'">🔁 가안 다시</button>':''))+
       (dup?'<button class="btn sm primary" data-ik="attach" data-id="'+v.id+'">🔗 이 아이에 붙이기</button>':'<button class="btn sm primary" data-ik="ok" data-id="'+v.id+'">✅ 승인 → 오늘 명단</button>')+
       '<button class="btn sm ghost" data-ik="drop" data-id="'+v.id+'" title="승인 대기에서 빼기">✕</button></div></div>';
@@ -2867,6 +2900,7 @@ document.addEventListener('click',function(e){
   else if(k==='ok')ikApprove(id);
   else if(k==='attach')ikAttach(id);
   else if(k==='drop')ikDrop(id);
+  else if(k==='vids')ikEditVids(id);
 });
 
 if(PM_CODE){patientMode()}else{
@@ -4048,7 +4082,7 @@ function mergeRecs(oldText,parsed){
 async function callAI(v,g,add,compare,intake,kind){
   var lx=v.labx&&v.labx.t?'[원장이 확인해 보호자에게 이미 보낸 혈액검사 결과 안내 — 이 내용과 어긋나지 않게 정리]\n'+v.labx.t:'';   // 🩸 의사 앱에서 승인·발송한 혈액검사 문자
   var j=await api({action:'generatefirstvisitchart',kind:kind,compare:compare,name:v.name||'',gender:g.sex==='M'?'남':'여',ageText:g.dob?calcAge(g.dob):'',
-    intake:intake,chart:add.parts.chart,plan:add.plan,labs:[add.labs,lx].filter(Boolean).join('\n\n'),extra:add.extra,added:add.text});
+    intake:intake,chart:add.parts.chart,plan:add.plan,labs:[add.labs,lx,igfNote([add.parts.chart,add.labs,add.text,lx].join('\n'),g.sex)].filter(Boolean).join('\n\n'),extra:add.extra,added:add.text});
   if(j&&j.via==='jarada-codegs'&&j.status==='ok'&&j.data)return{ok:true,data:j.data};
   return{ok:false,old:!(j&&j.via==='jarada-codegs'),msg:(j&&j.message)||''};
 }

@@ -1694,7 +1694,7 @@
 
 <script src="shared/fv-common.js?v=20261120k"></script>
 <script src="shared/report-i18n.js?v=20261128a"></script>
-<script src="shared/chart-common.js?v=20261111a"></script>
+<script src="shared/chart-common.js?v=20261205a"></script>
 <script>
 
 /* ---------------- 성장 백분위 엔진 (2017 질병관리청 소아청소년 성장도표 LMS 계수) ---------------- */
@@ -3832,7 +3832,7 @@ async function fvGuideBuild(p, chartText, baseline){
       var ac = new AbortController(), acT = setTimeout(()=>ac.abort(), 70000);   // 서버가 응답 없을 때 한 명에서 멈추지 않게
       const res = await fetch(getApiUrl(), { method:'POST', signal: ac.signal, body: JSON.stringify({
         action:'generatefirstvisitchart', kind, compare: fvGuideCompare(p), name:p.name, gender: p.sex==='M'?'남':'여', ageText: calcAge(p.dob),
-        chart: add.parts.chart, plan: add.plan, labs: labsIn, labsDone: !!String(labsIn||'').trim(), extra: add.extra, added: add.text, intake: kind==='first' ? String(baseline||p.notes||'').slice(0,3000) : ''
+        chart: add.parts.chart, plan: add.plan, labs: withIgf(labsIn, igfNoteFor(p, [add.parts.chart, labsIn, add.text].join('\n'))), labsDone: !!String(labsIn||'').trim(), extra: add.extra, added: add.text, intake: kind==='first' ? String(baseline||p.notes||'').slice(0,3000) : ''
       })});
       const data = await res.json(); clearTimeout(acT);
       if(data && data.via === 'jarada-codegs' && data.status === 'ok' && data.data) ai = data.data;
@@ -6198,10 +6198,25 @@ async function parseSinglePatientLabFile(file){
   return { chartNo, name, examDate, found: combineLabFound(found) };
 }
 // 기록(record) 객체의 값들을 AI에 넘길 차트 텍스트로 조립합니다. (record 모달의 collectTcChartText와 같은 필드 목록, DOM 대신 객체 기준)
+/* IGF-1은 골연령 기준 백분위로 — 기록의 골연령(같은 날, 없으면 18개월 안의 가장 최근 값 + 지난 개월)을 찾아 AI에 계산 줄을 함께 보냄 */
+function igfBaFromPatient(p, date){
+  const d = date || todayStr();
+  const recs = ((p && p.records) || []).filter(r=>r.date && r.date <= d).sort((a,b)=> a.date < b.date ? 1 : -1);
+  for(const r of recs){
+    let m = (r.boneAgeWristMonths!=null && r.boneAgeWristMonths!=='') ? +r.boneAgeWristMonths : (r.boneAgeNote ? igfBaMonths(r.boneAgeNote) : null);
+    if(m==null || !isFinite(m)) continue;
+    const gap = Math.max(0, Math.round((new Date(d+'T00:00:00') - new Date(r.date+'T00:00:00'))/2629800000));
+    if(gap > 18) return null;
+    return { m: m + gap, src: gap ? `${r.date} 골연령에 ${gap}개월을 더한 골연령` : '같은 날 측정한 골연령' };
+  }
+  return null;
+}
+function igfNoteFor(p, text, date){ if(!p) return ''; const b = igfBaFromPatient(p, date); return igfNote(text, p.sex, b ? b.m : null, b ? b.src : ''); }
+function withIgf(base, note){ return note ? [base, note].filter(Boolean).join('\n\n') : (base || ''); }
 function buildChartTextFromRecordObj(rec){
   const lines = [];
   if(rec.height || rec.weight) lines.push(`HT ${rec.height||'-'}cm / WT ${rec.weight||'-'}kg`);
-  if(rec.boneAgeWristMonths!=null) lines.push(`손목 골연령 BA ${rec.boneAgeWristMonths}`);
+  if(rec.boneAgeWristMonths!=null && rec.boneAgeWristMonths!=='') lines.push(`손목 골연령 ${Math.floor(rec.boneAgeWristMonths/12)}세 ${Math.round(rec.boneAgeWristMonths%12)}개월`);
   if(rec.predictedHeight) lines.push(`예측 성인키(PAH) ${rec.predictedHeight}cm`);
   [['igf1','IGF-1'],['igfbp3','IGFBP-3'],['alt','ALT'],['thyroid','TSH/fT4'],
    ['hba1c','HbA1c'],['tchdl','TC/HDL'],['hb','Hb'],['ferritin','Ferritin'],
@@ -6385,7 +6400,7 @@ async function handleLabBatchFiles(fileList){
         clinic: '삼성자라다소아청소년과',
         name: p.name, gender, ageText,
         checks: [isFirst ? '초진' : '재진', '혈액검사'],
-        chart, feedback: '',
+        chart: withIgf(chart, igfNoteFor(p, chart, rec.date)), feedback: '',
         chatbotUrl: getChatbotUrl()
       })}, 120000, status, step);
       if(genData.status!=='ok' || !genData.message){ failed.push(`${p.name}: 안내 문자 생성 실패 (${genData.message||'알 수 없는 오류'})`); continue; }
@@ -6561,7 +6576,7 @@ async function regenLabPending(id, btnEl){
     const res = await fetch(api, { method:'POST', body: JSON.stringify({
       action:'generatetotalcare', clinic:'삼성자라다소아청소년과',
       name: p ? p.name : name, gender: (p && p.sex==='M') ? '남' : '여', ageText: calcAge(dob),
-      checks:[isFirst?'초진':'재진','혈액검사'], chart, feedback:'', chatbotUrl:getChatbotUrl()
+      checks:[isFirst?'초진':'재진','혈액검사'], chart: withIgf(chart, igfNoteFor(p, chart)), feedback:'', chatbotUrl:getChatbotUrl()
     })});
     const d = await res.json();
     if(d.status==='ok' && d.message){ document.getElementById('labMsgTextarea_'+id).value = d.message; }
@@ -8897,7 +8912,7 @@ async function generateTotalcare(){
       clinic: '삼성자라다소아청소년과',
       name: p.name, gender, ageText,
       checks: allChecks,
-      chart, feedback,
+      chart: withIgf(chart, igfNoteFor(p, chart, (document.getElementById('r_date')||{}).value || todayStr())), feedback,
       chatbotUrl: getChatbotUrl()
     })});
     const data = await res.json();
@@ -10326,7 +10341,7 @@ async function fvAiCall(p, kind){
   const api = getApiUrl(); const po = (p.firstVisit && p.firstVisit.post) || {};
   const res = await fetch(api, { method:'POST', body: JSON.stringify({
     action:'generatefirstvisitcare', kind, name:p.name, gender: p.sex==='M'?'남':'여', ageText: calcAge(p.dob),
-    intake:(p.notes||'').slice(0,3500), summary:po.summary||'', direction:po.direction||'', labs:po.labs||'', xray:po.xray||''
+    intake:(p.notes||'').slice(0,3500), summary:po.summary||'', direction:po.direction||'', labs:withIgf(po.labs||'', igfNoteFor(p, [po.labs, po.xray].join('\n'))), xray:po.xray||''
   })});
   const data = await res.json();
   // via 표식이 없으면 초진용 기능이 들어간 최신 Code.gs가 아닙니다.
@@ -10625,7 +10640,7 @@ async function fvAiChart(p, text, add){
   const api = getApiUrl();
   const res = await fetch(api, { method:'POST', body: JSON.stringify({
     action:'generatefirstvisitchart', name:p.name, gender: p.sex==='M'?'남':'여', ageText: calcAge(p.dob),
-    chart: add.parts.chart, plan: add.plan, labs: add.labs, extra: add.extra, added: add.text, intake: (p.notes||'').slice(0,3000)
+    chart: add.parts.chart, plan: add.plan, labs: withIgf(add.labs, igfNoteFor(p, [add.parts.chart, add.labs, add.text].join('\n'))), extra: add.extra, added: add.text, intake: (p.notes||'').slice(0,3000)
   })});
   const data = await res.json();
   if(!data || data.via!=='jarada-codegs') return { ok:false, old:true };
