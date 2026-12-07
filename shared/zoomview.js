@@ -22,13 +22,17 @@
       '#jzBar label{display:flex;align-items:center;gap:4px;font-size:12px;color:#bbb}' +
       '#jzBar input[type=range]{width:86px;accent-color:#C8932E}' +
       '#jzInfo{position:absolute;left:10px;top:10px;color:#ccc;font:12px/1.4 sans-serif;background:rgba(0,0,0,.55);padding:4px 8px;border-radius:6px;pointer-events:none}' +
+      '.jzNv{position:absolute;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.55);color:#fff;border:1px solid #555;border-radius:50%;width:52px;height:52px;font-size:26px;cursor:pointer;z-index:2;display:none}' +
+      '.jzNv:disabled{opacity:.25;cursor:default}' +
+      '#jzPrev{left:10px}#jzNext{right:10px}' +
+      '#jzCnt{position:absolute;left:50%;top:10px;transform:translateX(-50%);color:#fff;font:bold 15px sans-serif;background:rgba(0,0,0,.6);padding:5px 12px;border-radius:14px;display:none;pointer-events:none}' +
       '#jzX{position:absolute;right:10px;top:10px;background:rgba(0,0,0,.6);color:#fff;border:1px solid #555;border-radius:50%;width:40px;height:40px;font-size:20px;cursor:pointer;z-index:2}';
     document.head.appendChild(st);
   }
   function build(){
     css();
     ov = document.createElement('div'); ov.id = 'jzOv';
-    ov.innerHTML = '<div id="jzStage"><img id="jzImg" alt=""><div id="jzInfo"></div><button id="jzX" title="닫기 (Esc)">✕</button></div>' +
+    ov.innerHTML = '<div id="jzStage"><img id="jzImg" alt=""><div id="jzInfo"></div><button id="jzX" title="닫기 (Esc)">✕</button><button class="jzNv" id="jzPrev" title="이전 장 (←)">‹</button><button class="jzNv" id="jzNext" title="다음 장 (→)">›</button><div id="jzCnt"></div></div>' +
       '<div id="jzBar">' +
         '<button data-z="out" title="축소 (−)">−</button><button data-z="fit" title="화면에 맞춤 (0)">맞춤</button><button data-z="in" title="확대 (+)">＋</button>' +
         '<button data-z="1:1" title="원본 픽셀 1:1">1:1</button><button data-z="rot" title="90° 돌리기 (R)">⟳</button><button data-z="inv" title="흑백 반전 (I)">반전</button>' +
@@ -38,6 +42,8 @@
     document.body.appendChild(ov);
     stage = ov.querySelector('#jzStage'); img = ov.querySelector('#jzImg'); info = ov.querySelector('#jzInfo');
     ov.querySelector('#jzX').onclick = close;
+    ov.querySelector('#jzPrev').onclick = function(){ step(-1); };
+    ov.querySelector('#jzNext').onclick = function(){ step(1); };
     ov.querySelector('#jzBar').addEventListener('click', function(e){
       var b = e.target.closest('button'); if(!b) return; var z = b.dataset.z, r = stage.getBoundingClientRect();
       if(z === 'in') zoomAt(r.width/2, r.height/2, 1.6);
@@ -64,6 +70,8 @@
       else if(e.key === '0'){ fit(); }
       else if(e.key === 'r' || e.key === 'R'){ S.rot = (S.rot + 90) % 360; fit(); }
       else if(e.key === 'i' || e.key === 'I'){ S.inv = !S.inv; filt(); }
+      else if(e.key === 'ArrowRight' || e.key === 'PageDown'){ step(1); e.preventDefault(); }
+      else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ step(-1); e.preventDefault(); }
     });
     window.addEventListener('resize', function(){ if(ov.classList.contains('open')) fit(); });
     img.addEventListener('load', function(){
@@ -125,14 +133,27 @@
     }
   }
   function up(e){
+    if(S.drag && S.nav && Object.keys(S.pts).length === 1 && S.s <= fitScale() * 1.05){   // 맞춤 크기일 때 옆으로 밀면 다음·이전 장
+      var dx = e.clientX - S.drag.x, dy = e.clientY - S.drag.y;
+      if(Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5){ delete S.pts[e.pointerId]; S.drag = null; stage.classList.remove('dr'); step(dx < 0 ? 1 : -1); return; }
+    }
     delete S.pts[e.pointerId];
     var ids = Object.keys(S.pts);
     if(ids.length < 2) S.pinch = null;
     if(ids.length === 1){ var p = S.pts[ids[0]], r = stage.getBoundingClientRect(); S.drag = { x: p.x + r.left, y: p.y + r.top, sx: S.x, sy: S.y }; }
     if(!ids.length){ S.drag = null; stage.classList.remove('dr'); }
   }
+  function navPaint(){
+    if(!ov) return; var on = !!(S.nav && S.nav.n > 1);
+    var pv = ov.querySelector('#jzPrev'), nx = ov.querySelector('#jzNext'), c = ov.querySelector('#jzCnt');
+    pv.style.display = nx.style.display = c.style.display = on ? 'block' : 'none';
+    if(on){ pv.disabled = S.nav.i <= 0; nx.disabled = S.nav.i >= S.nav.n - 1; c.textContent = (S.nav.i + 1) + ' / ' + S.nav.n; }
+  }
+  function step(d){ if(!S.nav) return; var k = S.nav.i + d; if(k < 0 || k >= S.nav.n) return; S.nav.go(k); }
+  function nav(n, i, go){ if(!ov) build(); S.nav = n > 1 ? { n:n, i:i, go:go } : null; navPaint(); }
   function open(src){
     if(!ov) build();
+    S.nav = null; navPaint();
     S.rot = 0; S.br = 100; S.ct = 100; S.inv = false; S.msg = ''; natW = natH = 0;
     ov.querySelector('[data-f=br]').value = 100; ov.querySelector('[data-f=ct]').value = 100; filt();
     img.removeAttribute('src'); img.style.transform = ''; info.textContent = src ? '' : '사진을 불러오는 중…';
@@ -142,5 +163,5 @@
   function swap(src){ if(!ov || !ov.classList.contains('open') || !src || img.src === src) return; img.src = src; }
   function msg(t){ S.msg = t || ''; if(info){ if(natW) label(); else info.textContent = t || ''; } }
   function close(){ if(!ov) return; ov.classList.remove('open'); img.removeAttribute('src'); S.pts = {}; S.drag = S.pinch = null; }
-  window.JZoom = { open: open, swap: swap, msg: msg, close: close, isOpen: function(){ return !!(ov && ov.classList.contains('open')); } };
+  window.JZoom = { open: open, swap: swap, msg: msg, close: close, nav: nav, navIndex: function(){ return S.nav ? S.nav.i : 0; }, isOpen: function(){ return !!(ov && ov.classList.contains('open')); } };
 })();

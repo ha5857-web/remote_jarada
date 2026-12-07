@@ -1697,7 +1697,7 @@
 <script src="shared/fv-common.js?v=20261120k"></script>
 <script src="shared/report-i18n.js?v=20261128a"></script>
 <script src="shared/chart-common.js?v=20261207a"></script>
-<script src="shared/zoomview.js?v=20261207a"></script>
+<script src="shared/zoomview.js?v=20261207b"></script>
 <script>
 
 /* ---------------- 성장 백분위 엔진 (2017 질병관리청 소아청소년 성장도표 LMS 계수) ---------------- */
@@ -7119,7 +7119,7 @@ function saveRecord(){
   p.updatedAt = new Date().toISOString();
   if(pendingInboxApplyId){
     if(!p.appliedInboxIds) p.appliedInboxIds = [];
-    p.appliedInboxIds.push(pendingInboxApplyId);
+    [].concat(pendingInboxApplyId).forEach(id=>{ if(id && !p.appliedInboxIds.includes(id)) p.appliedInboxIds.push(id); });   // 여러 장 한 번에 읽은 결과지면 그 장들 모두
     pendingInboxApplyId = null;
   }
   savePatients();
@@ -8237,6 +8237,10 @@ async function renderInbox(p, forceFetch){
     document.getElementById('inboxPending').textContent = pendingTotal ? `⚠️ 확인 필요 ${pendingTotal}건 (측정값 반영 ${pendingMeasure}건, 답변 대기 ${pendingQuestion}건)` : '';
     if(!items.length){ list.innerHTML = `<div class="empty-note">아직 제출된 내용이 없습니다.</div>`; return; }
     const delBtn = (id)=>`<button class="btn btn-danger-ghost" style="font-size:11px;padding:6px 10px;" onclick="deleteInboxItem('${id}')">삭제</button>`;
+    // 같은 날 한꺼번에 올린 사진(혈액검사·엑스레이·성장기록지)은 한 묶음 — 크게 보기·수치 읽기에서 ◀ ▶ 로 넘겨 봐요
+    window.INBOX_GROUPS = {};
+    items.filter(r=>r.fileId && (r.type==='bloodtest' || r.type==='xray' || r.type==='growthsheet')).slice().sort((a,b)=> String(a.timestamp||a.id) < String(b.timestamp||b.id) ? -1 : 1)
+      .forEach(r=>{ const k = r.type + '|' + (r.date||''); (INBOX_GROUPS[k] = INBOX_GROUPS[k] || []).push({ id:r.id, fileId:r.fileId, date:r.date||'' }); });
     list.innerHTML = items.map(r=>{
       if(r.type==='injection'){
         return `<div class="record-item" style="border-left:3px solid #2E8B57;">
@@ -8273,16 +8277,19 @@ async function renderInbox(p, forceFetch){
       }
       if(r.type==='bloodtest' || r.type==='xray' || r.type==='growthsheet'){
         const label = r.type==='xray' ? '엑스레이' : r.type==='growthsheet' ? '내원 전 성장기록지' : '혈액검사 결과지';
+        const gk = r.type + '|' + (r.date||''), grp = (window.INBOX_GROUPS||{})[gk] || [], gi = grp.findIndex(x=>x.id===r.id);
+        const gTag = grp.length > 1 ? ` <span style="font-size:11px;color:var(--secondary);font-weight:400;">(${grp.length}장 중 ${gi+1}번째)</span>` : '';
+        const openBig = r.fileId ? `openLightboxGroup('${gk}', ${Math.max(0, gi)})` : '';
         const applied = (p.appliedInboxIds||[]).includes(r.id);
         const thumbUrl = r.fileId ? fileUrl(r.fileId, 'w1000') : '';
         const fullUrl = r.fileId ? fileUrl(r.fileId, 'w2000') : '';
         return `<div class="record-item">
-          <div class="rec-top"><div class="rec-date">${fmtDate(r.date)||'날짜 미상'} · ${label}</div>${applied?'<span style="font-size:10px;color:var(--secondary);">판독 기록됨</span>':''}</div>
-          ${thumbUrl ? `<img src="${thumbUrl}" alt="${label}" style="width:100%;border-radius:8px;margin-top:8px;cursor:pointer;border:1px solid var(--border);" onclick="openLightbox('${fullUrl}')">` : `<div class="rec-body">${escapeHtml(r.fileName||'파일')}</div>`}
+          <div class="rec-top"><div class="rec-date">${fmtDate(r.date)||'날짜 미상'} · ${label}${gTag}</div>${applied?'<span style="font-size:10px;color:var(--secondary);">판독 기록됨</span>':''}</div>
+          ${thumbUrl ? `<img src="${thumbUrl}" alt="${label}" style="width:100%;border-radius:8px;margin-top:8px;cursor:pointer;border:1px solid var(--border);" onclick="${openBig}">` : `<div class="rec-body">${escapeHtml(r.fileName||'파일')}</div>`}
           <div class="rec-actions">
-            <button class="btn btn-outline" onclick="openLightbox('${fullUrl}')">크게 보기</button>
+            <button class="btn btn-outline" onclick="${openBig || `openLightbox('${fullUrl}')`}">크게 보기${grp.length > 1 ? ` (${grp.length}장 넘겨 보기)` : ''}</button>
             ${r.type==='growthsheet' && r.fileId ? `<button class="btn btn-outline" onclick="gsReadOpen('${r.id}','${r.fileId}')">🤖 사진에서 키·몸무게 읽기${p.gsDraft && p.gsDraft[r.id] ? ' (초안 있음)' : ''}</button>` : ''}
-            ${r.type==='bloodtest' && r.fileId ? `<button class="btn btn-primary" onclick="lbOpen('${r.id}','${r.fileId}','${r.date||''}')">🔎 결과지 수치 읽고 확인${p.labOcr && p.labOcr[r.id] ? ' (읽어 둔 것 있음)' : ''}</button>` : ''}
+            ${r.type==='bloodtest' && r.fileId ? `<button class="btn btn-primary" onclick="lbOpen('${r.id}','${r.fileId}','${r.date||''}')">🔎 결과지 수치 읽고 확인${grp.length > 1 ? ` (${grp.length}장 모두)` : ''}${p.labOcr && (p.labOcr[r.id] || (grp[0] && p.labOcr[grp[0].id])) ? ' · 읽어 둔 것 있음' : ''}</button>` : ''}
             <button class="btn ${r.type==='bloodtest' && r.fileId ? 'btn-outline' : 'btn-primary'}" onclick="openRecordFromInbox('${r.id}','${r.date||''}')">${r.type==='growthsheet' ? '차트에 키·몸무게 입력' : r.type==='xray' ? '골연령 등 직접 기록하기' : '직접 기록하기'}</button>
             ${delBtn(r.id)}
           </div>
@@ -8948,6 +8955,26 @@ async function openLightbox(url){
   if(!hi) return;
   try{ const big = await resolveFileUrl(hi); if(!JZoom.isOpen()) return; JZoom.swap(big); JZoom.msg(''); }
   catch(e){ JZoom.msg(shown ? '' : '사진을 불러오지 못했어요'); }
+}
+/* 같은 날 올린 여러 장을 ◀ ▶ 로 넘겨 보기 */
+function openLightboxGroup(key, i){
+  const grp = (window.INBOX_GROUPS||{})[key] || []; if(!grp.length) return;
+  const urls = grp.map(x=>fileUrl(x.fileId, 'w2000'));
+  openLightboxList(urls, i||0);
+}
+async function openLightboxList(urls, i){
+  if(!urls || !urls.length) return;
+  if(!window.JZoom || !JZoom.nav){ openLightbox(urls[i||0]); return; }
+  const go = async (k)=>{
+    JZoom.open(''); JZoom.nav(urls.length, k, go); JZoom.msg('사진을 불러오는 중…');
+    const url = urls[k], hi = /\?sz=w\d+$/.test(url) ? url.replace(/\?sz=w\d+$/, '?sz=w4000') : '';
+    let shown = false;
+    try{ const lo = await resolveFileUrl(url); if(!JZoom.isOpen() || JZoom.navIndex() !== k) return; JZoom.swap(lo); shown = true; JZoom.msg(hi ? '더 선명한 원본 받는 중…' : ''); }catch(e){ if(!hi){ JZoom.msg('사진을 불러오지 못했어요'); return; } }
+    if(hi){ try{ const big = await resolveFileUrl(hi); if(!JZoom.isOpen() || JZoom.navIndex() !== k) return; JZoom.swap(big); JZoom.msg(''); }catch(e){ JZoom.msg(shown ? '' : '사진을 불러오지 못했어요'); } }
+    // 다음 장 미리 받아 두기
+    if(urls[k+1]) resolveFileUrl(urls[k+1]).catch(()=>{});
+  };
+  go(Math.max(0, Math.min(urls.length-1, i||0)));
 }
 function closeLightbox(){
   document.getElementById('lightboxOv').classList.remove('open');
@@ -10354,33 +10381,45 @@ function gsApply(){
 /* ================== 🔎 혈액검사 결과지 사진 → 수치 읽기 → 원장 확인 → 기록 화면에 채우기 ==================
  * 엑셀 자동 인식(LAB_PATTERNS·combineLabFound)과 같은 항목으로 채워요. 글자 인식은 이 브라우저에서(tesseract.js) — 사진이 서버 밖으로 나가지 않아요.
  * 엑스레이는 읽지 않아요(확대해서 보기만). */
-const LB = { rowId:'', fileId:'', date:'', img:'', busy:false, err:'', prog:'', vals:{}, src:{}, low:{}, examDate:'', raw:'' };
+const LB = { rowId:'', fileId:'', date:'', img:'', busy:false, err:'', prog:'', vals:{}, src:{}, low:{}, examDate:'', raw:'', pages:[], cur:0 };
 const LB_FIELDS = [['igf1','IGF-1'],['igfbp3','IGFBP-3'],['alt','ALT'],['thyroid','TSH/fT4'],['hba1c','HbA1c'],['tchdl','TC/HDL'],['hb','Hb'],['ferritin','Ferritin'],['vitd','Vitamin D'],['lhfsh','LH / FSH'],['hormone','E2 / Testo'],['dheas','DHEA-S'],['peaklh','Peak LH'],['traceelem','미량원소 (Ca/P/Zn/Mg)']];
 function lbOv(){
   let ov = document.getElementById('lbOv');
   if(!ov){ ov = document.createElement('div'); ov.id = 'lbOv'; ov.className = 'modal-ov'; ov.style.cssText = 'align-items:center;justify-content:center;';
-    ov.innerHTML = '<div id="lbBox" style="background:var(--light);width:96%;max-width:1060px;max-height:94vh;overflow:auto;border-radius:14px;padding:16px;box-sizing:border-box;"></div>';
-    ov.onclick = e=>{ if(e.target === ov) lbClose(); }; document.body.appendChild(ov); }
+    ov.innerHTML = '<div id="lbBox" style="background:var(--light);width:96%;max-width:1100px;max-height:94vh;overflow:auto;border-radius:14px;padding:16px;box-sizing:border-box;"></div>';
+    ov.onclick = e=>{ if(e.target === ov) lbClose(); }; document.body.appendChild(ov);
+    document.addEventListener('keydown', e=>{ const o = document.getElementById('lbOv'); if(!o || !o.classList.contains('open') || (window.JZoom && JZoom.isOpen()) || /INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')) return;
+      if(e.key === 'ArrowRight') lbGo(LB.cur + 1); else if(e.key === 'ArrowLeft') lbGo(LB.cur - 1); else if(e.key === 'Escape') lbClose(); }); }
   return ov;
 }
 function lbClose(){ const ov = document.getElementById('lbOv'); if(ov) ov.classList.remove('open'); }
 function lbKeep(){
   const p = getPatient(currentPatientId); if(!p || !LB.rowId) return;
   if(!p.labOcr) p.labOcr = {};
-  p.labOcr[LB.rowId] = { at: Date.now(), vals: LB.vals, src: LB.src, low: LB.low, examDate: LB.examDate, raw: LB.raw };
+  p.labOcr[LB.rowId] = { v: 2, at: Date.now(), vals: LB.vals, src: LB.src, low: LB.low, examDate: LB.examDate, raw: LB.raw, n: LB.pages.length };
   savePatients();
 }
+/* 같은 날 올린 결과지 여러 장을 한 번에: 장마다 글자를 읽어 합치고, 사진은 ◀ ▶ 로 넘겨 보며 맞춰 봐요 */
 async function lbOpen(rowId, fileId, date){
   const p = getPatient(currentPatientId); if(!p) return;
-  Object.assign(LB, { rowId, fileId, date: date || '', img:'', busy:false, err:'', prog:'', vals:{}, src:{}, low:{}, examDate:'', raw:'' });
-  const saved = p.labOcr && p.labOcr[rowId];
-  if(saved) Object.assign(LB, { vals: Object.assign({}, saved.vals), src: saved.src || {}, low: saved.low || {}, examDate: saved.examDate || '', raw: saved.raw || '' });
+  const grp = ((window.INBOX_GROUPS||{})['bloodtest|' + (date||'')] || []).filter(x=>x.fileId);
+  const pages = (grp.length ? grp : [{ id: rowId, fileId, date }]).map(x=>({ id:x.id, fileId:x.fileId, img:'' }));
+  const first = pages[0].id, cur = Math.max(0, pages.findIndex(x=>x.id===rowId));
+  Object.assign(LB, { rowId: first, fileId: pages[cur].fileId, date: date || '', img:'', busy:false, err:'', prog:'', vals:{}, src:{}, low:{}, examDate:'', raw:'', pages, cur });
+  const saved = p.labOcr && (p.labOcr[first] || p.labOcr[rowId]);
+  const fresh = saved && (saved.n || 1) === pages.length && saved.v === 2;
+  if(fresh) Object.assign(LB, { vals: Object.assign({}, saved.vals), src: saved.src || {}, low: saved.low || {}, examDate: saved.examDate || '', raw: saved.raw || '' });
   lbOv().classList.add('open'); lbRender();
-  try{ LB.img = await resolveFileUrl(fileUrl(fileId, 'w2000')); }catch(e){ LB.err = '사진을 불러오지 못했어요: ' + (e.message || e); lbRender(); return; }
-  if(LB.rowId !== rowId) return;
+  for(let k = 0; k < pages.length; k++){
+    try{ pages[k].img = await resolveFileUrl(fileUrl(pages[k].fileId, 'w2000')); }catch(e){ pages[k].err = (e.message || '불러오기 실패'); }
+    if(LB.pages !== pages) return;
+    if(k === LB.cur || k === 0) lbRender();
+  }
+  LB.img = (pages[LB.cur]||{}).img || '';
   lbRender();
-  if(!saved) lbRun(false);
+  if(!fresh) lbRun(false);
 }
+function lbGo(k){ if(k < 0 || k >= LB.pages.length) return; LB.cur = k; LB.fileId = LB.pages[k].fileId; LB.img = LB.pages[k].img || ''; lbRender(); }
 function lbLoadTess(){
   if(window.Tesseract) return Promise.resolve();
   return new Promise((ok, no)=>{ const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'; sc.onload = ()=> window.Tesseract ? ok() : no(new Error('글자 인식 도구를 못 불러왔어요')); sc.onerror = ()=> no(new Error('글자 인식 도구를 못 불러왔어요(인터넷 확인)')); document.head.appendChild(sc); });
@@ -10398,54 +10437,95 @@ function lbPrep(dataUrl){
     im.src = dataUrl;
   });
 }
-/* 줄 단위로 항목 이름 → 그 뒤의 첫 결과값(참고치 범위·25-OH 같은 이름 숫자는 건너뜀) */
+/* 결과지 읽기 — ① 한 줄 표(이름 값 단위 참고치) ② 카드형(이름 줄 → 다음 줄들에 「Value 439」「결과 439」)
+   참고치 범위(187 - 599)·「Normal value」·「Reference」 줄, 25-OH 같은 이름 속 숫자는 값으로 안 봐요. */
+const LB_EXTRA = [
+  { key:'igf1', re:/IGF\s*-?\s*(?:1|I|l)\b(?!\s*-?\s*BP)|Somatomedin/i },
+  { key:'ft4Part', re:/T4\s*,?\s*Free|\bfT4\b/i },
+  { key:'tcPart', re:/Cholesterol\s*,?\s*Total/i },
+  { key:'dheas', re:/DHEA\s*-?\s*S(?:O4|ulfate)?\b/i },
+  { key:'alt', re:/\bSGPT\b|\bGPT\b/i },
+];
+function lbPatterns(){ return LAB_PATTERNS.concat(LB_EXTRA); }
+function lbVal(str){
+  const num = /(^|[^\w.\/-])([<>]?\s?\d{1,5}(?:[.,]\d{1,3})?)(?![\d.,])(?!\s*(?:-|~|–)\s*\d)(?!\s*-\s*[A-Za-z])(?!\s*(?:세|yr|y\b|개월))/;
+  const v = String(str||'').replace(/\([^)]*\)/g, ' ').match(num);
+  return v ? v[2].replace(',', '.').replace(/\s/g, '') : null;
+}
+const LB_SKIP = /normal|reference|range|정상|참고|기준치|ref\.?\s|units?\b\s*$|^\s*age\b|tanner|stage|developed|approved|assay|^\s*\d+\s*-\s*\d+(\.\d+)?\s+\d+\s*-/i;
 function lbParse(lines){
   const found = {}, src = {}, low = {}; let examDate = '';
-  const num = /(^|[^\w.\/-])([<>]?\s?\d{1,5}(?:[.,]\d{1,3})?)(?![\d.,])(?!\s*(?:-|~|–)\s*\d)(?!\s*-\s*[A-Za-z])(?!\s*(?:세|yr|y\b|개월))/;
-  lines.forEach(L=>{
-    const t = String(L.text || '').replace(/\s+/g, ' ').trim(); if(!t) return;
-    if(!examDate){ const dm = t.match(/(?:검사일|채취일|접수일|보고일|Date)?[^\d]{0,12}(20\d{2})\s*[-.\/년]\s*(\d{1,2})\s*[-.\/월]\s*(\d{1,2})/); if(dm && /검사|채취|접수|일자|Date/i.test(t)) examDate = dm[1] + '-' + String(dm[2]).padStart(2,'0') + '-' + String(dm[3]).padStart(2,'0'); }
-    LAB_PATTERNS.forEach(pt=>{
+  const P = lbPatterns(), L = lines.map(l=>({ t: String(l.text || '').replace(/\s+/g, ' ').trim(), c: l.confidence == null ? 100 : l.confidence, pg: l.pg || 0 }));
+  const hit = (t)=> P.some(pt=>pt.re.test(t));
+  L.forEach((ln, i)=>{
+    const t = ln.t; if(!t) return;
+    if(!examDate){ const dm = t.match(/(20\d{2})\s*[-.\/년]\s*(\d{1,2})\s*[-.\/월]\s*(\d{1,2})/); if(dm && /검사|채취|접수|일자|Date|Collected|Received|Reported/i.test(t)) examDate = dm[1] + '-' + String(dm[2]).padStart(2,'0') + '-' + String(dm[3]).padStart(2,'0'); }
+    P.forEach(pt=>{
       if(found[pt.key] != null) return;
       const m = t.match(pt.re); if(!m) return;
       if(pt.key === 'hb' && /A1C/i.test(t)) return;
       if((pt.key === 'lhPart' || pt.key === 'fshPart') && /peak|최고/i.test(t)) return;
-      const rest = t.slice((m.index || 0) + m[0].length);
-      const v = rest.replace(/\([^)]*\)/g, ' ').match(num); if(!v) return;
-      found[pt.key] = v[2].replace(',', '.').replace(/\s/g, ''); src[pt.key] = t; if((L.confidence || 100) < 75) low[pt.key] = 1;
+      if(/normal|reference|range|정상|참고/i.test(t.slice(0, m.index || 0))) return;
+      let v = LB_SKIP.test(t.slice((m.index||0) + m[0].length)) ? null : lbVal(t.slice((m.index || 0) + m[0].length)), from = t, c = ln.c;
+      if(v == null){   // 카드형: 아래 몇 줄에서 「Value/Result/결과 N」 또는 숫자만 있는 줄
+        for(let k = i + 1; k < Math.min(L.length, i + 8); k++){
+          const u = L[k].t; if(!u) continue;
+          if(hit(u) && !/^(value|result|결과)/i.test(u)) break;
+          const vm = u.match(/^(?:value|result|결과|검사\s*결과|측정값)\s*[:：]?\s*([<>]?\s?\d{1,5}(?:[.,]\d{1,3})?)(?![\d.,])/i);
+          if(vm){ v = vm[1].replace(',', '.').replace(/\s/g, ''); from = t + ' … ' + u; c = Math.min(c, L[k].c); break; }
+          if(LB_SKIP.test(u)) continue;
+          const only = u.match(/^([<>]?\s?\d{1,5}(?:[.,]\d{1,3})?)\s*(?:[a-zA-Zµμ%\/]+(?:\/[a-zA-Z]+)?)?\s*(?:[HL])?\s*$/);
+          if(only){ v = only[1].replace(',', '.').replace(/\s/g, ''); from = t + ' … ' + u; c = Math.min(c, L[k].c); break; }
+        }
+      }
+      if(v == null) return;
+      found[pt.key] = v; src[pt.key] = (ln.pg ? '[' + (ln.pg + 1) + '장] ' : '') + from; if(c < 75) low[pt.key] = 1;
     });
   });
-  if(!examDate){ const all = lines.map(l=>l.text).join(' '); const dm = all.match(/(20\d{2})\s*[-.\/]\s*(\d{1,2})\s*[-.\/]\s*(\d{1,2})/); if(dm) examDate = dm[1] + '-' + String(dm[2]).padStart(2,'0') + '-' + String(dm[3]).padStart(2,'0'); }
+  if(!examDate){ const all = L.map(l=>l.t).join(' '); const dm = all.match(/(20\d{2})\s*[-.\/]\s*(\d{1,2})\s*[-.\/]\s*(\d{1,2})/); if(dm) examDate = dm[1] + '-' + String(dm[2]).padStart(2,'0') + '-' + String(dm[3]).padStart(2,'0'); }
   if(examDate && isNaN(new Date(examDate + 'T00:00:00'))) examDate = '';
-  // 조각 → 기록 칸(엑셀 인식과 같은 모양)
   const vals = combineLabFound(found), srcBy = {}, lowBy = {};
   const parts = { thyroid:['tshPart','ft4Part'], tchdl:['tcPart','hdlPart'], lhfsh:['lhPart','fshPart'], hormone:['e2Part','testoPart'], traceelem:['caPart','pPart','znPart','mgPart'] };
   Object.keys(vals).forEach(k=>{ const ks = parts[k] || [k]; srcBy[k] = ks.map(x=>src[x]).filter(Boolean).join(' / '); if(ks.some(x=>low[x])) lowBy[k] = 1; });
   return { vals, src: srcBy, low: lowBy, examDate };
 }
 async function lbRun(again){
-  if(!LB.img || LB.busy) return;
+  if(LB.busy || !LB.pages.some(x=>x.img)) return;
   if(again && Object.keys(LB.vals).length && !confirm('지금 칸의 내용을 지우고 사진에서 다시 읽을까요?')) return;
-  const rowId = LB.rowId; LB.busy = true; LB.err = ''; LB.prog = '글자 인식 도구 준비 중…'; lbRender();
+  const pages = LB.pages, n = pages.length; LB.busy = true; LB.err = ''; LB.prog = '글자 인식 도구 준비 중…'; lbRender();
+  const setP = (t)=>{ LB.prog = t; const el = document.getElementById('lbProg'); if(el) el.textContent = t; };
+  let worker = null;
   try{
     await lbLoadTess();
-    const cv = await lbPrep(LB.img);
-    const res = await Tesseract.recognize(cv, 'kor+eng', { logger: m=>{ if(LB.rowId !== rowId) return; if(m.status === 'recognizing text'){ LB.prog = '사진 글자 읽는 중… ' + Math.round((m.progress||0)*100) + '%'; } else if(/load|init/.test(m.status||'')) LB.prog = '글자 인식 도구 준비 중… (처음 한 번만 조금 걸려요)'; const el = document.getElementById('lbProg'); if(el) el.textContent = LB.prog; } , tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
-    if(LB.rowId !== rowId) return;
-    const lines = (res.data.lines || []).map(l=>({ text: l.text, confidence: l.confidence }));
-    LB.raw = lines.map(l=>l.text.trim()).filter(Boolean).join('\n');
-    const r = lbParse(lines);
+    let k = 0;
+    worker = await Tesseract.createWorker(['eng','kor'], 1, { logger: m=>{ if(LB.pages !== pages) return; if(m.status === 'recognizing text') setP((n > 1 ? (k+1) + '/' + n + '장 ' : '') + '글자 읽는 중… ' + Math.round((m.progress||0)*100) + '%'); else if(/load|init/.test(m.status||'')) setP('글자 인식 도구 준비 중… (처음 한 번만 조금 걸려요)'); } });
+    await worker.setParameters({ tessedit_pageseg_mode: '4', preserve_interword_spaces: '1' });   // 4 = 한 열 표·카드(줄 순서 유지)
+    const all = [], raws = [];
+    for(k = 0; k < n; k++){
+      if(!pages[k].img) continue;
+      const cv = await lbPrep(pages[k].img);
+      const res = await worker.recognize(cv);
+      if(LB.pages !== pages) return;
+      const lines = (res.data.lines || []).map(l=>({ text: l.text, confidence: l.confidence, pg: k }));
+      all.push.apply(all, lines);
+      raws.push((n > 1 ? '──── ' + (k+1) + '장 ────\n' : '') + lines.map(l=>l.text.trim()).filter(Boolean).join('\n'));
+    }
+    LB.raw = raws.join('\n\n');
+    const r = lbParse(all);
     Object.assign(LB, { vals: r.vals, src: r.src, low: r.low, examDate: r.examDate });
-    if(!Object.keys(r.vals).length) LB.err = '사진에서 아는 항목(IGF-1, TSH, Vit D 등)을 찾지 못했어요. 사진이 흐리거나 기울었으면 다시 찍어 받거나, 아래 칸에 직접 적어 주세요. (읽은 글자 전체는 맨 아래에)';
-    lbKeep();
+    if(!Object.keys(r.vals).length) LB.err = '사진에서 아는 항목(IGF-1, TSH, Vit D 등)을 찾지 못했어요. 아래 「읽은 글자 전체」를 보시고 칸에 직접 적어 주세요.';
+    lbKeep(); const p = getPatient(currentPatientId); if(p && p.labOcr && p.labOcr[LB.rowId]){ p.labOcr[LB.rowId].v = 2; savePatients(); }
   }catch(e){ LB.err = '읽지 못했어요: ' + (e.message || e); }
-  finally{ if(LB.rowId === rowId){ LB.busy = false; LB.prog = ''; lbRender(); } }
+  finally{ try{ if(worker) worker.terminate(); }catch(e){} if(LB.pages === pages){ LB.busy = false; LB.prog = ''; lbRender(); } }
 }
 function lbSet(k, v){ LB.vals[k] = v; delete LB.low[k]; lbKeep(); }
 function lbRender(){
   const box = document.getElementById('lbBox'); if(!box) return;
   const narrow = window.innerWidth < 760, n = Object.keys(LB.vals).filter(k=>String(LB.vals[k]||'').trim()).length;
-  const pic = LB.img ? `<img src="${LB.img}" alt="혈액검사 결과지" onclick="openLightbox('${fileUrl(LB.fileId,'w2000')}')" style="width:100%;max-height:${narrow ? '34vh' : '76vh'};object-fit:contain;background:#f3f3f3;border-radius:8px;cursor:zoom-in;border:1px solid var(--border);"><div style="font-size:11px;color:var(--secondary);margin-top:4px;">사진을 누르면 크게(확대·이동) 볼 수 있어요.</div>` : `<div style="padding:40px;text-align:center;color:var(--secondary);">${LB.err ? '' : '사진 불러오는 중…'}</div>`;
+  const N = LB.pages.length, pg = LB.pages[LB.cur] || {}, img = pg.img || '';
+  const navB = (d, t)=>`<button class="btn btn-outline" style="font-size:18px;padding:4px 14px;" ${LB.cur + d < 0 || LB.cur + d >= N ? 'disabled' : ''} onclick="lbGo(${LB.cur + d})">${t}</button>`;
+  const strip = N > 1 ? `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">${navB(-1,'‹')}<b style="font-size:13px;">${LB.cur + 1} / ${N}장</b>${navB(1,'›')}<div style="display:flex;gap:4px;overflow-x:auto;flex:1;">${LB.pages.map((x,k)=> x.img ? `<img src="${x.img}" onclick="lbGo(${k})" style="width:44px;height:44px;object-fit:cover;border-radius:6px;cursor:pointer;border:2px solid ${k===LB.cur ? 'var(--primary,#C8932E)' : 'transparent'};opacity:${k===LB.cur ? 1 : .6};">` : `<div style="width:44px;height:44px;border-radius:6px;background:#eee;font-size:10px;display:flex;align-items:center;justify-content:center;">${k+1}</div>`).join('')}</div></div>` : '';
+  const pic = strip + (img ? `<img src="${img}" alt="혈액검사 결과지 ${LB.cur+1}장" onclick="openLightboxList(LB.pages.map(x=>fileUrl(x.fileId,'w2000')), LB.cur)" style="width:100%;max-height:${narrow ? '34vh' : '72vh'};object-fit:contain;background:#f3f3f3;border-radius:8px;cursor:zoom-in;border:1px solid var(--border);"><div style="font-size:11px;color:var(--secondary);margin-top:4px;">사진을 누르면 크게(확대·이동) 볼 수 있어요.${N > 1 ? ' ‹ › 또는 키보드 ← → 로 다음 장.' : ''}</div>` : `<div style="padding:40px;text-align:center;color:var(--secondary);">${pg.err ? '사진을 불러오지 못했어요: ' + escapeHtml(pg.err) : '사진 불러오는 중…'}</div>`);
   const rowsH = LB_FIELDS.map(([k, lab])=>{ const v = LB.vals[k] != null ? String(LB.vals[k]) : '', got = !!LB.src[k], lo = !!LB.low[k];
     return `<div style="display:grid;grid-template-columns:110px 1fr;gap:6px;align-items:start;margin-bottom:6px;${got ? '' : 'opacity:.75;'}"><label style="font-size:12px;font-weight:700;padding-top:7px;">${escapeHtml(lab)}${lo ? ' <span title="흐리게 읽힘" style="color:var(--danger);">●</span>' : ''}</label>
       <div><input type="text" value="${escapeHtml(v)}" oninput="lbSet('${k}', this.value)" style="width:100%;padding:6px 8px;border:1px solid ${got ? (lo ? 'var(--danger)' : '#E0B84B') : 'var(--border)'};border-radius:6px;background:${got ? '#FFF8E1' : '#fff'};font-size:14px;">
@@ -10461,7 +10541,7 @@ function lbRender(){
         ${rowsH}
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
           <button class="btn btn-primary" ${LB.busy ? 'disabled' : ''} onclick="lbApply()">✅ 확인 — 기록 화면에 넣기 (${n}개)</button>
-          <button class="btn btn-outline" ${LB.busy || !LB.img ? 'disabled' : ''} onclick="lbRun(true)">🔁 다시 읽기</button>
+          <button class="btn btn-outline" ${LB.busy || !LB.pages.some(x=>x.img) ? 'disabled' : ''} onclick="lbRun(true)">🔁 다시 읽기${N > 1 ? ` (${N}장)` : ''}</button>
         </div>
         ${LB.raw ? `<details style="margin-top:10px;"><summary style="font-size:12px;cursor:pointer;color:var(--secondary);">사진에서 읽은 글자 전체 보기</summary><pre style="white-space:pre-wrap;font-size:11px;background:#f7f7f7;padding:8px;border-radius:6px;max-height:30vh;overflow:auto;">${escapeHtml(LB.raw)}</pre></details>` : ''}
       </div>
@@ -10474,6 +10554,7 @@ function lbApply(){
   const date = /^\d{4}-\d{2}-\d{2}$/.test(LB.examDate || '') ? LB.examDate : (LB.date || todayStr());
   lbClose();
   openRecordFromInbox(LB.rowId, date);
+  if(LB.pages.length > 1) pendingInboxApplyId = LB.pages.map(x=>x.id);   // 저장하면 이 날 올린 장 모두 「판독 기록됨」
   const filled = [], kept = [];
   Object.keys(vals).forEach(k=>{ const el = document.getElementById('r_' + k); if(!el) return; const cur = String(el.value||'').trim(); if(cur && cur !== vals[k]) kept.push(k + ' ' + cur + ' → ' + vals[k]); el.value = vals[k]; el.style.background = '#FFF8E1'; el.style.borderColor = '#E0B84B'; filled.push(k); });
   const st = document.getElementById('r_labExcelStatus');
