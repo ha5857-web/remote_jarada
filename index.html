@@ -1697,6 +1697,7 @@
 <script src="shared/fv-common.js?v=20261120k"></script>
 <script src="shared/report-i18n.js?v=20261128a"></script>
 <script src="shared/chart-common.js?v=20261205c"></script>
+<script src="shared/zoomview.js?v=20261207a"></script>
 <script>
 
 /* ---------------- 성장 백분위 엔진 (2017 질병관리청 소아청소년 성장도표 LMS 계수) ---------------- */
@@ -6112,7 +6113,7 @@ const LAB_PATTERNS = [
   { key: 'igfbp3', re: /IGF-?\s?BP.?3|IGF-?BP3/i },
   { key: 'igf1', re: /IGF-1(?!.*BP)/i },
   { key: 'alt', re: /\bALT\b/i },
-  { key: 'hba1c', re: /헤모글로빈A1C|HbA1c/i },
+  { key: 'hba1c', re: /헤모글로빈\s?A1C|HbA1c|Hemoglobin\s*A1c/i },
   { key: 'hb', re: /(^|[^A-Za-z])Hb\s*\(혈색소\)|Hemoglobin(?!.*A1C)/i },
   { key: 'ferritin', re: /Ferritin|훼리틴/i },
   { key: 'vitd', re: /Vitamin.{0,2}D|비타민.{0,2}D/i },
@@ -7015,6 +7016,7 @@ function openRecordModal(recId, presetDate){
   setChoiceGroup('r_suppDose', r.suppDose||'');
   document.getElementById('r_suppnext').value = r.suppNext||'';
   syncQuickDateFromTarget('r_suppnext_quick', 'r_suppnext');
+  try{ LB_FIELDS.forEach(([k])=>{ const el = document.getElementById('r_' + k); if(el){ el.style.background = ''; el.style.borderColor = ''; } }); const st0 = document.getElementById('r_labExcelStatus'); if(st0) st0.textContent = ''; }catch(e){}
   document.getElementById('r_igf1').value = r.igf1||'';
   document.getElementById('r_igfbp3').value = r.igfbp3||'';
   document.getElementById('r_ferritin').value = r.ferritin||'';
@@ -8280,7 +8282,8 @@ async function renderInbox(p, forceFetch){
           <div class="rec-actions">
             <button class="btn btn-outline" onclick="openLightbox('${fullUrl}')">크게 보기</button>
             ${r.type==='growthsheet' && r.fileId ? `<button class="btn btn-outline" onclick="gsReadOpen('${r.id}','${r.fileId}')">🤖 사진에서 키·몸무게 읽기${p.gsDraft && p.gsDraft[r.id] ? ' (초안 있음)' : ''}</button>` : ''}
-            <button class="btn btn-primary" onclick="openRecordFromInbox('${r.id}','${r.date||''}')">${r.type==='growthsheet' ? '차트에 키·몸무게 입력' : '판독 결과 기록하기'}</button>
+            ${r.type==='bloodtest' && r.fileId ? `<button class="btn btn-primary" onclick="lbOpen('${r.id}','${r.fileId}','${r.date||''}')">🔎 결과지 수치 읽고 확인${p.labOcr && p.labOcr[r.id] ? ' (읽어 둔 것 있음)' : ''}</button>` : ''}
+            <button class="btn ${r.type==='bloodtest' && r.fileId ? 'btn-outline' : 'btn-primary'}" onclick="openRecordFromInbox('${r.id}','${r.date||''}')">${r.type==='growthsheet' ? '차트에 키·몸무게 입력' : r.type==='xray' ? '골연령 등 직접 기록하기' : '직접 기록하기'}</button>
             ${delBtn(r.id)}
           </div>
         </div>`;
@@ -8933,14 +8936,18 @@ async function deleteChartCapture(id){
   }catch(err){ alert('삭제에 실패했습니다.'); }
 }
 
+/* 🔍 사진 크게 보기 — 판독 없이 확대만 (shared/zoomview.js). 먼저 받은 사진을 띄우고, 더 선명한 원본이 오면 같은 자리에서 바꿔요. */
 async function openLightbox(url){
   if(!url) return;
-  try{ url = await resolveFileUrl(url); }catch(e){ alert('사진을 불러오지 못했어요: ' + e.message); return; }
-  const img = document.getElementById('lightboxImg');
-  img.src = url;
-  img.style.transform = 'scale(1)';
-  img.dataset.zoomed = '0';
-  document.getElementById('lightboxOv').classList.add('open');
+  if(!window.JZoom){ try{ url = await resolveFileUrl(url); }catch(e){ return; } window.open(url, '_blank'); return; }
+  JZoom.open(''); JZoom.msg('사진을 불러오는 중…');
+  const hi = /\?sz=w\d+$/.test(url) ? url.replace(/\?sz=w\d+$/, '?sz=w4000') : '';
+  let shown = false;
+  try{ const lo = await resolveFileUrl(url); if(!JZoom.isOpen()) return; JZoom.swap(lo); shown = true; JZoom.msg(hi ? '더 선명한 원본 받는 중…' : ''); }
+  catch(e){ if(!hi){ JZoom.msg('사진을 불러오지 못했어요' + (e && e.message ? ': ' + e.message : '')); return; } }
+  if(!hi) return;
+  try{ const big = await resolveFileUrl(hi); if(!JZoom.isOpen()) return; JZoom.swap(big); JZoom.msg(''); }
+  catch(e){ JZoom.msg(shown ? '' : '사진을 불러오지 못했어요'); }
 }
 function closeLightbox(){
   document.getElementById('lightboxOv').classList.remove('open');
@@ -10343,6 +10350,135 @@ function gsApply(){
   gsClose();
   try{ renderDetail(); }catch(e){}
   alert(`성장기록지에서 ${added + filled}건을 기록에 넣었어요.` + (added ? `\n· 새 날짜 ${added}건` : '') + (filled ? `\n· 기존 기록의 빈 칸 채움 ${filled}건` : '') + (kept ? `\n· 이미 값이 있어 그대로 둔 칸 ${kept}개` : ''));
+}
+/* ================== 🔎 혈액검사 결과지 사진 → 수치 읽기 → 원장 확인 → 기록 화면에 채우기 ==================
+ * 엑셀 자동 인식(LAB_PATTERNS·combineLabFound)과 같은 항목으로 채워요. 글자 인식은 이 브라우저에서(tesseract.js) — 사진이 서버 밖으로 나가지 않아요.
+ * 엑스레이는 읽지 않아요(확대해서 보기만). */
+const LB = { rowId:'', fileId:'', date:'', img:'', busy:false, err:'', prog:'', vals:{}, src:{}, low:{}, examDate:'', raw:'' };
+const LB_FIELDS = [['igf1','IGF-1'],['igfbp3','IGFBP-3'],['alt','ALT'],['thyroid','TSH/fT4'],['hba1c','HbA1c'],['tchdl','TC/HDL'],['hb','Hb'],['ferritin','Ferritin'],['vitd','Vitamin D'],['lhfsh','LH / FSH'],['hormone','E2 / Testo'],['dheas','DHEA-S'],['peaklh','Peak LH'],['traceelem','미량원소 (Ca/P/Zn/Mg)']];
+function lbOv(){
+  let ov = document.getElementById('lbOv');
+  if(!ov){ ov = document.createElement('div'); ov.id = 'lbOv'; ov.className = 'modal-ov'; ov.style.cssText = 'align-items:center;justify-content:center;';
+    ov.innerHTML = '<div id="lbBox" style="background:var(--light);width:96%;max-width:1060px;max-height:94vh;overflow:auto;border-radius:14px;padding:16px;box-sizing:border-box;"></div>';
+    ov.onclick = e=>{ if(e.target === ov) lbClose(); }; document.body.appendChild(ov); }
+  return ov;
+}
+function lbClose(){ const ov = document.getElementById('lbOv'); if(ov) ov.classList.remove('open'); }
+function lbKeep(){
+  const p = getPatient(currentPatientId); if(!p || !LB.rowId) return;
+  if(!p.labOcr) p.labOcr = {};
+  p.labOcr[LB.rowId] = { at: Date.now(), vals: LB.vals, src: LB.src, low: LB.low, examDate: LB.examDate, raw: LB.raw };
+  savePatients();
+}
+async function lbOpen(rowId, fileId, date){
+  const p = getPatient(currentPatientId); if(!p) return;
+  Object.assign(LB, { rowId, fileId, date: date || '', img:'', busy:false, err:'', prog:'', vals:{}, src:{}, low:{}, examDate:'', raw:'' });
+  const saved = p.labOcr && p.labOcr[rowId];
+  if(saved) Object.assign(LB, { vals: Object.assign({}, saved.vals), src: saved.src || {}, low: saved.low || {}, examDate: saved.examDate || '', raw: saved.raw || '' });
+  lbOv().classList.add('open'); lbRender();
+  try{ LB.img = await resolveFileUrl(fileUrl(fileId, 'w2000')); }catch(e){ LB.err = '사진을 불러오지 못했어요: ' + (e.message || e); lbRender(); return; }
+  if(LB.rowId !== rowId) return;
+  lbRender();
+  if(!saved) lbRun(false);
+}
+function lbLoadTess(){
+  if(window.Tesseract) return Promise.resolve();
+  return new Promise((ok, no)=>{ const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'; sc.onload = ()=> window.Tesseract ? ok() : no(new Error('글자 인식 도구를 못 불러왔어요')); sc.onerror = ()=> no(new Error('글자 인식 도구를 못 불러왔어요(인터넷 확인)')); document.head.appendChild(sc); });
+}
+/* 글자 인식이 잘 되게: 흑백 · 너무 작으면 키우기 · 대비 살짝 */
+function lbPrep(dataUrl){
+  return new Promise((ok, no)=>{
+    const im = new Image();
+    im.onload = ()=>{ const w0 = im.naturalWidth, h0 = im.naturalHeight, sc = Math.min(2.5, Math.max(1, 2400 / Math.max(w0, h0)));
+      const cv = document.createElement('canvas'); cv.width = Math.round(w0 * sc); cv.height = Math.round(h0 * sc);
+      const cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(im, 0, 0, cv.width, cv.height);
+      try{ const d = cx.getImageData(0, 0, cv.width, cv.height), a = d.data; for(let i = 0; i < a.length; i += 4){ let g = 0.299*a[i] + 0.587*a[i+1] + 0.114*a[i+2]; g = Math.max(0, Math.min(255, (g - 128) * 1.35 + 140)); a[i] = a[i+1] = a[i+2] = g; } cx.putImageData(d, 0, 0); }catch(e){}
+      ok(cv); };
+    im.onerror = ()=> no(new Error('사진 형식을 열 수 없어요(PDF는 아직 읽지 못해요)'));
+    im.src = dataUrl;
+  });
+}
+/* 줄 단위로 항목 이름 → 그 뒤의 첫 결과값(참고치 범위·25-OH 같은 이름 숫자는 건너뜀) */
+function lbParse(lines){
+  const found = {}, src = {}, low = {}; let examDate = '';
+  const num = /(^|[^\w.\/-])([<>]?\s?\d{1,5}(?:[.,]\d{1,3})?)(?![\d.,])(?!\s*(?:-|~|–)\s*\d)(?!\s*-\s*[A-Za-z])(?!\s*(?:세|yr|y\b|개월))/;
+  lines.forEach(L=>{
+    const t = String(L.text || '').replace(/\s+/g, ' ').trim(); if(!t) return;
+    if(!examDate){ const dm = t.match(/(?:검사일|채취일|접수일|보고일|Date)?[^\d]{0,12}(20\d{2})\s*[-.\/년]\s*(\d{1,2})\s*[-.\/월]\s*(\d{1,2})/); if(dm && /검사|채취|접수|일자|Date/i.test(t)) examDate = dm[1] + '-' + String(dm[2]).padStart(2,'0') + '-' + String(dm[3]).padStart(2,'0'); }
+    LAB_PATTERNS.forEach(pt=>{
+      if(found[pt.key] != null) return;
+      const m = t.match(pt.re); if(!m) return;
+      if(pt.key === 'hb' && /A1C/i.test(t)) return;
+      if((pt.key === 'lhPart' || pt.key === 'fshPart') && /peak|최고/i.test(t)) return;
+      const rest = t.slice((m.index || 0) + m[0].length);
+      const v = rest.replace(/\([^)]*\)/g, ' ').match(num); if(!v) return;
+      found[pt.key] = v[2].replace(',', '.').replace(/\s/g, ''); src[pt.key] = t; if((L.confidence || 100) < 75) low[pt.key] = 1;
+    });
+  });
+  if(!examDate){ const all = lines.map(l=>l.text).join(' '); const dm = all.match(/(20\d{2})\s*[-.\/]\s*(\d{1,2})\s*[-.\/]\s*(\d{1,2})/); if(dm) examDate = dm[1] + '-' + String(dm[2]).padStart(2,'0') + '-' + String(dm[3]).padStart(2,'0'); }
+  if(examDate && isNaN(new Date(examDate + 'T00:00:00'))) examDate = '';
+  // 조각 → 기록 칸(엑셀 인식과 같은 모양)
+  const vals = combineLabFound(found), srcBy = {}, lowBy = {};
+  const parts = { thyroid:['tshPart','ft4Part'], tchdl:['tcPart','hdlPart'], lhfsh:['lhPart','fshPart'], hormone:['e2Part','testoPart'], traceelem:['caPart','pPart','znPart','mgPart'] };
+  Object.keys(vals).forEach(k=>{ const ks = parts[k] || [k]; srcBy[k] = ks.map(x=>src[x]).filter(Boolean).join(' / '); if(ks.some(x=>low[x])) lowBy[k] = 1; });
+  return { vals, src: srcBy, low: lowBy, examDate };
+}
+async function lbRun(again){
+  if(!LB.img || LB.busy) return;
+  if(again && Object.keys(LB.vals).length && !confirm('지금 칸의 내용을 지우고 사진에서 다시 읽을까요?')) return;
+  const rowId = LB.rowId; LB.busy = true; LB.err = ''; LB.prog = '글자 인식 도구 준비 중…'; lbRender();
+  try{
+    await lbLoadTess();
+    const cv = await lbPrep(LB.img);
+    const res = await Tesseract.recognize(cv, 'kor+eng', { logger: m=>{ if(LB.rowId !== rowId) return; if(m.status === 'recognizing text'){ LB.prog = '사진 글자 읽는 중… ' + Math.round((m.progress||0)*100) + '%'; } else if(/load|init/.test(m.status||'')) LB.prog = '글자 인식 도구 준비 중… (처음 한 번만 조금 걸려요)'; const el = document.getElementById('lbProg'); if(el) el.textContent = LB.prog; } , tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
+    if(LB.rowId !== rowId) return;
+    const lines = (res.data.lines || []).map(l=>({ text: l.text, confidence: l.confidence }));
+    LB.raw = lines.map(l=>l.text.trim()).filter(Boolean).join('\n');
+    const r = lbParse(lines);
+    Object.assign(LB, { vals: r.vals, src: r.src, low: r.low, examDate: r.examDate });
+    if(!Object.keys(r.vals).length) LB.err = '사진에서 아는 항목(IGF-1, TSH, Vit D 등)을 찾지 못했어요. 사진이 흐리거나 기울었으면 다시 찍어 받거나, 아래 칸에 직접 적어 주세요. (읽은 글자 전체는 맨 아래에)';
+    lbKeep();
+  }catch(e){ LB.err = '읽지 못했어요: ' + (e.message || e); }
+  finally{ if(LB.rowId === rowId){ LB.busy = false; LB.prog = ''; lbRender(); } }
+}
+function lbSet(k, v){ LB.vals[k] = v; delete LB.low[k]; lbKeep(); }
+function lbRender(){
+  const box = document.getElementById('lbBox'); if(!box) return;
+  const narrow = window.innerWidth < 760, n = Object.keys(LB.vals).filter(k=>String(LB.vals[k]||'').trim()).length;
+  const pic = LB.img ? `<img src="${LB.img}" alt="혈액검사 결과지" onclick="openLightbox('${fileUrl(LB.fileId,'w2000')}')" style="width:100%;max-height:${narrow ? '34vh' : '76vh'};object-fit:contain;background:#f3f3f3;border-radius:8px;cursor:zoom-in;border:1px solid var(--border);"><div style="font-size:11px;color:var(--secondary);margin-top:4px;">사진을 누르면 크게(확대·이동) 볼 수 있어요.</div>` : `<div style="padding:40px;text-align:center;color:var(--secondary);">${LB.err ? '' : '사진 불러오는 중…'}</div>`;
+  const rowsH = LB_FIELDS.map(([k, lab])=>{ const v = LB.vals[k] != null ? String(LB.vals[k]) : '', got = !!LB.src[k], lo = !!LB.low[k];
+    return `<div style="display:grid;grid-template-columns:110px 1fr;gap:6px;align-items:start;margin-bottom:6px;${got ? '' : 'opacity:.75;'}"><label style="font-size:12px;font-weight:700;padding-top:7px;">${escapeHtml(lab)}${lo ? ' <span title="흐리게 읽힘" style="color:var(--danger);">●</span>' : ''}</label>
+      <div><input type="text" value="${escapeHtml(v)}" oninput="lbSet('${k}', this.value)" style="width:100%;padding:6px 8px;border:1px solid ${got ? (lo ? 'var(--danger)' : '#E0B84B') : 'var(--border)'};border-radius:6px;background:${got ? '#FFF8E1' : '#fff'};font-size:14px;">
+      ${got ? `<div style="font-size:10.5px;color:var(--secondary);margin-top:2px;">읽은 줄: ${escapeHtml(LB.src[k])}</div>` : ''}</div></div>`; }).join('');
+  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h3 style="margin:0;font-size:16px;">🔎 혈액검사 결과지 — 수치 확인</h3><button class="modal-close" onclick="lbClose()">✕</button></div>
+    <div style="font-size:12px;color:var(--secondary);margin-bottom:8px;">사진에서 읽은 값이 <span style="background:#FFF8E1;border:1px solid #E0B84B;padding:0 4px;border-radius:4px;">노란 칸</span>에 들어가요. <b>사진과 한 칸씩 맞춰 보고</b> 고친 뒤 「기록 화면에 넣기」를 누르면, 평소 기록 수정 화면에 채워져서 저장 전에 한 번 더 볼 수 있어요. <span style="color:var(--danger);">●</span> = 흐리게 읽힌 값.</div>
+    ${LB.err ? `<div style="background:#FDECEC;color:var(--danger);padding:8px 10px;border-radius:8px;font-size:12px;margin-bottom:8px;">${escapeHtml(LB.err)}</div>` : ''}
+    ${LB.busy ? `<div id="lbProg" style="background:#EAF1FB;color:#1F5FA8;padding:8px 10px;border-radius:8px;font-size:12px;margin-bottom:8px;">${escapeHtml(LB.prog || '읽는 중…')}</div>` : ''}
+    <div style="display:grid;grid-template-columns:${narrow ? '1fr' : '1.1fr 1fr'};gap:14px;">
+      <div>${pic}</div>
+      <div>
+        <div style="display:grid;grid-template-columns:110px 1fr;gap:6px;align-items:center;margin-bottom:8px;"><label style="font-size:12px;font-weight:700;">검사일</label><input type="date" value="${escapeHtml(LB.examDate || LB.date || '')}" onchange="LB.examDate=this.value;lbKeep()" style="padding:6px 8px;border:1px solid ${LB.examDate ? '#E0B84B' : 'var(--border)'};border-radius:6px;background:${LB.examDate ? '#FFF8E1' : '#fff'};"></div>
+        ${rowsH}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+          <button class="btn btn-primary" ${LB.busy ? 'disabled' : ''} onclick="lbApply()">✅ 확인 — 기록 화면에 넣기 (${n}개)</button>
+          <button class="btn btn-outline" ${LB.busy || !LB.img ? 'disabled' : ''} onclick="lbRun(true)">🔁 다시 읽기</button>
+        </div>
+        ${LB.raw ? `<details style="margin-top:10px;"><summary style="font-size:12px;cursor:pointer;color:var(--secondary);">사진에서 읽은 글자 전체 보기</summary><pre style="white-space:pre-wrap;font-size:11px;background:#f7f7f7;padding:8px;border-radius:6px;max-height:30vh;overflow:auto;">${escapeHtml(LB.raw)}</pre></details>` : ''}
+      </div>
+    </div>`;
+}
+function lbApply(){
+  const p = getPatient(currentPatientId); if(!p) return;
+  const vals = {}; Object.keys(LB.vals).forEach(k=>{ const v = String(LB.vals[k]||'').trim(); if(v) vals[k] = v; });
+  if(!Object.keys(vals).length && !confirm('채울 값이 없어요. 그래도 기록 화면을 열까요?')) return;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(LB.examDate || '') ? LB.examDate : (LB.date || todayStr());
+  lbClose();
+  openRecordFromInbox(LB.rowId, date);
+  const filled = [], kept = [];
+  Object.keys(vals).forEach(k=>{ const el = document.getElementById('r_' + k); if(!el) return; const cur = String(el.value||'').trim(); if(cur && cur !== vals[k]) kept.push(k + ' ' + cur + ' → ' + vals[k]); el.value = vals[k]; el.style.background = '#FFF8E1'; el.style.borderColor = '#E0B84B'; filled.push(k); });
+  const st = document.getElementById('r_labExcelStatus');
+  if(st){ st.textContent = `📷 결과지 사진에서 ${filled.length}개 칸을 채웠어요 (노란 칸) — 사진과 맞는지 보고 저장해 주세요.` + (kept.length ? ` 원래 있던 값을 바꾼 칸: ${kept.join(', ')}` : ''); st.style.color = 'var(--ok)'; }
+  try{ const f = document.getElementById('r_' + filled[0]); if(f) f.scrollIntoView({ block:'center' }); }catch(e){}
 }
 function fvCur(){ return getPatient(currentPatientId); }
 async function fvDownloadReport(){
@@ -12786,13 +12922,13 @@ function vcAutoHtml(p, plan, rows, tz){
     let h = pick ? `<div class="vc-st ok">✅ 보호자가 골랐어요: ${both(pick.t.iso)} — 곧 확정으로 바뀌어요</div>`
                  : `<div class="vc-st wait">🟢 보호자 예약 열림 — ${escapeHtml(vcAvailText())} 중 <b>${(plan.slots||[]).length}칸</b> (${fmtDate(plan.from)} ~ ${fmtDate(plan.to)})<br>보호자가 앱에서 고르면 자동으로 확정돼요.</div>`;
     asks.forEach(x=>{ const txt = String(x.r.question||'').split('\n').slice(1).filter(l=>!/^\[cp:/.test(l)).join(' ').trim(); h += `<div class="vc-st bad">💬 보호자가 다른 시간을 원해요: ${escapeHtml(txt||'-')} — 아래 「예외」로 직접 후보를 보내 주세요.</div>`; });
-    return h + `<div class="vc-row"><button class="btn btn-primary vc-sm" onclick="vcShare('${p.id}','open')">📨 예약 안내 보내기</button><button class="btn btn-outline vc-sm" onclick="vcCancel('${p.id}')">예약 닫기</button></div>`;
+    return h + `<div class="vc-row"><button class="btn btn-primary vc-sm" onclick="vcShare('${p.id}','open')">📨 예약 안내 보내기</button><button class="btn btn-outline vc-sm" onclick="vcEdit('${p.id}')">✏️ 예약 변경</button><button class="btn btn-outline vc-sm" onclick="vcCancel('${p.id}')">예약 닫기</button></div>`;
   }
-  if(plan && plan.status === 'proposed') return vcStatusHtml(p, plan, rows, tz);
+  if(plan && plan.status === 'proposed') return vcStatusHtml(p, plan, rows, tz) + `<div class="vc-row"><button class="btn btn-outline vc-sm" onclick="vcEdit('${p.id}')">✏️ 예약 변경 · 직접 확정</button></div>`;
   if(plan && plan.status === 'confirmed' && plan.slot && Date.parse(plan.slot) > Date.now() - 14*864e5) return vcStatusHtml(p, plan, rows, tz);
   const nx = vcNext(p), od = nx ? vcAddDays(nx, -VC_AVAIL.openBefore) : '';
   return `<div class="vc-st">${nx ? `다음 화상통화 예정일 <b>${fmtDate(nx)}</b> — ${od > todayStr() ? fmtDate(od) + '에' : '곧'} 보호자 앱에 예약이 자동으로 열려요 (${escapeHtml(vcAvailText())}).` : '다음 화상통화 예정일이 없어요.'}${plan && plan.status==='cancelled' ? '<br><span class="vc-dim">예약을 닫아 두셨어요 — 다시 열 때까지 자동으로 열리지 않아요.</span>' : ''}</div>
-    <div class="vc-row"><button class="btn btn-outline vc-sm" onclick="vcOpenNow('${p.id}')">🟢 지금 예약 열기</button></div>`;
+    <div class="vc-row"><button class="btn btn-outline vc-sm" onclick="vcOpenNow('${p.id}')">🟢 지금 예약 열기</button><button class="btn btn-outline vc-sm" onclick="vcEdit('${p.id}')">✏️ 시간 직접 정하기</button></div>`;
 }
 async function vcRender(p){
   const box = document.getElementById('vcBox'); if(!box || !p) return;
@@ -12820,7 +12956,7 @@ async function vcRender(p){
   box.innerHTML = `<div class="vc-card">
     <div class="vc-h">📅 화상통화 일정 <button class="btn btn-outline vc-sm" onclick="vcSummary('${p.id}')">📋 통화 전 한눈에 보기</button></div>
     ${vcAutoHtml(p, plan, rows, tz)}
-    ${plan && plan.status==='confirmed' ? `<div class="vc-row"><button class="btn btn-primary vc-sm" onclick="vcFinish('${p.id}')">✅ 통화 마침</button><button class="btn btn-outline vc-sm" onclick="vcShare('${p.id}','confirm')">✉️ 확정 안내 보내기</button><button class="btn btn-outline vc-sm" onclick="vcShare('${p.id}','remind')">🔔 알림 보내기</button>${/^https?:/.test(plan.link||link)?`<a class="btn btn-outline vc-sm" href="${escapeHtml(plan.link||link)}" target="_blank" rel="noopener">🎥 통화 열기</a>`:''}<button class="btn btn-outline vc-sm" onclick="vcCancel('${p.id}')">취소</button></div>` : ''}
+    ${plan && plan.status==='confirmed' ? `<div class="vc-row"><button class="btn btn-primary vc-sm" onclick="vcFinish('${p.id}')">✅ 통화 마침</button><button class="btn btn-outline vc-sm" onclick="vcEdit('${p.id}')">✏️ 시간 변경</button><button class="btn btn-outline vc-sm" onclick="vcShare('${p.id}','confirm')">✉️ 확정 안내 보내기</button><button class="btn btn-outline vc-sm" onclick="vcShare('${p.id}','remind')">🔔 알림 보내기</button>${/^https?:/.test(plan.link||link)?`<a class="btn btn-outline vc-sm" href="${escapeHtml(plan.link||link)}" target="_blank" rel="noopener">🎥 통화 열기</a>`:''}<button class="btn btn-outline vc-sm" onclick="vcCancel('${p.id}')">취소</button></div>` : ''}
     <details class="vc-new"><summary>✋ 예외: 가능 시간 밖으로 직접 후보 보내기</summary>
       <div class="vc-row"><label class="vc-lab">보호자 시간대</label><select onchange="vcSetTz('${p.id}',this.value)"><option value="">— 골라 주세요 —</option>${opts}</select>${tz?`<span class="vc-dim">현지 지금 ${escapeHtml(nowLocal)}</span>`:'<span class="vc-st bad" style="padding:2px 8px;">시간대를 골라야 현지 시각이 보여요</span>'}</div>
       <div class="vc-row"><label class="vc-lab">날짜 (한국)</label><input type="date" value="${d.date}" min="${todayStr()}" onchange="vcSetDate('${p.id}',this.value)"><label class="vc-lab">통화 길이</label><select onchange="VC.draft['${p.id}'].dur=+this.value">${[15,20,30,40].map(n=>`<option value="${n}"${n===d.dur?' selected':''}>${n}분</option>`).join('')}</select></div>
@@ -12856,6 +12992,73 @@ async function vcPropose(id){
   d.slots = [];
   await vcRender(p);
   vcShare(id, 'propose', plan);
+}
+/* ✏️ 원장님이 직접 예약 바꾸기 — ① 빈 칸(또는 가능 시간 밖 직접 입력)을 골라 바로 확정 ② 열린 예약의 기간 바꾸기 */
+const VCE = { id:'', date:'', tm:'', dur:20, from:'', to:'' };
+async function vcEdit(id){
+  const p = getPatient(id); if(!p) return;
+  let rows = []; try{ rows = await vcFetchRows(true); }catch(e){ alert(e.message || '서버 연결 오류'); return; }
+  const plan = vcPlanOf(rows, p.accessCode);
+  const tmr = vcAddDays(todayStr(), 1);
+  Object.assign(VCE, { id, date:'', tm:'', dur:(plan && plan.dur) || VC_AVAIL.dur, from:(plan && plan.from && plan.from >= tmr) ? plan.from : tmr, to:(plan && plan.to) || vcAddDays(tmr, 27), rows });
+  if(VCE.to < VCE.from) VCE.to = vcAddDays(VCE.from, 20);
+  vcEditRender();
+}
+function vcEditRender(){
+  const p = getPatient(VCE.id); if(!p) return;
+  const rows = VCE.rows || [], plan = vcPlanOf(rows, p.accessCode), tz = vcGuessTz(p, rows);
+  const both = iso => `${vcFmt(iso,'Asia/Seoul')} 서울${tz && tz !== 'Asia/Seoul' ? ' · 현지 ' + vcFmt(iso, tz) : ''}`;
+  const tmr = vcAddDays(todayStr(), 1), end = vcAddDays(tmr, 55);
+  const free = vcAvailSlots(tmr, end, vcTaken(rows, p.accessCode));
+  const byDay = {}; free.forEach(iso=>{ const d = vcDay(iso, 'Asia/Seoul'); (byDay[d] = byDay[d] || []).push(iso); });
+  const cur = plan && plan.status==='confirmed' && plan.slot ? plan.slot : '';
+  const days = Object.keys(byDay).sort().map(d=>`<div style="margin:6px 0;"><div class="vc-dim" style="font-weight:700;">${fmtDate(d)} (${['일','월','화','수','목','금','토'][new Date(d+'T00:00:00Z').getUTCDay()]})</div><div class="vc-chips">${byDay[d].map(iso=>`<button type="button" class="vc-chip ${iso===cur?'on':'good'}" onclick="vcEditPick('${iso}')" title="${escapeHtml(both(iso))}">${vcFmt(iso,'Asia/Seoul','ko-KR',{month:undefined,day:undefined,weekday:undefined})}${tz && tz!=='Asia/Seoul' ? `<small>${escapeHtml(vcFmt(iso, tz, 'ko-KR', { month:undefined, day:undefined, weekday: vcDay(iso, tz) !== d ? 'short' : undefined }))}</small>` : ''}</button>`).join('')}</div></div>`).join('');
+  const manIso = VCE.date && VCE.tm ? vcKstIso(VCE.date, VCE.tm) : '';
+  const clash = manIso ? vcTaken(rows, p.accessCode).some(x=>Math.abs(x.t - Date.parse(manIso)) < Math.max(x.d, VCE.dur)*60000) : false;
+  let ov = document.getElementById('vcEditOv');
+  if(!ov){ ov = document.createElement('div'); ov.id = 'vcEditOv'; ov.className = 'modal-ov'; ov.onclick = e=>{ if(e.target===ov) ov.classList.remove('open'); }; document.body.appendChild(ov); }
+  const st = !plan || plan.status==='cancelled' ? '잡힌 예약 없음' : plan.status==='confirmed' ? '✅ 확정: ' + both(plan.slot) : plan.status==='open' ? `🟢 예약 열림 (${fmtDate(plan.from)} ~ ${fmtDate(plan.to)}, ${(plan.slots||[]).length}칸)` : plan.status==='proposed' ? '⏳ 후보 보내고 기다리는 중' : plan.status;
+  ov.innerHTML = `<div class="modal" style="max-width:640px;"><div class="modal-head"><h3>✏️ 예약 변경 — ${escapeHtml(p.name||'')}</h3><button class="modal-close" onclick="document.getElementById('vcEditOv').classList.remove('open')">✕</button></div>
+    <div class="vc-st">지금: ${escapeHtml(st)}${tz ? ` <span class="vc-dim">(보호자 시간대 ${escapeHtml(vcTzLabel(tz))})</span>` : ''}</div>
+    <div class="vc-h" style="margin-top:10px;">① 시간 골라 바로 확정</div>
+    <div class="vc-dim">비어 있는 칸(${escapeHtml(vcAvailText())}, 다른 아이 예약 제외)이에요. 누르면 이 시간으로 확정되고 보호자 앱에도 바로 바뀌어 보여요.</div>
+    <div style="max-height:38vh;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:4px 8px;margin-top:6px;">${days || '<span class="vc-dim">앞으로 8주 안에 빈 칸이 없어요 — 아래에서 직접 넣어 주세요.</span>'}</div>
+    <div class="vc-row" style="margin-top:8px;"><label class="vc-lab">가능 시간 밖 직접</label><input type="date" min="${todayStr()}" value="${VCE.date}" onchange="VCE.date=this.value;vcEditRender()"><input type="time" step="300" value="${VCE.tm}" onchange="VCE.tm=this.value;vcEditRender()"><label class="vc-lab">길이</label><select onchange="VCE.dur=+this.value;vcEditRender()">${[15,20,30,40].map(n=>`<option value="${n}"${n===VCE.dur?' selected':''}>${n}분</option>`).join('')}</select>
+      <button class="btn btn-primary vc-sm" ${manIso ? '' : 'disabled'} onclick="vcEditPick('${manIso}')">이 시간으로 확정</button></div>
+    ${manIso ? `<div class="vc-dim">${escapeHtml(both(manIso))}${clash ? ' — <b style="color:var(--danger);">⚠️ 다른 아이 통화와 겹쳐요</b>' : ''}</div>` : ''}
+    ${plan && plan.status==='open' ? `<div class="vc-h" style="margin-top:12px;">② 열린 예약 기간 바꾸기</div>
+    <div class="vc-row"><input type="date" min="${tmr}" value="${VCE.from}" onchange="VCE.from=this.value"> ~ <input type="date" min="${tmr}" value="${VCE.to}" onchange="VCE.to=this.value"><button class="btn btn-outline vc-sm" onclick="vcEditRange()">기간 바꾸기</button></div>
+    <div class="vc-dim">보호자 앱에 보이는 고를 수 있는 칸이 이 기간으로 바뀌어요(확정은 보호자가 골라야).</div>` : ''}
+    <div class="vc-dim" id="vcEditMsg" style="margin-top:8px;"></div></div>`;
+  ov.classList.add('open');
+}
+async function vcEditPick(iso){
+  const p = getPatient(VCE.id); if(!p || !iso) return;
+  const rows = VCE.rows || [], tz = vcGuessTz(p, rows), t0 = Date.parse(iso);
+  if(t0 < Date.now()){ alert('지난 시간이에요.'); return; }
+  const clash = patients.find(o=>{ if(o===p || !o.accessCode) return false; const op = vcPlanOf(rows, o.accessCode); return op && op.status==='confirmed' && op.slot && Math.abs(Date.parse(op.slot) - t0) < Math.max(VCE.dur, op.dur||20)*60000; });
+  const both = `${vcFmt(iso,'Asia/Seoul')} 서울${tz && tz !== 'Asia/Seoul' ? ' (현지 ' + vcFmt(iso, tz) + ')' : ''}`;
+  if(!confirm(`${p.name} 화상통화를\n${both}, ${VCE.dur}분으로 확정할까요?` + (clash ? `\n\n⚠️ ${clash.name} 통화와 겹쳐요.` : '') + '\n\n보호자 앱에도 바로 바뀌어 보여요. 다음 화면에서 확정 안내를 보낼 수 있어요.')) return;
+  const m = document.getElementById('vcEditMsg'); if(m) m.textContent = '저장 중…';
+  const old = vcPlanOf(rows, p.accessCode) || {};
+  const plan = Object.assign({}, old, { v:1, ver: Date.now().toString(36), status:'confirmed', slot: iso, dur: VCE.dur, link: old.link || vcLinkOf(p), line: vcLineId(), tz: tz || old.tz || '', pickTz: tz || old.pickTz || '', pickedAt: new Date().toISOString(), by:'의사', changedBy:'의사', taken:0, clash:'', prevSlot: old.status==='confirmed' ? (old.slot||'') : '' });
+  delete plan._rowId;
+  try{ await vcSavePlan(p, plan); }catch(e){ if(m) m.textContent = '❌ ' + (e.message || '저장 실패'); return; }
+  document.getElementById('vcEditOv').classList.remove('open');
+  await vcRender(p); try{ vcDash(); }catch(e){}
+  vcShare(p.id, 'confirm', plan);
+}
+async function vcEditRange(){
+  const p = getPatient(VCE.id); if(!p) return;
+  const tmr = vcAddDays(todayStr(), 1); let from = VCE.from < tmr ? tmr : VCE.from, to = VCE.to;
+  if(!from || !to || to < from){ alert('기간을 확인해 주세요.'); return; }
+  const rows = VCE.rows || [], plan = vcPlanOf(rows, p.accessCode); if(!plan || plan.status !== 'open') return;
+  const slots = vcAvailSlots(from, to, vcTaken(rows, p.accessCode));
+  if(!slots.length && !confirm('이 기간에는 빈 칸이 없어요. 그래도 바꿀까요?')) return;
+  Object.assign(plan, { from, to, slots, by:'의사' }); delete plan._rowId;
+  try{ await vcSavePlan(p, plan); }catch(e){ alert('저장하지 못했어요: ' + (e.message||'')); return; }
+  document.getElementById('vcEditOv').classList.remove('open');
+  vcRender(p); try{ vcDash(); }catch(e){}
 }
 async function vcCancel(id){
   const p = getPatient(id); if(!p || !confirm(p.name + ' 화상통화 일정을 취소할까요? 보호자 화면에서도 사라져요.')) return;

@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <script>window.JRD_BUILD='20261101a';</script>
+<script src="shared/zoomview.js?v=20261207a"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>자라다케어 · 환아 안내</title>
@@ -1838,14 +1839,18 @@ function renderPastFileGrid(rows, elId){
     </div>`;
   }).join('');
 }
+/* 🔍 사진 크게 보기 — 판독 없이 확대만 (shared/zoomview.js). 먼저 받은 사진을 띄우고, 더 선명한 원본이 오면 같은 자리에서 바꿔요. */
 async function openLightbox(url){
   if(!url) return;
-  try{ url = await resolveFileUrl(url); }catch(e){ return; }
-  const img = document.getElementById('lightboxImg');
-  img.src = url;
-  img.style.transform = 'scale(1)';
-  img.dataset.zoomed = '0';
-  document.getElementById('lightboxOv').classList.add('open');
+  if(!window.JZoom){ try{ url = await resolveFileUrl(url); }catch(e){ return; } window.open(url, '_blank'); return; }
+  JZoom.open(''); JZoom.msg('사진을 불러오는 중…');
+  const hi = /\?sz=w\d+$/.test(url) ? url.replace(/\?sz=w\d+$/, '?sz=w4000') : '';
+  let shown = false;
+  try{ const lo = await resolveFileUrl(url); if(!JZoom.isOpen()) return; JZoom.swap(lo); shown = true; JZoom.msg(hi ? '더 선명한 원본 받는 중…' : ''); }
+  catch(e){ if(!hi){ JZoom.msg('사진을 불러오지 못했어요' + (e && e.message ? ': ' + e.message : '')); return; } }
+  if(!hi) return;
+  try{ const big = await resolveFileUrl(hi); if(!JZoom.isOpen()) return; JZoom.swap(big); JZoom.msg(''); }
+  catch(e){ JZoom.msg(shown ? '' : '사진을 불러오지 못했어요'); }
 }
 function closeLightbox(){
   document.getElementById('lightboxOv').classList.remove('open');
