@@ -603,7 +603,7 @@ body.mrep .tabs button{flex:none}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="shared/report-i18n.js?v=20261128a"></script>
-<script src="shared/chart-common.js?v=20261205c"></script>
+<script src="shared/chart-common.js?v=20261207a"></script>
 <script>
 /* ---------- 단계·공간 정의 ---------- */
 const STEPS=[
@@ -3957,7 +3957,7 @@ function act(kind){
     });
   }).catch(function(){say('파일을 만들지 못했습니다. 인터넷 연결을 확인해 주세요.');return false});
 }
-return{RLANGS:RLANGS,RLNAME:RLNAME,setTr:setTr,prep:prep,trLeft:trLeft,setM:setM,act:act,build:build,compute:compute,pagesHTML:pagesHTML,paint:paint,fit:fit,parsePast:parsePast,pdfOf:pdfOf,saveBlob:saveBlob,guideUrl:guideUrl,vidNos:vidNos};
+return{lms:getLMS,RLANGS:RLANGS,RLNAME:RLNAME,setTr:setTr,prep:prep,trLeft:trLeft,setM:setM,act:act,build:build,compute:compute,pagesHTML:pagesHTML,paint:paint,fit:fit,parsePast:parsePast,pdfOf:pdfOf,saveBlob:saveBlob,guideUrl:guideUrl,vidNos:vidNos};
 })();
 /* 🌐 영어 리포트: 원장이 쓴 자유 문장은 서버 번역(translate)으로 옮깁니다 */
 GR.setTr(function(texts,m){return api({action:'translate',pid:(m&&m.st.pid)||'flow',lang:(m&&m.st.lang)||'en',texts:texts}).then(function(j){return j&&j.status==='ok'&&Array.isArray(j.texts)?j.texts:null})});
@@ -4514,6 +4514,7 @@ async function runFor(id,text,useAI,opt){
       }catch(e){}
     }
     var par=findParents(text),it=v.intake||{};g.fh=par.fh||it.fatherH||'';g.mh=par.mh||it.motherH||'';
+    text=fvBaFix(text,g.sex);   // 골연령은 표의 가장 최근 값으로(#CA/BA의 처음 값 말고) + 그 기준 예측 성인키
     var add=splitAdded(text),draft=localDraft(text,add,date),A=null,warn='';
     g.src=opt.src||srcOf(text,parsed,add,date);g.srcAt=Date.now();
     /* 진료 전 차트 기억 / 진료 후엔 새로 들어간 줄을 AI에 먼저 알려 줌 */

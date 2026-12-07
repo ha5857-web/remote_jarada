@@ -1696,7 +1696,7 @@
 
 <script src="shared/fv-common.js?v=20261120k"></script>
 <script src="shared/report-i18n.js?v=20261128a"></script>
-<script src="shared/chart-common.js?v=20261205c"></script>
+<script src="shared/chart-common.js?v=20261207a"></script>
 <script src="shared/zoomview.js?v=20261207a"></script>
 <script>
 
@@ -3820,7 +3820,7 @@ function fvGuideCompare(p){
 }
 async function fvGuideBuild(p, chartText, baseline){
   const kind = fvGuideIsFirst(p) ? 'first' : 'revisit';
-  const text = String(chartText||'').replace(/\r/g,'').trim();
+  const text = fvBaFix(String(chartText||'').replace(/\r/g,'').trim(), p.sex);   // 골연령은 표의 가장 최근 값으로(#CA/BA의 처음 값 말고)
   let add = fvSplitAdded(text, baseline, true), note = '';
   if(add.hasBase && add.count === 0) return { skip: '지난 차트와 비교해 새로 추가된 내용이 없어요' };
   if(!add.hasBase){ add = fvSplitAdded(text, '', false); note = '이전 차트가 없어 전체 차트를 기준으로 정리했어요'; }
@@ -10928,7 +10928,7 @@ function fvLoadLatestChart(){
 async function fvOrganizeChart(useAI){
   const p = fvCur(); if(!p) return; fvReadPre(p); fvReadPost(p);
   const fv = p.firstVisit, post = fv.post;
-  const text = (fv.chartPaste||'').replace(/\r/g,'').trim();
+  const text = fvBaFix((fv.chartPaste||'').replace(/\r/g,'').trim(), p.sex);
   const st = document.getElementById('fv_orgStatus');
   if(!text){ alert('진료 후 차트를 위 칸에 붙여넣어 주세요.'); return; }
   const had = ['summary','labs','xray','direction','exercise','nutrition','sleep'].some(k=>post[k]);

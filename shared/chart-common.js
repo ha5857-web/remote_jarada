@@ -195,6 +195,58 @@ function igf1Pct(sex, ageY, val){
   }
   return null;
 }
+/* ---------- 골연령은 「가장 최근」 검사값으로 ----------
+ * #CA/BA 칸은 처음 적은 골연령이 그대로 남아 있을 때가 많아요(예: 「#CA/BA: (14.10)/(12.09+3)」).
+ * 차트 아래 「등록일자 AGE BA …」 표에 더 최근 골연령(예: 2026-11-27 13.03)이 있으면 그 값과 「그때 나이」로 #CA/BA 줄을 바꾸고,
+ * 최신 골연령 기준 예측 성인키(그 날 키의 골연령 백분위가 성인까지 유지된다고 보고 계산)를 함께 적어 AI·자동 초안·IGF-1 백분위가 모두 최신 값을 쓰게 합니다.
+ * 표기: 14.05 = 14세 5개월. 「12.09+3」 같은 꼬리는 원문 그대로 둡니다. */
+function fvBaRows(text){
+  const out = [];
+  String(text||'').replace(/\r/g,'').split('\n').forEach(l=>{
+    const m = l.match(/^\s*(\d{4}-\d{2}-\d{2})\t([^\t]*)\t([^\t]*)\t?(.*)$/); if(!m) return;
+    const ageRaw = m[2].trim(), baRaw = m[3].trim(), rest = m[4] || '';
+    const bm = baRaw.match(/^(\d{1,2})\.(\d{1,2})/); if(!bm) return;
+    const baM = (+bm[1])*12 + (+bm[2]); if(+bm[2] > 11 || baM > 240) return;
+    const am = ageRaw.match(/^(\d{1,2})\.(\d{1,2})/), ageM = am && +am[2] <= 11 ? (+am[1])*12 + (+am[2]) : null;
+    const pc = [...rest.matchAll(/(\d+(?:\.\d+)?)\s*\(\s*[-\d.]+\s*\)/g)].map(x=>parseFloat(x[1]));
+    out.push({ date: m[1], ageRaw, baRaw, baM, ageM, height: pc.length > 1 ? pc[1] : null });
+  });
+  return out.sort((a,b)=> a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+}
+function fvBaYm(m){ return Math.floor(m/12) + '세' + (m%12 ? ' ' + (m%12) + '개월' : ''); }
+function fvBaPred(sex, baM, h){
+  try{
+    const lms = typeof getLMS === 'function' ? getLMS : (window.GR && typeof GR.lms === 'function' ? GR.lms : null);
+    if(!(h > 0) || baM == null || (sex !== 'M' && sex !== 'F') || !lms) return null;
+    const a = lms('height', sex, baM), ad = lms('height', sex, 227);   // 227개월 = 성인키 기준(의사 앱 ADULT_HEIGHT_AGE_MONTHS와 같음)
+    if(!a || !ad) return null;
+    const z = Math.abs(a.L) < 1e-8 ? Math.log(h/a.M)/a.S : (Math.pow(h/a.M, a.L) - 1)/(a.L*a.S);   // 골연령 시점 키의 z점수가 성인까지 유지
+    const v = Math.abs(ad.L) < 1e-8 ? ad.M*Math.exp(ad.S*z) : ad.M*Math.pow(1 + ad.L*ad.S*z, 1/ad.L);
+    const x = Math.abs(z)/Math.SQRT2, t = 1/(1 + 0.3275911*x), e = 1 - (((((1.061405429*t - 1.453152027)*t) + 1.421413741)*t - 0.284496736)*t + 0.254829592)*t*Math.exp(-x*x);
+    const pc = 50*(1 + (z < 0 ? -e : e));
+    return isFinite(v) ? { cm: Math.round(v*10)/10, pct: Math.round(pc*10)/10 } : null;
+  }catch(e){ return null; }
+}
+function fvBaFix(text, sex){
+  const t = String(text||''); const rows = fvBaRows(t); if(!rows.length) return t;
+  const last = rows[rows.length-1];
+  const prev = rows.slice(0, -1).reverse().find(r=> r.baRaw !== last.baRaw) || null;
+  const lines = t.split('\n');
+  const ci = lines.findIndex(l=>/^\s*[#＃]\s*CA\s*\/\s*BA/i.test(l));
+  const oldBa = ci >= 0 ? ((lines[ci].match(/\/\s*\(?\s*([\d.]+(?:\s*\+\s*\d+)?)/)||[])[1] || '') : '';
+  const ca = last.ageRaw || ((ci >= 0 && (lines[ci].match(/CA\s*\/\s*BA[:\s]*\(?\s*([\d.]+)/i)||[])[1]) || '');
+  const pred = fvBaPred(sex, last.baM, last.height);
+  const d = last.ageM != null ? last.baM - last.ageM : null;
+  const rel = d == null ? '' : Math.abs(d) < 1 ? ' → 실제 나이와 거의 같아요' : ` → 실제 나이보다 ${Math.abs(d) >= 12 ? Math.floor(Math.abs(d)/12) + '년' + (Math.abs(d)%12 ? ' ' + Math.abs(d)%12 + '개월' : '') : Math.abs(d) + '개월'} ${d < 0 ? '어려요(느려요)' : '많아요(빨라요)'}`;
+  const note = `#최신 골연령(꼭 이 값으로 설명): ${last.date} 검사 골연령 ${last.baRaw}(${fvBaYm(last.baM)}), 그때 실제 나이 ${last.ageRaw || '?'}${last.ageM != null ? '(' + fvBaYm(last.ageM) + ')' : ''}${rel}.`
+    + (prev || (oldBa && oldBa.replace(/\s/g,'') !== last.baRaw.replace(/\s/g,'')) ? ` 이전 골연령 ${prev ? prev.baRaw + '(' + prev.date + ' 검사)' : oldBa}은 지난 값이라 지금 뼈나이로 쓰지 마세요.` : '')
+    + (pred ? ` 최신 골연령 기준 예측 성인키: 약 ${pred.cm}cm(${last.date} 키 ${last.height}cm, 골연령 기준 백분위 ${pred.pct}).` : '');
+  const caLine = `#CA/BA: ( ${ca} ) / ( ${last.baRaw} )`;
+  if(ci >= 0){ lines[ci] = caLine; lines.splice(ci + 1, 0, note); }
+  else { const ti = lines.findIndex(l=>/^\s*등록일자(\s|$)/.test(l) || /^\s*\d{4}-\d{2}-\d{2}\t/.test(l)); lines.splice(ti >= 0 ? ti : lines.length, 0, caLine, note); }
+  if(pred){ const pi = lines.findIndex(l=>/^\s*[#＃]\s*PAH/i.test(l)); if(pi >= 0 && !/최신 골연령/.test(lines[pi])) lines[pi] = lines[pi] + ` [최신 골연령(${last.date}) 기준 계산 약 ${pred.cm}cm]`; }
+  return lines.join('\n');
+}
 /* 차트 글에서 골연령(개월) 찾기 — 「CA 8.07 / BA 7.03」「BA 7.03」「골연령 7세 3개월」 (소수점 아래 = 개월) */
 function igfBaMonths(text){
   const t = String(text||''), ym = (y,m)=> (+y) > 20 ? null : (+y)*12 + (m ? +m : 0);
