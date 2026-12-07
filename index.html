@@ -781,13 +781,15 @@
   </div>
 
   <div class="cal-box" id="lifestyleNoteBox">
-    <div class="section-title" style="margin:0 0 4px;"><h2 style="font-size:13px;">📝 환자에게 남기는 노트</h2></div>
+    <div class="section-title" style="margin:0 0 4px;"><h2 style="font-size:13px;">✉️ 환자에게 메시지 보내기</h2></div>
     <p style="font-size:11px;color:var(--secondary);margin-bottom:8px;">차트 메모(특히 # Plan 부분)를 바탕으로 짧은 안내문을 뽑아드려요 — 생활습관이 아니어도 괜찮아요. 확인·수정하신 뒤 직접 눌러서 보내주세요 — 자동으로는 전송되지 않습니다.</p>
     <button class="btn btn-outline" style="font-size:11px;padding:5px 10px;margin-bottom:8px;" onclick="extractLifestyleNote()">🔍 EMR 차트에서 자동 추출</button>
     <button class="btn btn-outline" style="font-size:11px;padding:5px 10px;margin-bottom:8px;" onclick="generateLifestyleNoteAI()">🤖 AI로 작성</button>
     <textarea id="lifestyleNoteText" rows="4" placeholder="예: 비타민D 2000단위 복용, 12월 27일쯤 뼈나이 검사, 다음 진료 때 용량 조절 상의 등"></textarea>
-    <button class="btn btn-primary btn-block" style="margin-top:8px;" onclick="sendLifestyleNoteToPatient()">환아 앱으로 전송</button>
+    <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-top:8px;cursor:pointer;"><input type="checkbox" id="lifestyleNoteAlert" checked style="width:auto;margin:0;"> 📣 보낸 뒤 보호자에게 확인 알림 (국내: 카카오 알림톡 / 해외: LINE·WhatsApp 등)</label>
+    <button class="btn btn-primary btn-block" style="margin-top:8px;" onclick="sendLifestyleNoteToPatient()">환아 앱으로 메시지 보내기</button>
     <div id="lifestyleNoteStatus" style="font-size:11px;color:var(--secondary);margin-top:6px;"></div>
+    <div id="lifestyleNoteHist" style="margin-top:8px;"></div>
   </div>
 
   <div class="cal-box" id="rvReportBox" style="display:none;border-color:#C2751A;"></div>
@@ -5073,6 +5075,7 @@ function renderDetail(){
   if(lnTa) lnTa.value = '';
   const lnStatus = document.getElementById('lifestyleNoteStatus');
   if(lnStatus) lnStatus.textContent = '';
+  try{ msgRenderHist(p); }catch(e){}
   updateQueueSendBtn(p);
   updateQueueLinkBtn(p);
   renderLastChartSentNote(p);
@@ -8040,13 +8043,94 @@ async function sendLifestyleNoteToPatient(){
   if(!text){ alert('보낼 내용이 없습니다.'); return; }
   const api = getApiUrl();
   if(!api){ alert('연동 설정에서 백엔드 URL을 먼저 입력해주세요.'); return; }
-  if(!confirm('이 내용을 환아 앱에 보낼까요?\n\n' + text)) return;
+  const wantAlert = !!(document.getElementById('lifestyleNoteAlert')||{}).checked;
+  const kr = msgIsKr(p);
+  const how = !wantAlert ? '' : (kr ? (p.phone ? '\n\n→ 보낸 뒤 카카오 알림톡으로 확인 요청을 보냅니다.' : '\n\n(연락처가 없어 알림은 못 보내요)') : '\n\n→ 보낸 뒤 LINE·WhatsApp 등으로 보낼 알림 문구 창이 열립니다.');
+  if(!confirm('이 메시지를 환아 앱에 보낼까요?\n\n' + text + how)) return;
   if(!p.accessCode){ p.accessCode = genAccessCode(); savePatients(); }
   status.textContent = '전송 중…'; status.style.color='var(--secondary)';
+  const id = uid();
   try{
-    await fetch(api, { method:'POST', body: JSON.stringify({ id: uid(), pid: p.accessCode, type:'lifestyleNote', date: todayStr(), answer: text }) });
-    status.textContent = `✅ 전송 완료 (${new Date().toLocaleString('ko-KR')})`; status.style.color='var(--ok)';
-  }catch(e){ status.textContent = '전송에 실패했습니다.'; status.style.color='var(--danger)'; }
+    await fetch(api, { method:'POST', body: JSON.stringify({ id, pid: p.accessCode, type:'lifestyleNote', date: todayStr(), answer: text }) });
+  }catch(e){ status.textContent = '전송에 실패했습니다.'; status.style.color='var(--danger)'; return; }
+  const stamp = new Date().toLocaleString('ko-KR');
+  status.textContent = `✅ 앱에 전송 완료 (${stamp})`; status.style.color='var(--ok)';
+  try{ if(typeof VC==='object') VC.at = 0; }catch(e){}
+  if(wantAlert) await msgNotify(p, status, stamp);
+  setTimeout(()=>{ try{ msgRenderHist(p); }catch(e){} }, 1500);
+}
+/* 국내 번호(010… / +8210…)면 카카오 알림톡, 아니면 메신저용 문구 창 */
+function msgIsKr(p){
+  const raw = String((p && p.phone) || '').trim(), d = raw.replace(/\D/g,'');
+  if(/^\+/.test(raw)) return /^8210/.test(d);
+  if(/^01[016789]/.test(d) || /^8210/.test(d)) return true;
+  return !!(p && p.location==='domestic' && d);
+}
+function msgLink(p){ return buildPatientLinkAndMsg(p).link + '#msg'; }
+function msgAlertText(p, link){
+  const lang = p.lang || 'ko', n = p.name || '';
+  if(lang==='ko') return `[삼성자라다소아청소년과] ${n} 보호자님, 원장님 메시지가 도착했어요. 아래 링크에서 확인해 주세요.\n${link}`;
+  if(lang==='zt') return `【Samsung Jarada 小兒科】${n} 家長您好，醫師給您留了新訊息，請點以下連結查看。\n${link}`;
+  if(lang==='ja') return `【Samsung Jarada 小児科】${n}さんの保護者様、医師から新しいメッセージが届いています。下のリンクからご確認ください。\n${link}`;
+  return `[Samsung Jarada Pediatrics] Dear parent of ${n}, the doctor has sent you a new message. Please open the link below to read it.\n${link}`;
+}
+async function msgNotify(p, status, stamp){
+  const link = msgLink(p);
+  const add = (h)=>{ status.innerHTML += '<br>' + h; };
+  if(!msgIsKr(p)){ msgShareOpen(p, msgAlertText(p, link)); add('📨 알림 문구 창을 열었어요 — 메신저를 골라 보내 주세요.'); return; }
+  if(!p.phone){ add('⚠️ 연락처가 없어 알림은 못 보냈어요.'); return; }
+  add('📣 카카오 알림톡 발송 중…');
+  let ok = false, why = '';
+  try{
+    const res = await fetch(getApiUrl(), { method:'POST', body: JSON.stringify({ action:'sendalimtalk', phone: p.phone, variables: { '#{환아이름}': p.name, '#{접속링크}': link } }) });
+    const data = await res.json(); ok = data && data.status==='ok'; if(!ok) why = (data && data.message) || '알 수 없는 오류';
+  }catch(e){ why = '연결 오류'; }
+  status.innerHTML = status.innerHTML.replace(/<br>📣 카카오 알림톡 발송 중…$/, '');
+  if(ok){ add('✅ 카카오 알림톡으로 확인 요청 보냄'); try{ markLinkSent(p, '카카오 알림톡(메시지 알림)'); }catch(e){} return; }
+  const d = formatPhoneForSMS(p.phone);
+  add(`❌ 알림톡 실패: ${escapeHtml(why)} <button class="btn btn-outline" style="font-size:11px;padding:3px 8px;margin-left:4px;" onclick="window.open('sms:${d}?body='+encodeURIComponent(${escapeHtml(JSON.stringify(msgAlertText(p, link)))}),'_blank')">📱 문자로 알리기</button>`);
+}
+function msgShareOpen(p, msg){
+  const digits = String(p.phone||'').replace(/\D/g,'');
+  const subj = encodeURIComponent('[Samsung Jarada Pediatrics] New message — ' + (p.name||''));
+  let ov = document.getElementById('vcShareOv');
+  if(!ov){ ov = document.createElement('div'); ov.id = 'vcShareOv'; ov.className = 'modal-ov'; ov.onclick = e=>{ if(e.target===ov) ov.classList.remove('open'); }; document.body.appendChild(ov); }
+  ov.innerHTML = `<div class="modal"><div class="modal-head"><h3>📣 메시지 확인 알림 — ${escapeHtml(p.name||'')}</h3><button class="modal-close" onclick="document.getElementById('vcShareOv').classList.remove('open')">✕</button></div>
+    <div class="vc-dim" style="margin-bottom:6px;">메시지는 앱에 올라갔어요. 이 알림을 보내면 보호자가 링크를 눌러 바로 메시지를 열어요.</div>
+    <textarea id="vcShareText" style="width:100%;min-height:140px;font-size:13px;padding:10px;border:1px solid var(--border);border-radius:8px;font-family:inherit;" dir="auto">${escapeHtml(msg)}</textarea>
+    <div class="vc-row" style="margin-top:10px;">
+      <button class="btn btn-primary" onclick="vcShareGo('copy')">📋 복사</button>
+      <button class="btn btn-outline" onclick="vcShareGo('line')">🟢 LINE</button>
+      <button class="btn btn-outline" onclick="vcShareGo('mail','${escapeHtml(p.email||'')}','${subj}')">✉️ 이메일</button>
+      ${digits ? `<button class="btn btn-outline" onclick="vcShareGo('wa','${digits}')">💬 WhatsApp</button><button class="btn btn-outline" onclick="vcShareGo('sms','${digits}')">📱 문자</button>` : ''}
+      <button class="btn btn-outline" onclick="vcShareGo('tg')">✈️ 텔레그램</button>
+    </div></div>`;
+  ov.classList.add('open');
+}
+/* 보낸 메시지 최근 5개 + 보호자 읽음 시각 */
+async function msgRenderHist(p){
+  const box = document.getElementById('lifestyleNoteHist'); if(!box) return;
+  box.innerHTML = '';
+  if(!p || !p.accessCode || !getApiUrl()) return;
+  let rows; try{ rows = await vcFetchRows(true); }catch(e){ return; }
+  if(!getPatient(currentPatientId) || getPatient(currentPatientId).accessCode !== p.accessCode) return;
+  const mine = rows.filter(r=>r.pid===p.accessCode);
+  const notes = mine.filter(r=>r.type==='lifestyleNote').sort((a,b)=> (b.date+'|'+b.id) > (a.date+'|'+a.id) ? 1 : -1).slice(0,5);
+  if(!notes.length) return;
+  const reads = {}; mine.filter(r=>r.type==='msgRead' && r.refId).forEach(r=>{ if(!reads[r.refId] || String(r.answer||r.date) < String(reads[r.refId])) reads[r.refId] = r.answer || r.date; });
+  const fmt = v=>{ const d = new Date(v); return isNaN(d) ? String(v||'') : d.toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}); };
+  box.innerHTML = `<div style="font-size:11px;font-weight:700;color:var(--secondary);margin-bottom:4px;">보낸 메시지 (최근 ${notes.length})</div>` + notes.map(n=>{
+    const rd = reads[n.id];
+    const tag = rd ? `<span style="color:var(--ok);font-weight:700;">✓ 읽음 ${escapeHtml(fmt(rd))}</span>` : `<span style="color:var(--danger);font-weight:700;">● 안 읽음</span>`;
+    const t = String(n.answer||''); 
+    return `<div style="font-size:11px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;margin-bottom:4px;"><div style="display:flex;justify-content:space-between;gap:6px;"><span style="color:var(--secondary);">${escapeHtml(n.date||'')}</span>${tag}</div><div style="white-space:pre-wrap;margin-top:2px;">${escapeHtml(t.length>120 ? t.slice(0,120)+'…' : t)}</div>${rd ? '' : `<button class="btn btn-outline" style="font-size:10px;padding:2px 8px;margin-top:4px;" onclick="msgReNotify()">📣 다시 알림</button>`}</div>`;
+  }).join('');
+}
+async function msgReNotify(){
+  const p = getPatient(currentPatientId); if(!p) return;
+  if(!confirm(msgIsKr(p) ? '보호자에게 카카오 알림톡으로 메시지 확인 요청을 다시 보낼까요?' : '메시지 확인 알림 문구 창을 열까요?')) return;
+  const status = document.getElementById('lifestyleNoteStatus'); status.textContent = ''; status.style.color='var(--secondary)';
+  await msgNotify(p, status, '');
 }
 async function sendViaAlimtalk(){
   if(!pendingSend) return;

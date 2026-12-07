@@ -1378,12 +1378,33 @@ async function loadLifestyleNote(){
   try{
     const res = await fetch(API);
     const rows = await res.json();
-    const mine = rows.filter(r=>r.pid===PID && r.type==='lifestyleNote').sort((a,b)=> a.date < b.date ? 1 : -1);
+    const mine = rows.filter(r=>r.pid===PID && r.type==='lifestyleNote').sort((a,b)=> (b.date+'|'+b.id) > (a.date+'|'+a.id) ? 1 : -1);
     if(!mine.length){ card.style.display='none'; return; }
     const latest = mine[0];
     body.textContent = latest.answer || '';
     dateEl.textContent = fmtDate(latest.date) || '';
     card.style.display = '';
+    /* 새 메시지 표시 + 읽음 기록(의료진 화면에 「읽음」으로 보여요) */
+    const serverRead = rows.some(r=>r.pid===PID && r.type==='msgRead' && r.refId===latest.id);
+    let localRead = false; try{ localRead = !!localStorage.getItem('jrd_msgread_'+latest.id); }catch(e){}
+    let badge = document.getElementById('lifestyleNoteNew');
+    if(!badge){ badge = document.createElement('span'); badge.id='lifestyleNoteNew'; badge.style.cssText='display:inline-block;background:#E5484D;color:#fff;font-size:11px;font-weight:800;border-radius:10px;padding:2px 8px;margin-bottom:6px;'; badge.textContent='🆕 새 메시지'; card.insertBefore(badge, card.firstChild); }
+    badge.style.display = (serverRead || localRead) ? 'none' : '';
+    let older = document.getElementById('lifestyleNoteOlder');
+    if(mine.length > 1){
+      if(!older){ older = document.createElement('details'); older.id='lifestyleNoteOlder'; older.style.cssText='margin-top:8px;font-size:12px;'; card.appendChild(older); }
+      older.innerHTML = `<summary style="cursor:pointer;color:var(--secondary);">이전 메시지 ${Math.min(mine.length-1,5)}개</summary>` + mine.slice(1,6).map(m=>`<div style="border-top:1px solid #eee;padding:6px 0;"><div style="font-size:11px;color:var(--secondary);">${escapeHtml(fmtDate(m.date)||'')}</div><div style="white-space:pre-wrap;">${escapeHtml(m.answer||'')}</div></div>`).join('');
+    } else if(older) older.remove();
+    if(location.hash==='#msg'){
+      try{ if(document.getElementById('v-measure') && !document.getElementById('v-measure').classList.contains('active')) switchTab('measure'); }catch(e){}
+      setTimeout(()=>{ card.scrollIntoView({behavior:'smooth', block:'center'}); card.style.transition='box-shadow .4s'; card.style.boxShadow='0 0 0 3px #E5484D'; setTimeout(()=>{ card.style.boxShadow=''; }, 2500); }, 400);
+    }
+    if(!serverRead && !localRead){
+      try{ localStorage.setItem('jrd_msgread_'+latest.id, '1'); }catch(e){}
+      const n = new Date(), pad = x=>String(x).padStart(2,'0');
+      const at = `${n.getFullYear()}-${pad(n.getMonth()+1)}-${pad(n.getDate())}T${pad(n.getHours())}:${pad(n.getMinutes())}`;
+      fetch(API, { method:'POST', body: JSON.stringify({ id: uid(), pid: PID, type:'msgRead', refId: latest.id, date: todayStr(), answer: at }) }).catch(()=>{});
+    }
   }catch(err){ card.style.display='none'; }
 }
 function youtubeThumbUrl(link){
