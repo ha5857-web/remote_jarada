@@ -245,7 +245,7 @@ function open(id,fromHash){const n=byId[id];if(!n)return;sel=n;cat=-1;
  sheet.innerHTML=`<div class="grab"></div>
  <div class="sh-top"><i></i>${esc(c.name)} · ${esc(n.id)}<button class="x" id="x" aria-label="إغلاق">×</button></div>
  <h2>${esc(n.q)}</h2><p class="ans">${esc(n.sub)}</p>
- <div class="vid">${ready?`<button type="button" class="dv" data-d="${DRV[n.id]}" style="background-image:url(${VIDEO_BASE}node_${n.id}.jpg)" aria-label="فيديو شرح د. ها جيه ووك"><span class="pb"></span></button>`:`<div class="pl"><div class="pb"></div><b>فيديو شرح الطبيب قيد الإعداد</b><span>نحو دقيقة و30 ثانية · قريبًا يمكنك مشاهدته هنا</span></div><div class="doc">د. ها جيه ووك · عيادة سامسونغ جارادا لطب الأطفال</div>`}</div>
+ <div class="vid">${ready?`<video controls playsinline preload="none" poster="${VIDEO_BASE}node_${n.id}.jpg" src="https://ha5857-web.github.io/jarada-videos/qmap/ar/node_${n.id}_ar.mp4" aria-label="فيديو شرح د. ها جيه ووك" onerror="var f=document.createElement('iframe');f.src='https://drive.google.com/file/d/${DRV[n.id]}/preview';f.allow='autoplay; fullscreen';f.allowFullscreen=true;this.replaceWith(f)"></video>`:`<div class="pl"><div class="pb"></div><b>فيديو شرح الطبيب قيد الإعداد</b><span>نحو دقيقة و30 ثانية · قريبًا يمكنك مشاهدته هنا</span></div><div class="doc">د. ها جيه ووك · عيادة سامسونغ جارادا لطب الأطفال</div>`}</div>
  ${ready&&DUR[n.id]?`<p class="vmeta">فيديو شرح د. ها جيه ووك · ${mmss(DUR[n.id])}</p>`:""}
  <h3>تذكّر</h3><ol class="rem">${n.rem.map(r=>`<li>${esc(r)}</li>`).join("")}</ol>
  <div class="book"><div class="cover" aria-hidden="true">ج</div><p><b>المزيد في الكتاب</b>«جارادا» ${esc(n.book)}</p></div>
