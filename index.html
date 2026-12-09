@@ -453,8 +453,19 @@
   <div class="section-title"><h2>💤 오래 못 본 아이</h2><span class="count-badge" id="idleCount" style="display:none;"></span></div>
   <div id="idleMail"></div>
   <div id="idleList" style="margin-bottom:16px;"></div>
-  <div class="section-title"><h2>📹 해외 환아 화상통화</h2><span class="count-badge" id="vcDashCount" style="display:none;"></span></div>
-  <div id="vcDashList" style="margin-bottom:16px;"></div>
+  <div class="section-title"><h2>🌏 해외 환아 관리</h2></div>
+  <div class="hub-chips" id="hubChips">
+    <button class="hubchip on" data-pane="all" onclick="hubShow('all')">🌏 한눈에 <span class="count-badge" id="hubCount" style="display:none;"></span></button>
+    <button class="hubchip" data-pane="vc" onclick="hubShow('vc')">📹 화상통화 <span class="count-badge" id="vcDashCount" style="display:none;"></span></button>
+    <button class="hubchip" data-pane="meas" onclick="hubShow('meas')">📏 집에서 잰 키·몸무게 <span class="count-badge" id="pendingMeasureCount" style="display:none;"></span></button>
+    <button class="hubchip" data-pane="mrest" onclick="hubShow('mrest')">📅 측정 쉬는 아이 <span class="count-badge" id="mrestCount" style="display:none;"></span></button>
+    <button class="hubchip" data-pane="vreq" onclick="hubShow('vreq')">✈️ 귀국 신청 <span class="count-badge" id="vreqCount" style="display:none;"></span></button>
+  </div>
+  <div class="hub-pane" data-pane="all"><div id="hubCards"></div></div>
+  <div class="hub-pane" data-pane="vc" style="display:none;"><div id="vcDashList" style="margin-bottom:16px;"></div></div>
+  <div class="hub-pane" data-pane="meas" style="display:none;"><div id="pendingMeasureList" style="margin-bottom:16px;"></div></div>
+  <div class="hub-pane" data-pane="mrest" style="display:none;"><div id="mrestList" style="margin-bottom:16px;"></div></div>
+  <div class="hub-pane" data-pane="vreq" style="display:none;"><div id="vreqList" style="margin-bottom:16px;"></div></div>
   <div class="section-title collapsible" onclick="toggleDashSection('pendingReminder')">
     <h2>📅 진료 리마인더 승인 대기</h2>
     <span><span class="count-badge" id="pendingReminderCount" style="display:none;"></span><span class="chevron" id="pendingReminderChevron">▸</span></span>
@@ -469,24 +480,6 @@
     <div style="font-size:11px;color:var(--secondary);margin-bottom:8px;">업로드는 하단 "🆕 환자등록" 탭에서 해주세요. 여기서는 승인 대기 목록만 보여드려요.</div>
     <div id="labPendingItems"></div>
   </div>
-
-  <div class="section-title collapsible" onclick="toggleDashSection('pendingMeasure')">
-    <h2>📏 집에서 잰 키·몸무게 (해외 환자)</h2>
-    <span><span class="count-badge" id="pendingMeasureCount" style="display:none;"></span><span class="chevron" id="pendingMeasureChevron">▸</span></span>
-  </div>
-  <div id="pendingMeasureList" class="collapsible-body" style="display:none;margin-bottom:16px;"></div>
-
-  <div class="section-title collapsible" onclick="toggleDashSection('mrest')">
-    <h2>📅 측정 쉬는 해외 아이 (45일 넘음)</h2>
-    <span><span class="count-badge" id="mrestCount" style="display:none;"></span><span class="chevron" id="mrestChevron">▸</span></span>
-  </div>
-  <div id="mrestList" class="collapsible-body" style="display:none;margin-bottom:16px;"></div>
-
-  <div class="section-title collapsible" onclick="toggleDashSection('vreq')">
-    <h2>✈️ 방학 귀국 진료 신청</h2>
-    <span><span class="count-badge" id="vreqCount" style="display:none;"></span><span class="chevron" id="vreqChevron">▸</span></span>
-  </div>
-  <div id="vreqList" class="collapsible-body" style="display:none;margin-bottom:16px;"></div>
 
   <div class="section-title collapsible" onclick="toggleDashSection('pendingQ')">
     <h2>❓ 답변 대기 질문</h2>
@@ -2885,7 +2878,23 @@ async function renderPendingMeasurements(){
 function mackChipsAll(patientId, fresh){
   const ids = fresh.map(x=>x.id).join(',');
   return `<div class="mack-row" onclick="event.stopPropagation()">` + MACK.map(([c,l])=>`<button class="mack-chip" onclick="measAckAll('${patientId}','${ids}','${c}',this)">${l}</button>`).join('') + `</div>`
-    + `<div class="mplan" onclick="event.stopPropagation()"><div class="mplan-l">📅 다음 키 재기 · 영상통화 일정 안내</div><div class="mplan-r"><input id="mplan_${patientId}" placeholder="예: 1월 초에 키 재 주시고, 1월 둘째 주쯤 영상통화 해요" maxlength="200"><button class="mack-chip" onclick="measPlanSend('${patientId}','${ids}',this)">보내기</button></div></div>`;
+    + `<div class="mplan" onclick="event.stopPropagation()"><div class="mplan-l">📅 다음 키 재기 · 영상통화 일정 안내</div><div class="mplan-r"><input id="mplan_${patientId}" placeholder="예: 1월 초에 키 재 주시고, 1월 둘째 주쯤 영상통화 해요" maxlength="200"><button class="mack-chip" onclick="measPlanSend('${patientId}','${ids}',this)">보내기</button></div><div class="mplan-r" style="margin-top:6px;"><button class="mack-chip on" style="flex:1" onclick="measPlanOpen('${patientId}','${ids}',this)">📅 영상통화 예약 열기 + 안내 보내기</button></div><div class="vc-dim" style="margin-top:3px;">보호자 앱에 내 가능한 빈 칸(현지 시간)이 열려요. 위 칸에 적은 글이 있으면 함께 보내요.</div></div>`;
+}
+async function measPlanOpen(patientId, ids, btn){
+  const p = getPatient(patientId); if(!p || !p.accessCode) return;
+  const el = document.getElementById('mplan_' + patientId), typed = el ? el.value.trim() : '';
+  if(btn){ btn.disabled = true; btn.textContent = '여는 중…'; }
+  let plan;
+  try{
+    const rows = await vcFetchRows(true), cur = vcPlanOf(rows, p.accessCode);
+    if(cur && cur.status === 'confirmed' && cur.slot && Date.parse(cur.slot) > Date.now() && !confirm('이미 확정된 통화(' + vcFmt(cur.slot,'Asia/Seoul') + ')가 있어요. 새 예약을 열면 대체돼요. 계속할까요?')){ if(btn){ btn.disabled = false; btn.textContent = '📅 영상통화 예약 열기 + 안내 보내기'; } return; }
+    plan = await vcOpen(p, rows, '의사');
+  }catch(e){ alert('예약을 열지 못했어요: ' + (e.message||'')); if(btn){ btn.disabled = false; btn.textContent = '📅 영상통화 예약 열기 + 안내 보내기'; } return; }
+  if(!plan || !(plan.slots||[]).length){ alert('열 수 있는 빈 칸이 없어요. 가능 시간 설정(📆 보드)을 확인해 주세요.'); if(btn){ btn.disabled = false; btn.textContent = '📅 영상통화 예약 열기 + 안내 보내기'; } return; }
+  const note = '📅 영상통화 가능한 시간을 열어 두었어요. 앱에서 편하신 시간을 눌러 예약해 주세요.' + (typed ? '\n' + typed : '');
+  p.planNote = typed || '영상통화 예약 열림'; p.planNoteAt = new Date().toISOString(); p.updatedAt = new Date().toISOString(); try{ savePatients(); }catch(e){}
+  try{ vcDash(); }catch(e){}
+  await measAckAll(patientId, ids, 'ok', btn, note);
 }
 function measPlanSend(patientId, ids, btn){
   const el = document.getElementById('mplan_' + patientId), v = el ? el.value.trim() : '';
@@ -3191,6 +3200,78 @@ function mailqFor(id){
   mailqUpdate(); box.scrollIntoView({ behavior:'smooth', block:'center' });
 }
 (function(){ const st = document.createElement('style'); st.textContent = `.mailq{border:1px solid var(--border);border-radius:12px;padding:8px 12px;background:#fff;margin-bottom:10px}.mailq>summary{cursor:pointer;font-weight:700;font-size:13.5px}.mailq-in input,#mailqSubj,#mailqBody{width:100%;box-sizing:border-box;font-size:13.5px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;font-family:inherit}.mailq-in{margin-top:8px}.mailq-l{display:block;font-size:12px;font-weight:700;color:var(--secondary);margin:8px 0 3px}.mailq-t{font-size:12.5px;margin-bottom:2px}`; document.head.appendChild(st); })();
+
+/* 🌏 해외 환아 관리 — 화상통화 · 집에서 잰 키·몸무게 · 측정 쉬는 아이 · 귀국 신청을 아이 한 명당 카드 하나로 모아 보여줘요.
+ * 위쪽 칩으로 예전 목록(그래프·한마디 카드 등 자세한 화면)도 그대로 볼 수 있어요. 확인할 게 없는 아이는 숨기고 「외 N명」으로만 알려요. */
+let hubPane = 'all', hubT = null;
+function hubShow(k){
+  hubPane = k;
+  document.querySelectorAll('#view-dashboard .hub-pane').forEach(e=>{ e.style.display = e.dataset.pane === k ? '' : 'none'; });
+  document.querySelectorAll('#hubChips .hubchip').forEach(e=>e.classList.toggle('on', e.dataset.pane === k));
+  if(k === 'all') hubRender(false);
+}
+function hubGo(k){ hubShow(k); const c = document.getElementById('hubChips'); if(c) c.scrollIntoView({ behavior:'smooth', block:'start' }); }
+function hubSchedule(force){ clearTimeout(hubT); hubT = setTimeout(()=>{ try{ hubRender(force); }catch(e){ console.error(e); } }, 250); }
+async function hubRender(force){
+  const box = document.getElementById('hubCards'); if(!box) return;
+  let rows; try{ rows = await vcFetchRows(!!force); }catch(e){ box.innerHTML = `<div class="empty-note">${escapeHtml(e.message||'불러오지 못했어요')}</div>`; return; }
+  const today = todayStr(), ans = {}, byPid = {}, qByPid = {};
+  rows.forEach(r=>{ if(r.type==='answer' && r.refId) ans[r.refId] = 1; });
+  rows.forEach(r=>{ if(r.type==='measurement' && r.pid && (r.height || r.weight)) (byPid[r.pid] = byPid[r.pid] || []).push(r); if(r.type==='question' && r.pid && vreqParse(r.question)) (qByPid[r.pid] = qByPid[r.pid] || []).push(r); });
+  const items = []; let calm = 0;
+  (patients||[]).forEach(p=>{
+    if(!p || !p.accessCode || p.archived || p.careCategory === 'ended' || getPatientCategory(p) !== 'overseas') return;
+    const flags = [], lines = []; let score = 0;
+    const homes = (byPid[p.accessCode] || []).slice().sort((a,b)=> String(a.timestamp||a.date) < String(b.timestamp||b.date) ? 1 : -1);
+    const dis = new Set(p.dismissedInboxIds||[]), app = new Set(p.appliedInboxIds||[]);
+    const fresh = homes.filter(r=>!ans[r.id] && !dis.has(r.id) && !app.has(r.id));
+    // 📏 새 기록
+    if(fresh.length){ const t = fresh[0]; flags.push(['meas','📏 새 기록 ' + fresh.length + '건','hot']); lines.push(`📏 키 <b>${escapeHtml(t.height || '-')}</b>cm${t.weight ? ' · ' + escapeHtml(t.weight) + 'kg' : ''} <span class="n">(${escapeHtml(timeAgo(t.timestamp))} 전송 · 확인 대기)</span>`); score += 100; }
+    // 📅 측정 쉬는 아이
+    let last = ''; homes.forEach(r=>{ if(r.date && r.date > last) last = r.date; }); (p.records||[]).forEach(r=>{ if(r.date && r.height && r.date > last && r.date <= today) last = r.date; });
+    const restDays = last ? mrestDaysSince(last) : null;
+    if(restDays == null || restDays > MREST_DAYS){ flags.push(['mrest', restDays == null ? '📅 키 기록 없음' : '📅 ' + restDays + '일째 측정 없음', 'warn']); lines.push(restDays == null ? '📅 키 기록이 아직 없어요' : `📅 마지막 키 기록 ${restDays}일 전${p.mremindAt ? ' · 안내 ' + (mrestDaysSince(p.mremindDay || String(p.mremindAt).slice(0,10)) || 0) + '일 전 보냄' : ''}`); score += (p.mremindAt && mrestDaysSince(p.mremindDay || String(p.mremindAt).slice(0,10)) < MREST_QUIET_DAYS) ? 10 : 40; }
+    // ✈️ 귀국 신청
+    const qs = (qByPid[p.accessCode] || []).slice().sort((a,b)=> String(a.timestamp||'') < String(b.timestamp||'') ? 1 : -1);
+    const v = qs.length ? vreqParse(qs[0].question) : null;
+    if(v && v.to >= today){ const answered = !!ans[qs[0].id]; flags.push(['vreq','✈️ 귀국 ' + fmtDate(v.from).slice(5), answered ? 'ok' : 'hot']); lines.push(`✈️ 한국 체류 <b>${escapeHtml(fmtDate(v.from))} ~ ${escapeHtml(fmtDate(v.to))}</b>${v.want ? ' · ' + escapeHtml(v.want) : ''} · ${answered ? '답변함' : '<b style="color:#c0392b">답변 필요</b>'}`); score += answered ? 20 : 90; }
+    // 📹 화상통화
+    const plan = vcPlanOf(rows, p.accessCode); let nx = ''; try{ nx = nextCallInfo(p); }catch(e){}
+    const dd = nx ? Math.round((Date.parse(nx+'T00:00:00') - Date.parse(today+'T00:00:00'))/864e5) : null;
+    let planOpen = false;
+    if(plan && plan.status === 'confirmed' && plan.slot && Date.parse(plan.slot) > Date.now() - 2*3600e3){ const ms = Date.parse(plan.slot) - Date.now(); flags.push(['vc','📹 ' + vcFmt(plan.slot,'Asia/Seoul'), 'ok']); lines.push(`📹 통화 확정 <b>${escapeHtml(vcFmt(plan.slot,'Asia/Seoul'))}</b> 서울${ms < 864e5 && ms > 0 ? ' · 곧 시작' : ''}`); score += ms < 2*864e5 ? 85 : 15; }
+    else if(plan && (plan.status === 'open' || plan.status === 'proposed')){ planOpen = true; const ask = vcPicks(rows, p.accessCode, plan.ver).some(x=>x.t.kind === 'ask'); flags.push(['vc', ask ? '📹 다른 시간 요청' : '📹 예약 열림', ask ? 'hot' : 'warn']); lines.push(ask ? '📹 보호자가 다른 시간을 요청했어요' : '📹 예약을 열어 두었어요 · 보호자가 고르는 중'); score += ask ? 80 : 50; }
+    else if(dd != null && dd <= 60){ flags.push(['vc','📹 시간 미정','warn']); lines.push(`📹 다음 화상통화 예정일 ${escapeHtml(fmtDate(nx))} · ${dd < 0 ? -dd + '일 지남' : dd === 0 ? '오늘' : 'D-' + dd} · 시간 미정`); score += dd <= 28 ? 60 : 30; }
+    // 💤 마지막 진료
+    const recs = sortedRecords(p), lv = recs.length ? recs[0].date : '', lvDays = lv ? -daysUntil(lv) : null, lvM = lvDays != null ? Math.floor(lvDays / 30.44) : null;
+    if(lvM != null && lvM >= IDLE_M3){ flags.push(['idle', '💤 ' + lvM + '개월', lvM >= IDLE_M6 ? 'hot' : 'warn']); lines.push(`💤 마지막 진료 ${escapeHtml(fmtDate(lv))} (${lvM}개월 전)${p.recall && p.recall.lastContact ? ' · 마지막 연락 ' + (-daysUntil(p.recall.lastContact)) + '일 전' : ''}`); score += lvM >= IDLE_M6 ? 55 : 35; }
+    if(!flags.length){ calm++; return; }
+    items.push({ p, flags, lines, score, fresh, planOpen, hasPlan: !!(plan && plan.status !== 'cancelled' && (plan.status !== 'confirmed' || (plan.slot && Date.parse(plan.slot) > Date.now()))), rest: (restDays == null || restDays > MREST_DAYS), idle: (lvM != null && lvM >= IDLE_M3) });
+  });
+  items.sort((a,b)=> b.score - a.score);
+  const hot = items.filter(x=>x.score >= 80).length, cnt = document.getElementById('hubCount');
+  setCountBadge(cnt, hot);
+  if(!items.length){ box.innerHTML = '<div class="empty-note">지금 확인할 해외 환아가 없어요 👏</div>'; return; }
+  box.innerHTML = items.map(x=>{
+    const p = x.p, ids = x.fresh.map(r=>r.id).join(',');
+    const chipsH = x.flags.map(f=>`<span class="hub-f ${f[2]}" onclick="event.stopPropagation();hubGo('${f[0] === 'idle' ? 'all' : f[0]}')">${escapeHtml(f[1])}</span>`).join('');
+    const btns = [];
+    if(x.fresh.length){ btns.push(`<button class="mack-chip on" onclick="hubGo('meas')">📏 그래프·한마디 보기</button>`); btns.push(`<button class="mack-chip" onclick="hubAck('${p.id}','${ids}',this)">확인 ✓</button>`); }
+    if(!x.hasPlan) btns.push(`<button class="mack-chip" onclick="hubOpenCall('${p.id}',this)">📅 예약 열기</button>`);
+    if(x.rest) btns.push(`<button class="mack-chip" onclick="mrestSend('${p.id}')">📏 측정 안내</button>`);
+    if(x.idle){ btns.push(`<button class="mack-chip" onclick="mailqFor('${p.id}')">✉️ 메일</button>`); btns.push(`<button class="mack-chip" onclick="hubContacted('${p.id}')">✓ 연락함</button>`); }
+    return `<div class="patient-card hub-card" onclick="openDetail('${p.id}')"><div style="flex:1;min-width:0;">
+      <div class="name-row"><span class="name">${escapeHtml(p.name)}</span><span style="font-size:10px;color:var(--secondary);margin-left:6px;">${escapeHtml(calcAge(p.dob)||'')}</span>${p.chartNo ? `<span class="chartno" title="누르면 복사" onclick="copyChartNo(event,'${String(p.chartNo).replace(/\D/g,'')||String(p.chartNo).replace(/[^\w-]/g,'')}')">${escapeHtml(String(p.chartNo).trim())}</span>` : ''}</div>
+      <div class="hub-fs">${chipsH}</div>
+      ${x.lines.map(l=>`<div class="sub hub-l">${l}</div>`).join('')}
+      ${btns.length ? `<div class="mack-row" onclick="event.stopPropagation()">${btns.join('')}</div>` : ''}
+    </div><div class="arrow">›</div></div>`;
+  }).join('') + (calm ? `<div class="vc-dim" style="text-align:center;margin:6px 0 12px;">외 ${calm}명은 확인할 것이 없어요</div>` : '');
+}
+async function hubAck(pid, ids, btn){ await measAckAll(pid, ids, 'ok', btn); hubSchedule(true); }
+async function hubOpenCall(id, btn){ if(btn){ btn.disabled = true; btn.textContent = '여는 중…'; } await vcOpenNow(id); hubSchedule(true); }
+function hubContacted(id){ idleMark(id); hubSchedule(false); }
+(function(){ const st = document.createElement('style'); st.textContent = `.hub-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.hubchip{border:1px solid var(--border);background:#fff;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;color:var(--text,#222)}.hubchip.on{background:var(--primary);color:#fff;border-color:var(--primary)}.hubchip .count-badge{margin-left:4px}.hub-card{margin-bottom:10px}.hub-fs{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 4px}.hub-f{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;border:1px solid var(--border);cursor:pointer}.hub-f.hot{background:#fdecea;color:#c0392b;border-color:#f3c4be}.hub-f.warn{background:#fff3e0;color:#a85d00;border-color:#f3d3a0}.hub-f.ok{background:#e6f0fb;color:#1b4f8a;border-color:#bcd4f0}.hub-l{margin-top:2px}`; document.head.appendChild(st); })();
 
 function renderDashboard(){
   try{ renderIdle(); }catch(e){ console.error(e); }
@@ -13523,6 +13604,9 @@ function vcBoardSave(){
 function vcBoardBlock(){ const v = document.getElementById('vcbBlk').value; if(!v) return; const l = vcBlocked(); if(l.indexOf(v) < 0) l.push(v); try{ localStorage.setItem('jrd_vc_block', JSON.stringify(l.sort())); }catch(e){} vcBoard(); }
 function vcBoardUnblock(d){ try{ localStorage.setItem('jrd_vc_block', JSON.stringify(vcBlocked().filter(x=>x!==d))); }catch(e){} vcBoard(); }
 (function(){ const o = vcDash; vcDash = async function(){ try{ await o.apply(this, arguments); }finally{ try{ vcBoard(); }catch(e){} } }; })();
+(function(){ const o = renderPendingMeasurements; renderPendingMeasurements = async function(){ try{ return await o.apply(this, arguments); } finally{ hubSchedule(true); } }; })();
+(function(){ const o = vcDash; vcDash = async function(){ try{ return await o.apply(this, arguments); } finally{ hubSchedule(false); } }; })();
+
 (function(){ const st = document.createElement('style'); st.textContent = `.vcb{border:1px solid var(--border);border-radius:12px;padding:8px 12px;background:#fff}.vcb>summary{cursor:pointer;font-weight:700;font-size:13.5px}.vcb-r{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--border);align-items:flex-start}.vcb-d{flex:0 0 74px;font-weight:700;font-size:13px}.vcb-d small{display:block;font-weight:400;color:var(--secondary);font-size:11px}.vcb-c{display:flex;flex-wrap:wrap;gap:5px}.vcb-s{font-size:12px;padding:3px 8px;border-radius:7px;border:1px solid var(--border)}.vcb-s.free{background:#eaf6ee;color:#1e7a46;border-color:#bfe3cc}.vcb-s.confirmed{background:#e6f0fb;color:#1b4f8a;border-color:#bcd4f0;cursor:pointer}.vcb-s.pending{background:#fff3e0;color:#a85d00;border-color:#f3d3a0;cursor:pointer}.vcb-off{font-size:12px;color:var(--secondary)}.vcb-set{margin-top:8px}.vcb-set>summary{cursor:pointer;font-size:12.5px;color:var(--secondary)}.vcb-form{display:flex;flex-direction:column;gap:8px;margin-top:8px;font-size:13px}.vcb-ck{margin-right:6px;white-space:nowrap}.vcb-w{margin-bottom:6px;line-height:2}`; document.head.appendChild(st); })();
 setTimeout(()=>{ try{ vcDash(); }catch(e){} }, 2500);
 </script>
