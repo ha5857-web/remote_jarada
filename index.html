@@ -2788,7 +2788,7 @@ function measSpark(p, r, homeRows){
   const dots = u.map((q,i)=> `<circle class="${i === u.length-1 ? 'last' : 'dt'}" cx="${X(q).toFixed(1)}" cy="${Y(q).toFixed(1)}" r="${i === u.length-1 ? 3 : 2}"/>`).join('');
   return `<svg class="mc-spark" viewBox="0 0 ${W} ${H}" aria-label="키 변화"><path class="ln" d="${d}"/>${dots}<text x="${px}" y="8">${hi}</text><text x="${px}" y="${H-1}">${lo}</text></svg>`;
 }
-function copyChartNo(ev, no){
+function copyRegNo(ev, no){
   ev.stopPropagation();
   const el = ev.currentTarget, done = ()=>{ const o = el.textContent; el.textContent = '복사됨 ✓'; setTimeout(()=>{ el.textContent = o; }, 1200); };
   try{ navigator.clipboard.writeText(no).then(done, ()=>{ const ta = document.createElement('textarea'); ta.value = no; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(e){} ta.remove(); done(); }); }
@@ -2863,7 +2863,7 @@ async function renderPendingMeasurements(){
       const fr = fresh.length ? freshness(r.timestamp) : '';
       return `<div class="patient-card${fr?' '+fr+'-item':''}" style="${fresh.length ? '' : 'opacity:.75;'}" onclick="goToInboxMeasurement('${p.id}','${r.id}')">
         <div style="flex:1;min-width:0;">
-          <div class="name-row"><span class="name">${escapeHtml(p.name)}</span><span style="font-size:10px;color:var(--secondary);margin-left:6px;">${escapeHtml(calcAge(p.dob)||'')}</span>${p.chartNo ? `<span class="chartno" title="누르면 복사" onclick="copyChartNo(event,'${String(p.chartNo).replace(/\D/g,'')||String(p.chartNo).replace(/[^\w-]/g,'')}')">${escapeHtml(String(p.chartNo).trim())}</span>` : ''}${fresh.length ? `<span class="count-badge" style="margin-left:6px;">새 기록 ${fresh.length}</span>` : ''}${freshTag(fr)}</div>
+          <div class="name-row"><span class="name">${escapeHtml(p.name)}</span><span style="font-size:10px;color:var(--secondary);margin-left:6px;">${escapeHtml(calcAge(p.dob)||'')}</span>${p.chartNo ? `<span class="chartno" title="누르면 복사" onclick="copyRegNo(event,'${String(p.chartNo).replace(/\D/g,'')||String(p.chartNo).replace(/[^\w-]/g,'')}')">${escapeHtml(String(p.chartNo).trim())}</span>` : ''}${fresh.length ? `<span class="count-badge" style="margin-left:6px;">새 기록 ${fresh.length}</span>` : ''}${freshTag(fr)}</div>
           <div class="mc-tx">${measTx(p)}</div>${p.planNote ? `<div class="mc-when">📅 안내함: <b>${escapeHtml(p.planNote)}</b></div>` : ''}
           <div class="mc-now"><div class="vals">${vals}</div>${measSpark(p, r, c.all)}</div>
           ${when}
@@ -3113,7 +3113,7 @@ function renderIdle(){
       const lcTxt = x.lc ? `마지막 연락 ${x.since === 0 ? '오늘' : x.since + '일 전'} · 누적 ${(p.recall && p.recall.count) || 1}회` : '연락 기록 없음';
       return `<div class="patient-card idle-${x.tier}" style="${x.quiet ? 'opacity:.55;' : ''}" onclick="openDetail('${p.id}')">
         <div style="flex:1;min-width:0;">
-          <div class="name-row"><span class="name">${escapeHtml(p.name)}</span><span style="font-size:10px;color:var(--secondary);margin-left:6px;">${escapeHtml(calcAge(p.dob)||'')}</span>${p.chartNo ? `<span class="chartno" title="누르면 복사" onclick="copyChartNo(event,'${String(p.chartNo).replace(/\D/g,'')||String(p.chartNo).replace(/[^\w-]/g,'')}')">${escapeHtml(String(p.chartNo).trim())}</span>` : ''}<span class="idle-tag t${x.tier}">${x.tier === 6 ? '6개월+' : '3개월+'}</span><span class="n" style="margin-left:6px;font-size:11px;">${x.cat === 'overseas' ? '해외' : '국내'}</span></div>
+          <div class="name-row"><span class="name">${escapeHtml(p.name)}</span><span style="font-size:10px;color:var(--secondary);margin-left:6px;">${escapeHtml(calcAge(p.dob)||'')}</span>${p.chartNo ? `<span class="chartno" title="누르면 복사" onclick="copyRegNo(event,'${String(p.chartNo).replace(/\D/g,'')||String(p.chartNo).replace(/[^\w-]/g,'')}')">${escapeHtml(String(p.chartNo).trim())}</span>` : ''}<span class="idle-tag t${x.tier}">${x.tier === 6 ? '6개월+' : '3개월+'}</span><span class="n" style="margin-left:6px;font-size:11px;">${x.cat === 'overseas' ? '해외' : '국내'}</span></div>
           <div class="sub"><b>마지막 진료 ${escapeHtml(fmtDate(x.last))}</b> · ${x.months}개월 전 (${x.days}일)</div>
           ${tx ? `<div class="mc-tx">${tx}</div>` : ''}
           <div class="sub" style="color:var(--secondary);">${escapeHtml(lcTxt)}</div>
@@ -3264,7 +3264,7 @@ async function hubRender(force){
     if(x.rest) btns.push(`<button class="mack-chip" onclick="mrestSend('${p.id}')">📏 측정 안내</button>`);
     if(x.idle){ btns.push(`<button class="mack-chip" onclick="mailqFor('${p.id}')">✉️ 메일</button>`); btns.push(`<button class="mack-chip" onclick="hubContacted('${p.id}')">✓ 연락함</button>`); }
     return `<div class="patient-card hub-card" onclick="openDetail('${p.id}')"><div style="flex:1;min-width:0;">
-      <div class="name-row"><span class="name">${escapeHtml(p.name)}</span><span style="font-size:10px;color:var(--secondary);margin-left:6px;">${escapeHtml(calcAge(p.dob)||'')}</span>${p.chartNo ? `<span class="chartno" title="누르면 복사" onclick="copyChartNo(event,'${String(p.chartNo).replace(/\D/g,'')||String(p.chartNo).replace(/[^\w-]/g,'')}')">${escapeHtml(String(p.chartNo).trim())}</span>` : ''}</div>
+      <div class="name-row"><span class="name">${escapeHtml(p.name)}</span><span style="font-size:10px;color:var(--secondary);margin-left:6px;">${escapeHtml(calcAge(p.dob)||'')}</span>${p.chartNo ? `<span class="chartno" title="누르면 복사" onclick="copyRegNo(event,'${String(p.chartNo).replace(/\D/g,'')||String(p.chartNo).replace(/[^\w-]/g,'')}')">${escapeHtml(String(p.chartNo).trim())}</span>` : ''}</div>
       <div class="hub-fs">${chipsH}</div>
       ${x.lines.map(l=>`<div class="sub hub-l">${l}</div>`).join('')}
       ${btns.length ? `<div class="mack-row" onclick="event.stopPropagation()">${btns.join('')}</div>` : ''}
