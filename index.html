@@ -451,7 +451,7 @@
 <!-- 대시보드 -->
 <div class="view active" id="view-dashboard">
   <div class="section-title collapsible" onclick="toggleDashSection('idle')">
-    <h2>💤 오래 못 본 해외 아이</h2>
+    <h2>💤 해외 환아 (오래 못 본 순)</h2>
     <span><span class="count-badge" id="idleCount" style="display:none;"></span><span class="chevron" id="idleChevron">▸</span></span>
   </div>
   <div id="idleList" class="collapsible-body" style="display:none;margin-bottom:16px;"><div id="idleMail"></div><div id="idleItems"></div></div>
@@ -3093,8 +3093,7 @@ function idleList(){
     const lc = (p.recall && p.recall.lastContact) || '', since = lc ? -daysUntil(lc) : null, quiet = since != null && since < IDLE_QUIET_DAYS;
     if(!last){ out.push({ p, last:'', days:99999, months:null, tier:9, lc, since, quiet, cat:'overseas', ended }); return; }   // 진료 기록이 아예 없는 아이도 놓치지 않게
     const days = -daysUntil(last), months = Math.floor(days / 30.44);
-    if(months < IDLE_M3){ ex.recent++; return; }
-    out.push({ p, last, days, months, tier: months >= IDLE_M6 ? 6 : 3, lc, since, quiet, cat: getPatientCategory(p), ended });
+    out.push({ p, last, days, months, tier: months >= IDLE_M6 ? 6 : months >= IDLE_M3 ? 3 : 1, lc, since, quiet, cat: getPatientCategory(p), ended });   // 3개월 이내(tier 1)도 담아서 해외 환아 전체가 보이게
   });
   out.sort((a,b)=> (a.quiet - b.quiet) || (b.days - a.days));
   idleExcl = ex; return out;
@@ -3104,23 +3103,23 @@ function renderIdle(){
   const box = document.getElementById('idleItems'), cnt = document.getElementById('idleCount'); if(!box) return;
   const mh = document.getElementById('idleMail'); if(mh && !mh.firstChild) mh.innerHTML = mailqPanel();
   else { const dl = document.getElementById('mailqList'); if(dl) dl.innerHTML = (patients||[]).filter(p=>p && !p.archived).map(p=>`<option value="${escapeHtml(p.name + (p.chartNo ? ' · ' + String(p.chartNo).trim() : ''))}"></option>`).join(''); }
-  const all = idleList(), act = all.filter(x=>!x.quiet);
+  const all = idleList(), act = all.filter(x=>!x.quiet && x.tier !== 1);
   setCountBadge(cnt, act.length);
   const n6 = act.filter(x=>x.tier === 6).length, n3 = act.filter(x=>x.tier === 3).length;
-  const view = idleFilter === '6' ? all.filter(x=>x.tier === 6) : idleFilter === '3' ? all.filter(x=>x.tier === 3) : idleFilter === '0' ? all.filter(x=>x.tier === 9) : all;
+  const view = idleFilter === '6' ? all.filter(x=>x.tier === 6) : idleFilter === '3' ? all.filter(x=>x.tier === 3) : idleFilter === '0' ? all.filter(x=>x.tier === 9) : idleFilter === '1' ? all.filter(x=>x.tier === 1) : all;
   const n0 = all.filter(x=>x.tier === 9).length, ex = idleExcl;
-  const exTxt = [ex.recent ? '3개월 이내 진료 ' + ex.recent : '', ex.ended ? '치료 종료 ' + ex.ended : '', ex.first ? '초진 대기 ' + ex.first : '', ex.archived ? '보관 ' + ex.archived : ''].filter(Boolean).join(' · ');
+  const exTxt = [ex.ended ? '치료 종료 ' + ex.ended : '', ex.first ? '초진 대기 ' + ex.first : '', ex.archived ? '보관 ' + ex.archived : ''].filter(Boolean).join(' · ');
   const exLine = `<div class="vc-dim" style="margin:6px 2px 8px;">목록에서 뺀 해외 환아: ${exTxt || '없음'}${ex.ended || idleOpt.ended ? ` · <a href="#" onclick="idleOpt.ended=!idleOpt.ended;idleLimit=15;renderIdle();return false;" style="color:var(--accent,#2d7d5b);font-weight:700;">${idleOpt.ended ? '치료 종료 다시 빼기' : '치료 종료도 포함'}</a>` : ''}</div>`;
-  if(!all.length){ box.innerHTML = '<div class="empty-note">마지막 진료 후 3개월 넘은 해외 아이가 없어요 👏</div>' + exLine; return; }
+  if(!all.length){ box.innerHTML = '<div class="empty-note">해외 환아가 없어요.</div>' + exLine; return; }
   const chip = (k, l) => `<button class="mack-chip ${idleFilter===k?'on':''}" onclick="idleFilter='${k}';idleLimit=15;renderIdle()">${l}</button>`;
-  box.innerHTML = `<div class="mack-row" style="margin:0 0 8px;">${chip('all','전체 ' + all.length)}${chip('6','6개월+ ' + all.filter(x=>x.tier===6).length)}${chip('3','3~6개월 ' + all.filter(x=>x.tier===3).length)}${n0 ? chip('0','기록 없음 ' + n0) : ''}</div>`
+  box.innerHTML = `<div class="mack-row" style="margin:0 0 8px;">${chip('all','전체 ' + all.length)}${chip('6','6개월+ ' + all.filter(x=>x.tier===6).length)}${chip('3','3~6개월 ' + all.filter(x=>x.tier===3).length)}${n0 ? chip('0','기록 없음 ' + n0) : ''}${chip('1','3개월 이내 ' + all.filter(x=>x.tier===1).length)}</div>`
     + (n6 || n3 ? `<div class="vc-dim" style="margin:0 2px 8px;">연락이 필요한 아이: 6개월+ <b>${n6}</b>명 · 3~6개월 <b>${n3}</b>명 · 기록 없음 <b>${act.filter(x=>x.tier===9).length}</b>명 (연락함으로 표시한 아이는 14일간 아래로 내려가요)</div>` : '') + exLine
     + view.slice(0, idleLimit).map(x=>{
       const p = x.p, tx = idleTx(p), os = x.cat === 'overseas' && p.accessCode;
       const lcTxt = x.lc ? `마지막 연락 ${x.since === 0 ? '오늘' : x.since + '일 전'} · 누적 ${(p.recall && p.recall.count) || 1}회` : '연락 기록 없음';
       return `<div class="patient-card idle-${x.tier === 9 ? 6 : x.tier}" style="${x.quiet ? 'opacity:.55;' : ''}" onclick="openDetail('${p.id}')">
         <div style="flex:1;min-width:0;">
-          <div class="name-row"><span class="name">${escapeHtml(p.name)}</span><span style="font-size:10px;color:var(--secondary);margin-left:6px;">${escapeHtml(calcAge(p.dob)||'')}</span>${p.chartNo ? `<span class="chartno" title="누르면 복사" onclick="copyRegNo(event,'${String(p.chartNo).replace(/\D/g,'')||String(p.chartNo).replace(/[^\w-]/g,'')}')">${escapeHtml(String(p.chartNo).trim())}</span>` : ''}<span class="idle-tag t${x.tier === 9 ? 6 : x.tier}">${x.tier === 9 ? '기록 없음' : x.tier === 6 ? '6개월+' : '3개월+'}</span>${x.ended ? '<span class="n" style="margin-left:6px;font-size:11px;">치료 종료</span>' : ''}<span class="n" style="margin-left:6px;font-size:11px;">${x.cat === 'overseas' ? '해외' : '국내'}</span></div>
+          <div class="name-row"><span class="name">${escapeHtml(p.name)}</span><span style="font-size:10px;color:var(--secondary);margin-left:6px;">${escapeHtml(calcAge(p.dob)||'')}</span>${p.chartNo ? `<span class="chartno" title="누르면 복사" onclick="copyRegNo(event,'${String(p.chartNo).replace(/\D/g,'')||String(p.chartNo).replace(/[^\w-]/g,'')}')">${escapeHtml(String(p.chartNo).trim())}</span>` : ''}<span class="idle-tag t${x.tier === 9 ? 6 : x.tier}">${x.tier === 9 ? '기록 없음' : x.tier === 6 ? '6개월+' : x.tier === 3 ? '3개월+' : (x.months === 0 ? '이번 달 진료' : x.months + '개월 전')}</span>${x.ended ? '<span class="n" style="margin-left:6px;font-size:11px;">치료 종료</span>' : ''}<span class="n" style="margin-left:6px;font-size:11px;">${x.cat === 'overseas' ? '해외' : '국내'}</span></div>
           <div class="sub">${x.tier === 9 ? '<b>진료 기록이 없어요</b>' : `<b>마지막 진료 ${escapeHtml(fmtDate(x.last))}</b> · ${x.months}개월 전 (${x.days}일)`}</div>
           ${tx ? `<div class="mc-tx">${tx}</div>` : ''}
           <div class="sub" style="color:var(--secondary);">${escapeHtml(lcTxt)}</div>${cnoteLine(p)}
@@ -3156,7 +3155,7 @@ function idleCopy(id, btn){
   const fb = ()=>{ const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(e){} ta.remove(); done(); };
   try{ navigator.clipboard.writeText(text).then(done, fb); }catch(e){ fb(); }
 }
-(function(){ const st = document.createElement('style'); st.textContent = `.idle-tag{font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;margin-left:6px;color:#fff}.idle-tag.t6{background:#c0392b}.idle-tag.t3{background:#d98a00}.patient-card.idle-6{border-left:4px solid #c0392b}.patient-card.idle-3{border-left:4px solid #d98a00}.mack-chip.on{background:var(--primary);color:#fff}`; document.head.appendChild(st); })();
+(function(){ const st = document.createElement('style'); st.textContent = `.idle-tag{font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;margin-left:6px;color:#fff}.idle-tag.t6{background:#c0392b}.idle-tag.t3{background:#d98a00}.idle-tag.t1{background:#2d7d5b}.patient-card.idle-1{border-left:4px solid #2d7d5b}.patient-card.idle-6{border-left:4px solid #c0392b}.patient-card.idle-3{border-left:4px solid #d98a00}.mack-chip.on{background:var(--primary);color:#fff}`; document.head.appendChild(st); })();
 
 /* ✉️ 안부 메일 만들기 — 이름만 고르면 제목·본문·아이 링크가 자동으로 채워져요(해외에 있어 카카오톡이 안 닿는 예전 환자용). */
 const MAILQ_LONG = (n, g, link) => ({
