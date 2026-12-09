@@ -3230,7 +3230,11 @@ function hubShow(k){
   hubPane = k;
   document.querySelectorAll('#view-dashboard .hub-pane').forEach(e=>{ e.style.display = e.dataset.pane === k ? '' : 'none'; });
   document.querySelectorAll('#hubChips .hubchip').forEach(e=>e.classList.toggle('on', e.dataset.pane === k));
-  if(k === 'all') hubRender(false);
+  if(k === 'all'){ hubRender(false); return; }
+  // 칸을 열 때마다 해당 목록을 다시 그려요(비어 있으면 안내 문구를 보여 줘서 「안 뜬다」로 보이지 않게)
+  const id = { vc:'vcDashList', meas:'pendingMeasureList', mrest:'mrestList', vreq:'vreqList' }[k], box = document.getElementById(id);
+  if(box && !box.firstChild) box.innerHTML = '<div class="empty-note">불러오는 중…</div>';
+  Promise.resolve().then(()=> k === 'vc' ? vcDash() : renderPendingMeasurements()).catch(e=>{ if(box) box.innerHTML = `<div class="empty-note">불러오지 못했어요${e && e.message ? ': ' + escapeHtml(e.message) : ''}</div>`; }).then(()=>{ if(box && (!box.innerText.trim() || box.innerText.trim() === '불러오는 중…')) box.innerHTML = '<div class="empty-note">지금 표시할 내용이 없어요.</div>'; });
 }
 function hubGo(k){ hubShow(k); const c = document.getElementById('hubChips'); if(c) c.scrollIntoView({ behavior:'smooth', block:'start' }); }
 function hubSchedule(force){ clearTimeout(hubT); hubT = setTimeout(()=>{ try{ hubRender(force); }catch(e){ console.error(e); } }, 250); }
