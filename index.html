@@ -3179,6 +3179,23 @@ function cnoteBlock(p){
     <div class="mack-row">${CNOTE_PRESETS.map(t=>`<button class="mack-chip" onclick="document.getElementById('mailqNote').value='${t}'">${t}</button>`).join('')}</div>
     <div class="mplan-r" style="margin-top:6px;"><input id="mailqNote" maxlength="200" placeholder="예: 12/9 전화했으나 연결 안 됨 — 다음 주 재시도" style="flex:1;min-width:0;font-size:13.5px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;"><button class="mack-chip on" onclick="cnoteSave('${p.id}')">메모 저장</button></div></div>`;
 }
+
+/* 📞 등록된 연락처로 연락 — 환자 정보에 적힌 전화·메신저로 바로 걸거나 문자·메신저(왓츠앱/라인 등 보내기 창)로 같은 안부 글을 보내요. */
+function cbDigits(ph){ const t = String(ph||'').trim(); const plus = t.startsWith('+'); const d = t.replace(/\D/g,''); return d ? (plus ? '+' : '') + d : ''; }
+function cbanner(p){
+  const ph = cbDigits(p.phone), has = !!ph;
+  const mes = [p.messenger, p.messengerId].filter(Boolean).map(x=>escapeHtml(String(x))).join(' ');
+  return `<div class="cb"><div class="cb-h">📞 등록된 연락처로 연락</div>
+    <div class="cb-i">${has ? '전화 <b>' + escapeHtml(String(p.phone).trim()) + '</b>' : '<span style="color:#c0392b">전화번호 없음 (환자 정보에 입력)</span>'}${mes ? ' · 메신저 <b>' + mes + '</b>' : ''}${p.email ? ' · 메일 <b>' + escapeHtml(p.email) + '</b>' : ''}</div>
+    <div class="mack-row">
+      <button class="mack-chip" ${has ? '' : 'disabled'} onclick="cbCall('${p.id}')">📞 전화 걸기</button>
+      <button class="mack-chip" ${has ? '' : 'disabled'} onclick="cbSms('${p.id}')">💬 문자로 보내기</button>
+      <button class="mack-chip" onclick="cbMsgr('${p.id}')">📲 메신저로 보내기</button>
+    </div><div class="vc-dim" style="margin-top:3px;">위 본문(링크 포함)을 그대로 보내요. 전화·문자는 이 기기의 전화·문자 앱이 열려요.</div></div>`;
+}
+function cbCall(id){ const p = getPatient(id); const n = p ? cbDigits(p.phone) : ''; if(!n) return; location.href = 'tel:' + n; }
+function cbSms(id){ const p = getPatient(id); const n = p ? cbDigits(p.phone) : ''; if(!n) return; const b = document.getElementById('mailqBody'); const body = b ? b.value : ''; location.href = 'sms:' + n + '?&body=' + encodeURIComponent(body); }
+function cbMsgr(id){ const p = getPatient(id); if(!p) return; if(!getSiteUrl()){ alert('⚙️ 연동 설정에 "사이트 주소"를 먼저 입력해 주세요.'); return; } const b = document.getElementById('mailqBody'); const msg = b ? b.value : ''; const link = buildPatientLinkAndMsg(p).link; openSendChoiceModal(p, link, msg); const ab = document.getElementById('sendChoiceAlimBtn'); if(ab) ab.style.display = 'none'; }
 let mailqId = '', mailqKind = 'long';
 function mailqFind(v){ v = String(v||'').trim(); if(!v) return null;
   const key = p => p.name + (p.chartNo ? ' · ' + String(p.chartNo).trim() : '');
@@ -3195,14 +3212,14 @@ function mailqUpdate(){
   ['long','short'].forEach(k=>{ const b = document.getElementById('mailqK_' + k); if(b) b.classList.toggle('on', mailqKind === k); });
   const p = mailqFind(document.getElementById('mailqName').value); mailqId = p ? p.id : '';
   if(!p){ out.innerHTML = '이름을 고르면 제목·본문·링크가 채워져요.'; return; }
-  if(!getSiteUrl()){ out.innerHTML = '⚙️ 연동 설정에 "사이트 주소"를 먼저 입력해 주세요.' + cnoteBlock(p); return; }
+  if(!getSiteUrl()){ out.innerHTML = '⚙️ 연동 설정에 "사이트 주소"를 먼저 입력해 주세요.' + cbanner(p) + cnoteBlock(p); return; }
   const link = buildPatientLinkAndMsg(p).link, g = (p.guardian || '').trim() || '보호자', n = p.name;
   const m = (mailqKind === 'short' ? MAILQ_SHORT : MAILQ_LONG)(n, g, link);
   out.classList.remove('vc-dim');
   out.innerHTML = `<div class="mailq-t">받는 사람: ${p.email ? escapeHtml(p.email) : '<span style="color:#c0392b">이메일 주소 없음 (환자 정보에 입력하면 메일 열기가 돼요)</span>'}</div>
     <label class="mailq-l">제목</label><input id="mailqSubj" value="${escapeHtml(m.subject)}">
     <label class="mailq-l">본문</label><textarea id="mailqBody" rows="14">${escapeHtml(m.body)}</textarea>
-    <div class="mack-row"><button class="mack-chip" onclick="mailqCopy('mailqSubj',this)">제목 복사</button><button class="mack-chip" onclick="mailqCopy('mailqBody',this)">본문 복사</button><button class="mack-chip" onclick="mailqOpen()">✉️ 메일 앱으로 열기</button><button class="mack-chip" onclick="idleMarkById()">✓ 연락함 표시</button></div>${cnoteBlock(p)}`;
+    <div class="mack-row"><button class="mack-chip" onclick="mailqCopy('mailqSubj',this)">제목 복사</button><button class="mack-chip" onclick="mailqCopy('mailqBody',this)">본문 복사</button><button class="mack-chip" onclick="mailqOpen()">✉️ 메일 앱으로 열기</button><button class="mack-chip" onclick="idleMarkById()">✓ 연락함 표시</button></div>${cbanner(p)}${cnoteBlock(p)}`;
 }
 function mailqCopy(id, btn){
   const el = document.getElementById(id); if(!el) return; const text = el.value;
@@ -3221,7 +3238,7 @@ function mailqFor(id){
   box.open = true; document.getElementById('mailqName').value = p.name + (p.chartNo ? ' · ' + String(p.chartNo).trim() : '');
   mailqUpdate(); box.scrollIntoView({ behavior:'smooth', block:'center' });
 }
-(function(){ const st = document.createElement('style'); st.textContent = `.mailq{border:1px solid var(--border);border-radius:12px;padding:8px 12px;background:#fff;margin-bottom:10px}.mailq>summary{cursor:pointer;font-weight:700;font-size:13.5px}.mailq-in input,#mailqSubj,#mailqBody{width:100%;box-sizing:border-box;font-size:13.5px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;font-family:inherit}.mailq-in{margin-top:8px}.mailq-l{display:block;font-size:12px;font-weight:700;color:var(--secondary);margin:8px 0 3px}.cn{margin-top:10px;padding-top:8px;border-top:1px dashed var(--border)}.cn-i{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:3px 0}.mailq-t{font-size:12.5px;margin-bottom:2px}`; document.head.appendChild(st); })();
+(function(){ const st = document.createElement('style'); st.textContent = `.mailq{border:1px solid var(--border);border-radius:12px;padding:8px 12px;background:#fff;margin-bottom:10px}.mailq>summary{cursor:pointer;font-weight:700;font-size:13.5px}.mailq-in input,#mailqSubj,#mailqBody{width:100%;box-sizing:border-box;font-size:13.5px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;font-family:inherit}.mailq-in{margin-top:8px}.mailq-l{display:block;font-size:12px;font-weight:700;color:var(--secondary);margin:8px 0 3px}.cb{margin-top:12px;padding:10px 12px;border-radius:12px;background:#eef6f1;border:1px solid #cfe6d8}.cb-h{font-weight:800;font-size:13.5px;margin-bottom:4px}.cb-i{font-size:12.5px;margin-bottom:6px;word-break:break-all}.mack-chip[disabled]{opacity:.4}.cn{margin-top:10px;padding-top:8px;border-top:1px dashed var(--border)}.cn-i{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:3px 0}.mailq-t{font-size:12.5px;margin-bottom:2px}`; document.head.appendChild(st); })();
 
 /* 🌏 해외 환아 관리 — 화상통화 · 집에서 잰 키·몸무게 · 측정 쉬는 아이 · 귀국 신청을 아이 한 명당 카드 하나로 모아 보여줘요.
  * 위쪽 칩으로 예전 목록(그래프·한마디 카드 등 자세한 화면)도 그대로 볼 수 있어요. 확인할 게 없는 아이는 숨기고 「외 N명」으로만 알려요. */
