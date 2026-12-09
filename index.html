@@ -858,7 +858,7 @@
 .uc-bar{position:sticky;bottom:8px;margin-top:10px;background:#fff;border:1px solid var(--border);border-radius:12px;padding:8px 10px;box-shadow:0 2px 10px rgba(0,0,0,.12);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 
 .mc-tx{font-size:13px;color:var(--secondary);margin-top:3px}
-.mc-now{display:flex;align-items:center;gap:14px;margin-top:8px;flex-wrap:nowrap;justify-content:space-between}.mc-now .vals{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;min-width:0}.mc-spark{flex:0 0 auto;width:112px;height:54px}.mc-spark .ln{fill:none;stroke:var(--primary);stroke-width:1.6}.mc-spark .dt{fill:var(--secondary)}.mc-spark .last{fill:#c0392b}.mc-spark text{font-size:8.5px;fill:var(--secondary)}.chartno{font-size:11.5px;font-weight:700;color:var(--accent,#2d7d5b);background:rgba(0,0,0,.05);border-radius:6px;padding:1px 7px;margin-left:6px;cursor:pointer}
+.mc-now{display:flex;align-items:center;gap:14px;margin-top:8px;flex-wrap:nowrap;justify-content:space-between}.mc-now .vals{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;min-width:0}.mplan{margin-top:10px;padding-top:8px;border-top:1px dashed var(--border)}.mplan-l{font-size:12.5px;font-weight:700;color:var(--secondary);margin-bottom:5px}.mplan-r{display:flex;gap:6px}.mplan-r input{flex:1;min-width:0;font-size:13px;padding:8px 10px;border:1px solid var(--border);border-radius:8px}.mc-spark{flex:0 0 auto;width:112px;height:54px}.mc-spark .ln{fill:none;stroke:var(--primary);stroke-width:1.6}.mc-spark .dt{fill:var(--secondary)}.mc-spark .last{fill:#c0392b}.mc-spark text{font-size:8.5px;fill:var(--secondary)}.chartno{font-size:11.5px;font-weight:700;color:var(--accent,#2d7d5b);background:rgba(0,0,0,.05);border-radius:6px;padding:1px 7px;margin-left:6px;cursor:pointer}
 .mc-big{font-size:15px;color:var(--secondary)}.mc-big b{font-size:30px;color:var(--primary);font-weight:800;margin:0 2px;letter-spacing:-.5px}.mc-big small{font-size:14px}.mc-w b{font-size:20px;color:var(--text,#222)}
 .mc-when{font-size:12.5px;color:var(--secondary);margin-top:2px}.mc-when b{color:var(--text,#222)}
 .mc-cmp{margin-top:10px;border:1px solid #e3e8e6;border-radius:10px;overflow:hidden;background:#fafcfb}
@@ -2866,7 +2866,7 @@ async function renderPendingMeasurements(){
       return `<div class="patient-card${fr?' '+fr+'-item':''}" style="${fresh.length ? '' : 'opacity:.75;'}" onclick="goToInboxMeasurement('${p.id}','${r.id}')">
         <div style="flex:1;min-width:0;">
           <div class="name-row"><span class="name">${escapeHtml(p.name)}</span><span style="font-size:10px;color:var(--secondary);margin-left:6px;">${escapeHtml(calcAge(p.dob)||'')}</span>${p.chartNo ? `<span class="chartno" title="누르면 복사" onclick="copyChartNo(event,'${String(p.chartNo).replace(/\D/g,'')||String(p.chartNo).replace(/[^\w-]/g,'')}')">${escapeHtml(String(p.chartNo).trim())}</span>` : ''}${fresh.length ? `<span class="count-badge" style="margin-left:6px;">새 기록 ${fresh.length}</span>` : ''}${freshTag(fr)}</div>
-          <div class="mc-tx">${measTx(p)}</div>
+          <div class="mc-tx">${measTx(p)}</div>${p.planNote ? `<div class="mc-when">📅 안내함: <b>${escapeHtml(p.planNote)}</b></div>` : ''}
           <div class="mc-now"><div class="vals">${vals}</div>${measSpark(p, r, c.all)}</div>
           ${when}
           ${r.height ? measCompare(p, r, c.all) : ''}
@@ -2881,17 +2881,24 @@ async function renderPendingMeasurements(){
 /* 한마디 한 번 → 그 아이의 새 기록 전부에 ✓ (가장 최근 것엔 고른 한마디, 앞선 것엔 「확인」) + 차트 반영 */
 function mackChipsAll(patientId, fresh){
   const ids = fresh.map(x=>x.id).join(',');
-  return `<div class="mack-row" onclick="event.stopPropagation()">` + MACK.map(([c,l])=>`<button class="mack-chip" onclick="measAckAll('${patientId}','${ids}','${c}',this)">${l}</button>`).join('') + `</div>`;
+  return `<div class="mack-row" onclick="event.stopPropagation()">` + MACK.map(([c,l])=>`<button class="mack-chip" onclick="measAckAll('${patientId}','${ids}','${c}',this)">${l}</button>`).join('') + `</div>`
+    + `<div class="mplan" onclick="event.stopPropagation()"><div class="mplan-l">📅 다음 키 재기 · 영상통화 일정 안내</div><div class="mplan-r"><input id="mplan_${patientId}" placeholder="예: 1월 초에 키 재 주시고, 1월 둘째 주쯤 영상통화 해요" maxlength="200"><button class="mack-chip" onclick="measPlanSend('${patientId}','${ids}',this)">보내기</button></div></div>`;
 }
-async function measAckAll(patientId, ids, code, btn){
+function measPlanSend(patientId, ids, btn){
+  const el = document.getElementById('mplan_' + patientId), v = el ? el.value.trim() : '';
+  if(!v){ if(el) el.focus(); return; }
+  const p = getPatient(patientId); if(p){ p.planNote = v; p.planNoteAt = new Date().toISOString(); p.updatedAt = new Date().toISOString(); try{ savePatients(); }catch(e){} }
+  measAckAll(patientId, ids, 'ok', btn, '📅 ' + v);
+}
+async function measAckAll(patientId, ids, code, btn, text){
   const p = getPatient(patientId), api = getApiUrl(); if(!p || !api || !p.accessCode || mackBusy) return;
-  const row = btn && btn.parentElement; if(row) row.innerHTML = '<span class="vc-dim">보내는 중…</span>';
+  const row = btn && btn.closest('.mplan, .mack-row') ; if(row) row.innerHTML = '<span class="vc-dim">보내는 중…</span>';
   mackBusy = true;
   let rows = []; try{ rows = await (await fetch(api)).json(); }catch(e){}
   const list = String(ids).split(',').filter(Boolean);
   try{
     for(let i = 0; i < list.length; i++){
-      const answer = i === 0 ? `[[ack:${code}]]` : '[[ack:ok]]';
+      const answer = i === 0 ? (text || `[[ack:${code}]]`) : '[[ack:ok]]';
       const res = await fetch(api, { method:'POST', body: JSON.stringify({ id: uid(), pid: p.accessCode, type:'answer', refId: list[i], answer }) });
       let j = null; try{ j = await res.json(); }catch(e){}
       if(j && j.status && j.status !== 'ok') throw new Error(j.message || j.code || '');
