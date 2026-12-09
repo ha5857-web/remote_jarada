@@ -491,7 +491,7 @@
   </div>
   <div id="pendingQList" class="collapsible-body" style="display:none;margin-bottom:16px;"></div>
 
-  <div class="section-title collapsible" onclick="toggleDashSection('recall')">
+  <div class="section-title collapsible" onclick="toggleDashSection('recall')" style="display:none">   <!-- 이탈 리콜: 잘 쓰지 않아 숨김(코드는 그대로 — 다시 보이려면 이 줄과 아래 탭 버튼의 display:none 삭제) -->
     <h2>📞 이탈 환자 리콜</h2>
     <span><span class="count-badge" id="recallCount" style="display:none;"></span><span class="chevron" id="recallChevron">▸</span></span>
   </div>
@@ -1201,7 +1201,7 @@
   <button class="active" data-tab="dashboard" onclick="showView('dashboard')"><span class="ic">🏠</span>홈</button>
   <button data-tab="patients" onclick="showView('patients')"><span class="ic">👶</span>환아목록</button>
   <button data-tab="appt" onclick="showView('appt')"><span class="ic">📅</span>다음내원일</button>
-  <button data-tab="recall" onclick="showView('recall')"><span class="ic">📞</span>이탈리콜</button>
+  <button data-tab="recall" onclick="showView('recall')" style="display:none"><span class="ic">📞</span>이탈리콜</button>
   <button data-tab="register" onclick="showView('register')"><span class="ic">🆕</span>환자등록</button>
 </nav>
 
