@@ -450,9 +450,11 @@
 
 <!-- 대시보드 -->
 <div class="view active" id="view-dashboard">
-  <div class="section-title"><h2>💤 오래 못 본 아이</h2><span class="count-badge" id="idleCount" style="display:none;"></span></div>
-  <div id="idleMail"></div>
-  <div id="idleList" style="margin-bottom:16px;"></div>
+  <div class="section-title collapsible" onclick="toggleDashSection('idle')">
+    <h2>💤 오래 못 본 해외 아이</h2>
+    <span><span class="count-badge" id="idleCount" style="display:none;"></span><span class="chevron" id="idleChevron">▸</span></span>
+  </div>
+  <div id="idleList" class="collapsible-body" style="display:none;margin-bottom:16px;"><div id="idleMail"></div><div id="idleItems"></div></div>
   <div class="section-title"><h2>🌏 해외 환아 관리</h2></div>
   <div class="hub-chips" id="hubChips">
     <button class="hubchip on" data-pane="all" onclick="hubShow('all')">🌏 한눈에 <span class="count-badge" id="hubCount" style="display:none;"></span></button>
@@ -3077,11 +3079,12 @@ async function dismissVisitReminderUI(id, btnEl){
 /* 💤 오래 못 본 아이 — 마지막 진료(기록) 날짜로부터 3개월·6개월 넘은 아이를 오래된 순으로. 방치되지 않게 연락한 날을 남겨요(p.recall 공용).
  * 6개월+ = 빨강, 3~6개월 = 주황. 연락함으로 표시하면 14일 동안은 아래쪽에 흐리게 내려가요. 치료 종료·초진 대기 환아는 제외. */
 const IDLE_M3 = 3, IDLE_M6 = 6, IDLE_QUIET_DAYS = 14;
-let idleFilter = 'all';
+let idleFilter = 'all', idleLimit = 15;
 function idleList(){
   const out = [];
   (patients||[]).forEach(p=>{
     if(!p || p.archived || p.careCategory === 'ended') return;
+    if(getPatientCategory(p) !== 'overseas') return;   // 해외 환아만 관리
     try{ if(isFirstPatient(p)) return; }catch(e){}
     const recs = sortedRecords(p); const last = recs.length ? recs[0].date : ''; if(!last) return;
     const days = -daysUntil(last), months = Math.floor(days / 30.44);
@@ -3094,7 +3097,7 @@ function idleList(){
 }
 function idleTx(p){ let t = ''; try{ t = measTx(p).split('<br>')[0]; }catch(e){} return t; }
 function renderIdle(){
-  const box = document.getElementById('idleList'), cnt = document.getElementById('idleCount'); if(!box) return;
+  const box = document.getElementById('idleItems'), cnt = document.getElementById('idleCount'); if(!box) return;
   const mh = document.getElementById('idleMail'); if(mh && !mh.firstChild) mh.innerHTML = mailqPanel();
   else { const dl = document.getElementById('mailqList'); if(dl) dl.innerHTML = (patients||[]).filter(p=>p && !p.archived).map(p=>`<option value="${escapeHtml(p.name + (p.chartNo ? ' · ' + String(p.chartNo).trim() : ''))}"></option>`).join(''); }
   const all = idleList(), act = all.filter(x=>!x.quiet);
@@ -3102,10 +3105,10 @@ function renderIdle(){
   const n6 = act.filter(x=>x.tier === 6).length, n3 = act.length - n6;
   const view = idleFilter === '6' ? all.filter(x=>x.tier === 6) : idleFilter === '3' ? all.filter(x=>x.tier === 3) : all;
   if(!all.length){ box.innerHTML = '<div class="empty-note">마지막 진료 후 3개월 넘은 아이가 없어요 👏</div>'; return; }
-  const chip = (k, l) => `<button class="mack-chip ${idleFilter===k?'on':''}" onclick="idleFilter='${k}';renderIdle()">${l}</button>`;
+  const chip = (k, l) => `<button class="mack-chip ${idleFilter===k?'on':''}" onclick="idleFilter='${k}';idleLimit=15;renderIdle()">${l}</button>`;
   box.innerHTML = `<div class="mack-row" style="margin:0 0 8px;">${chip('all','전체 ' + all.length)}${chip('6','6개월+ ' + all.filter(x=>x.tier===6).length)}${chip('3','3~6개월 ' + all.filter(x=>x.tier===3).length)}</div>`
     + (n6 || n3 ? `<div class="vc-dim" style="margin:0 2px 8px;">연락이 필요한 아이: 6개월+ <b>${n6}</b>명 · 3~6개월 <b>${n3}</b>명 (연락함으로 표시한 아이는 14일간 아래로 내려가요)</div>` : '')
-    + view.map(x=>{
+    + view.slice(0, idleLimit).map(x=>{
       const p = x.p, tx = idleTx(p), os = x.cat === 'overseas' && p.accessCode;
       const lcTxt = x.lc ? `마지막 연락 ${x.since === 0 ? '오늘' : x.since + '일 전'} · 누적 ${(p.recall && p.recall.count) || 1}회` : '연락 기록 없음';
       return `<div class="patient-card idle-${x.tier}" style="${x.quiet ? 'opacity:.55;' : ''}" onclick="openDetail('${p.id}')">
@@ -3124,7 +3127,7 @@ function renderIdle(){
         </div>
         <div class="arrow">›</div>
       </div>`;
-    }).join('');
+    }).join('') + (view.length > idleLimit ? `<button class="mack-chip" style="width:100%;margin:4px 0 10px;" onclick="idleLimit+=20;renderIdle()">더 보기 (${view.length - idleLimit}명 남음)</button>` : '');
 }
 function idleMark(id){
   const p = getPatient(id); if(!p) return;
@@ -3203,7 +3206,7 @@ function mailqFor(id){
 
 /* 🌏 해외 환아 관리 — 화상통화 · 집에서 잰 키·몸무게 · 측정 쉬는 아이 · 귀국 신청을 아이 한 명당 카드 하나로 모아 보여줘요.
  * 위쪽 칩으로 예전 목록(그래프·한마디 카드 등 자세한 화면)도 그대로 볼 수 있어요. 확인할 게 없는 아이는 숨기고 「외 N명」으로만 알려요. */
-let hubPane = 'all', hubT = null;
+let hubPane = 'all', hubT = null, hubLimit = 12;
 function hubShow(k){
   hubPane = k;
   document.querySelectorAll('#view-dashboard .hub-pane').forEach(e=>{ e.style.display = e.dataset.pane === k ? '' : 'none'; });
@@ -3252,7 +3255,7 @@ async function hubRender(force){
   const hot = items.filter(x=>x.score >= 80).length, cnt = document.getElementById('hubCount');
   setCountBadge(cnt, hot);
   if(!items.length){ box.innerHTML = '<div class="empty-note">지금 확인할 해외 환아가 없어요 👏</div>'; return; }
-  box.innerHTML = items.map(x=>{
+  box.innerHTML = items.slice(0, hubLimit).map(x=>{
     const p = x.p, ids = x.fresh.map(r=>r.id).join(',');
     const chipsH = x.flags.map(f=>`<span class="hub-f ${f[2]}" onclick="event.stopPropagation();hubGo('${f[0] === 'idle' ? 'all' : f[0]}')">${escapeHtml(f[1])}</span>`).join('');
     const btns = [];
@@ -3266,7 +3269,7 @@ async function hubRender(force){
       ${x.lines.map(l=>`<div class="sub hub-l">${l}</div>`).join('')}
       ${btns.length ? `<div class="mack-row" onclick="event.stopPropagation()">${btns.join('')}</div>` : ''}
     </div><div class="arrow">›</div></div>`;
-  }).join('') + (calm ? `<div class="vc-dim" style="text-align:center;margin:6px 0 12px;">외 ${calm}명은 확인할 것이 없어요</div>` : '');
+  }).join('') + (items.length > hubLimit ? `<button class="mack-chip" style="width:100%;margin:4px 0 10px;" onclick="hubLimit+=15;hubRender(false)">더 보기 (${items.length - hubLimit}명 남음)</button>` : '') + (calm ? `<div class="vc-dim" style="text-align:center;margin:6px 0 12px;">외 ${calm}명은 확인할 것이 없어요</div>` : '');
 }
 async function hubAck(pid, ids, btn){ await measAckAll(pid, ids, 'ok', btn); hubSchedule(true); }
 async function hubOpenCall(id, btn){ if(btn){ btn.disabled = true; btn.textContent = '여는 중…'; } await vcOpenNow(id); hubSchedule(true); }
