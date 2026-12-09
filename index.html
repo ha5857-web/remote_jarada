@@ -450,6 +450,9 @@
 
 <!-- 대시보드 -->
 <div class="view active" id="view-dashboard">
+  <div class="section-title"><h2>💤 오래 못 본 아이</h2><span class="count-badge" id="idleCount" style="display:none;"></span></div>
+  <div id="idleMail"></div>
+  <div id="idleList" style="margin-bottom:16px;"></div>
   <div class="section-title"><h2>📹 해외 환아 화상통화</h2><span class="count-badge" id="vcDashCount" style="display:none;"></span></div>
   <div id="vcDashList" style="margin-bottom:16px;"></div>
   <div class="section-title collapsible" onclick="toggleDashSection('pendingReminder')">
@@ -3062,7 +3065,135 @@ async function dismissVisitReminderUI(id, btnEl){
   }catch(err){ btnEl.disabled = false; }
 }
 
+/* 💤 오래 못 본 아이 — 마지막 진료(기록) 날짜로부터 3개월·6개월 넘은 아이를 오래된 순으로. 방치되지 않게 연락한 날을 남겨요(p.recall 공용).
+ * 6개월+ = 빨강, 3~6개월 = 주황. 연락함으로 표시하면 14일 동안은 아래쪽에 흐리게 내려가요. 치료 종료·초진 대기 환아는 제외. */
+const IDLE_M3 = 3, IDLE_M6 = 6, IDLE_QUIET_DAYS = 14;
+let idleFilter = 'all';
+function idleList(){
+  const out = [];
+  (patients||[]).forEach(p=>{
+    if(!p || p.archived || p.careCategory === 'ended') return;
+    try{ if(isFirstPatient(p)) return; }catch(e){}
+    const recs = sortedRecords(p); const last = recs.length ? recs[0].date : ''; if(!last) return;
+    const days = -daysUntil(last), months = Math.floor(days / 30.44);
+    if(months < IDLE_M3) return;
+    const lc = (p.recall && p.recall.lastContact) || '', since = lc ? -daysUntil(lc) : null;
+    out.push({ p, last, days, months, tier: months >= IDLE_M6 ? 6 : 3, lc, since, quiet: since != null && since < IDLE_QUIET_DAYS, cat: getPatientCategory(p) });
+  });
+  out.sort((a,b)=> (a.quiet - b.quiet) || (b.days - a.days));
+  return out;
+}
+function idleTx(p){ let t = ''; try{ t = measTx(p).split('<br>')[0]; }catch(e){} return t; }
+function renderIdle(){
+  const box = document.getElementById('idleList'), cnt = document.getElementById('idleCount'); if(!box) return;
+  const mh = document.getElementById('idleMail'); if(mh && !mh.firstChild) mh.innerHTML = mailqPanel();
+  else { const dl = document.getElementById('mailqList'); if(dl) dl.innerHTML = (patients||[]).filter(p=>p && !p.archived).map(p=>`<option value="${escapeHtml(p.name + (p.chartNo ? ' · ' + String(p.chartNo).trim() : ''))}"></option>`).join(''); }
+  const all = idleList(), act = all.filter(x=>!x.quiet);
+  setCountBadge(cnt, act.length);
+  const n6 = act.filter(x=>x.tier === 6).length, n3 = act.length - n6;
+  const view = idleFilter === '6' ? all.filter(x=>x.tier === 6) : idleFilter === '3' ? all.filter(x=>x.tier === 3) : all;
+  if(!all.length){ box.innerHTML = '<div class="empty-note">마지막 진료 후 3개월 넘은 아이가 없어요 👏</div>'; return; }
+  const chip = (k, l) => `<button class="mack-chip ${idleFilter===k?'on':''}" onclick="idleFilter='${k}';renderIdle()">${l}</button>`;
+  box.innerHTML = `<div class="mack-row" style="margin:0 0 8px;">${chip('all','전체 ' + all.length)}${chip('6','6개월+ ' + all.filter(x=>x.tier===6).length)}${chip('3','3~6개월 ' + all.filter(x=>x.tier===3).length)}</div>`
+    + (n6 || n3 ? `<div class="vc-dim" style="margin:0 2px 8px;">연락이 필요한 아이: 6개월+ <b>${n6}</b>명 · 3~6개월 <b>${n3}</b>명 (연락함으로 표시한 아이는 14일간 아래로 내려가요)</div>` : '')
+    + view.map(x=>{
+      const p = x.p, tx = idleTx(p), os = x.cat === 'overseas' && p.accessCode;
+      const lcTxt = x.lc ? `마지막 연락 ${x.since === 0 ? '오늘' : x.since + '일 전'} · 누적 ${(p.recall && p.recall.count) || 1}회` : '연락 기록 없음';
+      return `<div class="patient-card idle-${x.tier}" style="${x.quiet ? 'opacity:.55;' : ''}" onclick="openDetail('${p.id}')">
+        <div style="flex:1;min-width:0;">
+          <div class="name-row"><span class="name">${escapeHtml(p.name)}</span><span style="font-size:10px;color:var(--secondary);margin-left:6px;">${escapeHtml(calcAge(p.dob)||'')}</span>${p.chartNo ? `<span class="chartno" title="누르면 복사" onclick="copyChartNo(event,'${String(p.chartNo).replace(/\D/g,'')||String(p.chartNo).replace(/[^\w-]/g,'')}')">${escapeHtml(String(p.chartNo).trim())}</span>` : ''}<span class="idle-tag t${x.tier}">${x.tier === 6 ? '6개월+' : '3개월+'}</span><span class="n" style="margin-left:6px;font-size:11px;">${x.cat === 'overseas' ? '해외' : '국내'}</span></div>
+          <div class="sub"><b>마지막 진료 ${escapeHtml(fmtDate(x.last))}</b> · ${x.months}개월 전 (${x.days}일)</div>
+          ${tx ? `<div class="mc-tx">${tx}</div>` : ''}
+          <div class="sub" style="color:var(--secondary);">${escapeHtml(lcTxt)}</div>
+          <div class="mack-row" onclick="event.stopPropagation()">
+            <button class="mack-chip" onclick="idleMark('${p.id}')">✓ 연락함</button>
+            <button class="mack-chip" onclick="idleCopy('${p.id}',this)">💬 연락 문구 복사</button>
+            <button class="mack-chip" onclick="mailqFor('${p.id}')">✉️ 메일 만들기</button>
+            ${os ? `<button class="mack-chip" onclick="mrestSend('${p.id}')">📏 측정 안내 보내기</button>` : ''}
+            ${x.lc ? `<button class="mack-chip" onclick="idleUndo('${p.id}')">되돌리기</button>` : ''}
+          </div>
+        </div>
+        <div class="arrow">›</div>
+      </div>`;
+    }).join('');
+}
+function idleMark(id){
+  const p = getPatient(id); if(!p) return;
+  const n = ((p.recall && p.recall.count) || 0) + 1;
+  p.recall = { lastContact: todayStr(), count: n, prevContact: (p.recall && p.recall.lastContact) || '' };
+  p.updatedAt = new Date().toISOString(); savePatients(); renderIdle();
+}
+function idleUndo(id){
+  const p = getPatient(id); if(!p || !p.recall) return;
+  const n = Math.max(0, (p.recall.count||1) - 1);
+  if(n) p.recall = { lastContact: p.recall.prevContact || '', count: n }; else delete p.recall;
+  p.updatedAt = new Date().toISOString(); savePatients(); renderIdle();
+}
+function idleCopy(id, btn){
+  const x = idleList().find(c=>c.p.id === id); if(!x) return;
+  let nx = ''; try{ nx = nextCallInfo(x.p); }catch(e){}
+  const text = recallMsg({ p:x.p, last:x.last, months:x.months, next:nx || x.last });
+  const done = ()=>{ if(!btn) return; const o = btn.textContent; btn.textContent = '복사됨 ✓'; setTimeout(()=>{ btn.textContent = o; }, 1300); };
+  const fb = ()=>{ const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(e){} ta.remove(); done(); };
+  try{ navigator.clipboard.writeText(text).then(done, fb); }catch(e){ fb(); }
+}
+(function(){ const st = document.createElement('style'); st.textContent = `.idle-tag{font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;margin-left:6px;color:#fff}.idle-tag.t6{background:#c0392b}.idle-tag.t3{background:#d98a00}.patient-card.idle-6{border-left:4px solid #c0392b}.patient-card.idle-3{border-left:4px solid #d98a00}.mack-chip.on{background:var(--primary);color:#fff}`; document.head.appendChild(st); })();
+
+/* ✉️ 안부 메일 만들기 — 이름만 고르면 제목·본문·아이 링크가 자동으로 채워져요(해외에 있어 카카오톡이 안 닿는 예전 환자용). */
+const MAILQ_LONG = (n, g, link) => ({
+  subject: `[삼성자라다소아청소년과] ${n} 어린이, 잘 크고 있는지 궁금해서 연락드려요`,
+  body: `${g}님, 안녕하세요.\n삼성자라다소아청소년과 원장입니다.\n\n${n} 어린이가 마지막으로 진료를 본 지 시간이 꽤 지났는데, 그동안 잘 크고 있는지 궁금해서 연락드립니다. 해외에 계셔서 카카오톡으로는 연락이 닿지 않아 이메일로 안내드려요.\n\n진료 이후 저희 병원에 「자라다 케어」 앱이 나왔고, 해외에 계셔도 아이의 키·몸무게를 직접 기록하면서 성장 그래프를 바로 확인하실 수 있는 「리모트 자라다」도 함께 만들었습니다. 지금은 화상으로 원격진료도 진행하고 있어요.\n\n아래 링크로 들어가시면 ${n} 어린이의 기록 화면이 열립니다. 집에서 키와 몸무게를 한 번 재서 입력해 주시면 제가 확인하고 한마디 남겨 드릴게요. 그리고 화상진료 일정도 같은 화면에서 편하신 시간으로 잡으실 수 있습니다.\n\n▶ ${link}\n\n링크가 열리지 않거나 궁금한 점이 있으시면 이 메일로 편하게 답장해 주세요.\n\n${n} 어린이가 건강하게 잘 크고 있기를 바라며,\n삼성자라다소아청소년과 원장 드림\n(02-523-0111)`
+});
+const MAILQ_SHORT = (n, g, link) => ({
+  subject: `${n} 어린이 성장 확인과 화상진료 일정 안내 (삼성자라다소아청소년과)`,
+  body: `${g}님, 안녕하세요. 삼성자라다소아청소년과입니다.\n\n${n} 어린이가 잘 크고 있는지 궁금해 연락드려요. 해외에서도 화상으로 원격진료를 받으실 수 있어, 아래 링크에서 키·몸무게를 입력하시고 편하신 화상진료 일정을 잡아 주세요.\n\n▶ ${link}\n\n답장으로 문의주셔도 됩니다. 감사합니다.`
+});
+let mailqId = '', mailqKind = 'long';
+function mailqFind(v){ v = String(v||'').trim(); if(!v) return null;
+  const key = p => p.name + (p.chartNo ? ' · ' + String(p.chartNo).trim() : '');
+  return (patients||[]).find(p=>key(p) === v) || (patients||[]).find(p=>p.name === v) || null; }
+function mailqPanel(){
+  const names = (patients||[]).filter(p=>p && !p.archived).map(p=>`<option value="${escapeHtml(p.name + (p.chartNo ? ' · ' + String(p.chartNo).trim() : ''))}"></option>`).join('');
+  return `<details class="mailq" id="mailqBox"><summary>✉️ 안부 메일 만들기 (이름만 넣으면 자동 완성)</summary>
+    <div class="mailq-in"><input id="mailqName" list="mailqList" placeholder="아이 이름을 입력하세요" oninput="mailqUpdate()" autocomplete="off"><datalist id="mailqList">${names}</datalist></div>
+    <div class="mack-row"><button class="mack-chip on" id="mailqK_long" onclick="mailqKind='long';mailqUpdate()">자세히</button><button class="mack-chip" id="mailqK_short" onclick="mailqKind='short';mailqUpdate()">짧게</button></div>
+    <div id="mailqOut" class="vc-dim" style="margin-top:8px;">이름을 고르면 제목·본문·링크가 채워져요. 보호자 이름은 환자 정보에 적힌 값을 쓰고, 없으면 「보호자」로 들어가요.</div></details>`;
+}
+function mailqUpdate(){
+  const out = document.getElementById('mailqOut'); if(!out) return;
+  ['long','short'].forEach(k=>{ const b = document.getElementById('mailqK_' + k); if(b) b.classList.toggle('on', mailqKind === k); });
+  const p = mailqFind(document.getElementById('mailqName').value); mailqId = p ? p.id : '';
+  if(!p){ out.innerHTML = '이름을 고르면 제목·본문·링크가 채워져요.'; return; }
+  if(!getSiteUrl()){ out.innerHTML = '⚙️ 연동 설정에 "사이트 주소"를 먼저 입력해 주세요.'; return; }
+  const link = buildPatientLinkAndMsg(p).link, g = (p.guardian || '').trim() || '보호자', n = p.name;
+  const m = (mailqKind === 'short' ? MAILQ_SHORT : MAILQ_LONG)(n, g, link);
+  out.classList.remove('vc-dim');
+  out.innerHTML = `<div class="mailq-t">받는 사람: ${p.email ? escapeHtml(p.email) : '<span style="color:#c0392b">이메일 주소 없음 (환자 정보에 입력하면 메일 열기가 돼요)</span>'}</div>
+    <label class="mailq-l">제목</label><input id="mailqSubj" value="${escapeHtml(m.subject)}">
+    <label class="mailq-l">본문</label><textarea id="mailqBody" rows="14">${escapeHtml(m.body)}</textarea>
+    <div class="mack-row"><button class="mack-chip" onclick="mailqCopy('mailqSubj',this)">제목 복사</button><button class="mack-chip" onclick="mailqCopy('mailqBody',this)">본문 복사</button><button class="mack-chip" onclick="mailqOpen()">✉️ 메일 앱으로 열기</button><button class="mack-chip" onclick="idleMarkById()">✓ 연락함 표시</button></div>`;
+}
+function mailqCopy(id, btn){
+  const el = document.getElementById(id); if(!el) return; const text = el.value;
+  const done = ()=>{ const o = btn.textContent; btn.textContent = '복사됨 ✓'; setTimeout(()=>{ btn.textContent = o; }, 1300); };
+  const fb = ()=>{ el.select(); try{ document.execCommand('copy'); }catch(e){} done(); };
+  try{ navigator.clipboard.writeText(text).then(done, fb); }catch(e){ fb(); }
+}
+function mailqOpen(){
+  const p = getPatient(mailqId); if(!p) return;
+  const sj = document.getElementById('mailqSubj').value, bd = document.getElementById('mailqBody').value;
+  location.href = 'mailto:' + encodeURIComponent(p.email || '') + '?subject=' + encodeURIComponent(sj) + '&body=' + encodeURIComponent(bd);
+}
+function idleMarkById(){ if(mailqId){ idleMark(mailqId); } }
+function mailqFor(id){
+  const p = getPatient(id), box = document.getElementById('mailqBox'); if(!p || !box) return;
+  box.open = true; document.getElementById('mailqName').value = p.name + (p.chartNo ? ' · ' + String(p.chartNo).trim() : '');
+  mailqUpdate(); box.scrollIntoView({ behavior:'smooth', block:'center' });
+}
+(function(){ const st = document.createElement('style'); st.textContent = `.mailq{border:1px solid var(--border);border-radius:12px;padding:8px 12px;background:#fff;margin-bottom:10px}.mailq>summary{cursor:pointer;font-weight:700;font-size:13.5px}.mailq-in input,#mailqSubj,#mailqBody{width:100%;box-sizing:border-box;font-size:13.5px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;font-family:inherit}.mailq-in{margin-top:8px}.mailq-l{display:block;font-size:12px;font-weight:700;color:var(--secondary);margin:8px 0 3px}.mailq-t{font-size:12.5px;margin-bottom:2px}`; document.head.appendChild(st); })();
+
 function renderDashboard(){
+  try{ renderIdle(); }catch(e){ console.error(e); }
   try{ renderRecallDash(); }catch(e){}
   try{ if(typeof vcDash==='function') vcDash(); }catch(e){}
   const list = document.getElementById('dashList');
@@ -12894,9 +13025,11 @@ function vcLineId(){ try{ const v = (localStorage.getItem('jrd_line_oa') || VC_L
 /* ⏰ 원장님 화상통화 가능 시간(한국 시각) — 월·화·수·금 12:00~14:00, 한 통화 20분.
    해외 환아의 「다음 화상통화 예정일」 4주 전이 되면 이 시간들로 보호자 앱에 「예약 열림」이 자동으로 떠요.
    보호자가 하나 고르면 자동 확정 · 다른 아이가 잡은 칸은 자동으로 빠져요 · 공휴일 제외. */
-const VC_AVAIL = { days:[1,2,3,5], from:'12:00', to:'14:00', dur:20, openBefore:28 };
+const VC_AVAIL = { wins:[{days:[1,2,3,5],from:'08:30',to:'09:00'},{days:[1,2,3,5],from:'12:00',to:'13:00'},{days:[6,0],from:'13:00',to:'14:00'}], dur:20, openBefore:28 };
+(function vcLoadAvail(){ try{ const o = JSON.parse(localStorage.getItem('jrd_vc_avail2')||'null'); if(o){ if(Array.isArray(o.wins) && o.wins.length) VC_AVAIL.wins = o.wins.filter(w=>w && Array.isArray(w.days) && w.days.length && /^\d\d:\d\d$/.test(w.from||'') && /^\d\d:\d\d$/.test(w.to||'') && w.from < w.to).map(w=>({ days:w.days.map(Number), from:w.from, to:w.to })); if(+o.dur >= 10 && +o.dur <= 60) VC_AVAIL.dur = +o.dur; } }catch(e){} })();
+function vcBlocked(){ try{ return JSON.parse(localStorage.getItem('jrd_vc_block')||'[]').filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)); }catch(e){ return []; } }
 const VC_HOLI = ['2026-12-25','2027-01-01','2027-02-08','2027-02-09','2027-03-01','2027-05-03','2027-05-05','2027-05-13','2027-07-19','2027-08-16','2027-09-14','2027-09-15','2027-09-16','2027-10-04','2027-10-11','2027-12-27'];
-function vcAvailText(){ const W = ['일','월','화','수','목','금','토']; return VC_AVAIL.days.map(d=>W[d]).join('·') + ' ' + VC_AVAIL.from + '~' + VC_AVAIL.to; }
+function vcAvailText(){ const W = ['일','월','화','수','목','금','토']; return VC_AVAIL.wins.map(w=>[...w.days].sort((x,y)=>(x||7)-(y||7)).map(d=>W[d]).join('·') + ' ' + w.from + '~' + w.to).join(' / '); }
 function vcAddDays(ds, n){ const d = new Date(ds + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0,10); }
 function vcNext(p){ try{ return nextCallInfo(p) || ''; }catch(e){ return ''; } }
 function vcTaken(rows, exceptPid){
@@ -12906,16 +13039,22 @@ function vcTaken(rows, exceptPid){
     else if(op.status === 'open' || op.status === 'proposed'){ const k = vcPicks(rows, o.accessCode, op.ver).find(x=>x.t.kind==='pick'); if(k) out.push({ t: Date.parse(k.t.iso), d: op.dur || 20 }); } });
   return out;
 }
+function vcDaySlots(ds){
+  const A = VC_AVAIL, wd = new Date(ds + 'T00:00:00Z').getUTCDay(), mins = [];
+  A.wins.forEach(w=>{ if(w.days.indexOf(wd) < 0) return; const [fh,fm] = w.from.split(':').map(Number), [th,tm] = w.to.split(':').map(Number);
+    for(let m = fh*60 + fm; m + A.dur <= th*60 + tm; m += A.dur) mins.push(m); });
+  return [...new Set(mins)].sort((x,y)=>x-y).map(m=>String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0'));
+}
 function vcAvailSlots(from, to, taken){
-  const res = [], A = VC_AVAIL, [fh,fm] = A.from.split(':').map(Number), [th,tm] = A.to.split(':').map(Number);
+  const res = [], A = VC_AVAIL;
   for(let ds = from; ds <= to; ds = vcAddDays(ds, 1)){
-    if(A.days.indexOf(new Date(ds + 'T00:00:00Z').getUTCDay()) < 0 || VC_HOLI.indexOf(ds) >= 0) continue;
-    for(let m = fh*60 + fm; m + A.dur <= th*60 + tm; m += A.dur){
-      const iso = vcKstIso(ds, String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0')), t = Date.parse(iso);
-      if(t < Date.now() + 12*3600e3) continue;
-      if((taken||[]).some(x=>Math.abs(x.t - t) < Math.max(x.d, A.dur)*60000)) continue;
+    if(VC_HOLI.indexOf(ds) >= 0 || vcBlocked().indexOf(ds) >= 0) continue;
+    vcDaySlots(ds).forEach(hm=>{
+      const iso = vcKstIso(ds, hm), t = Date.parse(iso);
+      if(t < Date.now() + 12*3600e3) return;
+      if((taken||[]).some(x=>Math.abs(x.t - t) < Math.max(x.d, A.dur)*60000)) return;
       res.push(iso);
-    }
+    });
   }
   return res;
 }
@@ -13328,6 +13467,63 @@ async function vcDash(){
   .vc-sel{display:flex;flex-direction:column;gap:4px;margin:6px 0}.vc-pick{font-size:12.5px;background:#fff;border:1px solid #CFE3EA;border-radius:8px;padding:5px 8px}.vc-pick b{cursor:pointer;color:#B3261E;margin-left:6px}
   .vc-sum-sec{border-top:1px solid var(--border);padding:8px 0;font-size:13px;line-height:1.6}.vc-sum-h{font-weight:800;margin-bottom:3px}
   .vc-files{display:flex;flex-wrap:wrap;gap:6px}.vc-files img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:pointer}`; document.head.appendChild(s); })();
+
+/* 📆 영상통화 가능 칸 보드 — 앞으로 6주, 날짜별로 어느 칸을 누가 차지했는지 · 남은 칸 · 시간 미정 환아 수.
+ * 가능 시간(요일·시간·통화 길이)과 쉬는 날은 이 기기에 저장돼요(보호자 예약 칸 계산에도 그대로 쓰임). */
+const VC_BOARD_WEEKS = 6;
+function vcBoardData(rows){
+  const A = VC_AVAIL, blocked = vcBlocked();
+  const occ = [];   // {t,d,name,state:'confirmed'|'pending'}
+  patients.forEach(o=>{ if(!o.accessCode) return; const op = vcPlanOf(rows, o.accessCode); if(!op || op.status === 'cancelled') return;
+    if(op.status === 'confirmed' && op.slot) occ.push({ t:Date.parse(op.slot), d:op.dur||20, name:o.name, state:'confirmed', id:o.id });
+    else if(op.status === 'open' || op.status === 'proposed'){ const k = vcPicks(rows, o.accessCode, op.ver).find(x=>x.t.kind==='pick'); if(k) occ.push({ t:Date.parse(k.t.iso), d:op.dur||20, name:o.name, state:'pending', id:o.id }); } });
+  const days = []; const today = todayStr(); let freeTotal = 0, firstFree = '';
+  for(let i = 1; i <= VC_BOARD_WEEKS*7; i++){
+    const ds = vcAddDays(today, i), wd = new Date(ds + 'T00:00:00Z').getUTCDay(), hms = vcDaySlots(ds);
+    if(!hms.length) continue;
+    const holi = VC_HOLI.indexOf(ds) >= 0, blk = blocked.indexOf(ds) >= 0, slots = [];
+    if(!holi && !blk) hms.forEach(hm=>{
+      const iso = vcKstIso(ds, hm), t = Date.parse(iso);
+      const who = occ.find(x=>Math.abs(x.t - t) < Math.max(x.d, A.dur)*60000);
+      slots.push({ hm, who }); if(!who){ freeTotal++; if(!firstFree) firstFree = ds + ' ' + hm; }
+    });
+    days.push({ ds, wd, holi, blk, slots });
+  }
+  return { days, freeTotal, firstFree, occ };
+}
+async function vcBoard(){
+  let host = document.getElementById('vcBoard');
+  if(!host){ const a = document.getElementById('vcDashList'); if(!a) return; host = document.createElement('div'); host.id = 'vcBoard'; host.style.marginBottom = '16px'; a.insertAdjacentElement('afterend', host); }
+  let rows; try{ rows = await vcFetchRows(); }catch(e){ host.innerHTML = ''; return; }
+  const B = vcBoardData(rows), W = ['일','월','화','수','목','금','토'], md = ds => `${+ds.slice(5,7)}/${+ds.slice(8,10)}(${W[new Date(ds+'T00:00:00Z').getUTCDay()]})`;
+  const tdy = todayStr();
+  let need = 0; patients.forEach(p=>{ if(!p || p.location==='domestic' || p.archived) return; const plan = p.accessCode ? vcPlanOf(rows, p.accessCode) : null; if(plan && plan.status !== 'cancelled' && (plan.status !== 'confirmed' || (plan.slot && Date.parse(plan.slot) > Date.now()-2*3600e3))) return; let nx; try{ nx = nextCallInfo(p); }catch(e){ nx = null; } if(!nx) return; if(Math.round((Date.parse(nx+'T00:00:00')-Date.parse(tdy+'T00:00:00'))/864e5) <= 60) need++; });
+  const rowsH = B.days.map(d=>{
+    const free = d.slots.filter(x=>!x.who).length;
+    const chips = d.holi ? '<span class="vcb-off">공휴일</span>' : d.blk ? '<span class="vcb-off">쉬는 날</span>' : d.slots.map(x=> x.who ? `<span class="vcb-s ${x.who.state}" title="${escapeHtml(x.who.state==='confirmed'?'확정':'보호자가 고르는 중')}" onclick="openDetail('${x.who.id}')">${x.hm} ${escapeHtml(x.who.name)}${x.who.state==='pending'?'?':''}</span>` : `<span class="vcb-s free">${x.hm}</span>`).join('');
+    return `<div class="vcb-r"><div class="vcb-d">${md(d.ds)}${!d.holi && !d.blk ? `<small>${free ? '빈 ' + free + '/' + d.slots.length : '만석'}</small>` : ''}</div><div class="vcb-c">${chips}</div></div>`;
+  }).join('');
+  const winRow = w=>`<div class="vcb-w">${[1,2,3,4,5,6,0].map(d=>`<label class="vcb-ck"><input type="checkbox" value="${d}" ${w.days.indexOf(d)>=0?'checked':''}>${W[d]}</label>`).join('')} <input type="time" class="vcbF" value="${w.from}"> ~ <input type="time" class="vcbT" value="${w.to}"> <button class="mack-chip" onclick="this.parentElement.remove()">삭제</button></div>`;
+  host.innerHTML = `<details class="vcb" ${B.freeTotal < 6 || need ? 'open' : ''}><summary>📆 영상통화 가능 칸 · 앞으로 ${VC_BOARD_WEEKS}주 빈 칸 <b>${B.freeTotal}</b>${B.firstFree ? ' · 가장 빠른 빈 칸 ' + md(B.firstFree.slice(0,10)) + ' ' + B.firstFree.slice(11) : ''}${need ? ` · 시간 미정 ${need}명` : ''}</summary>
+    <div class="vc-dim" style="margin:6px 0;">초록=비어 있음 · 파랑=확정 · 주황=보호자가 고르는 중(?) · 이름을 누르면 환자로 이동</div>${rowsH || '<div class="empty-note">가능한 요일이 없어요.</div>'}
+    <details class="vcb-set"><summary>⚙️ 가능 시간 · 쉬는 날 바꾸기</summary>
+      <div class="vcb-form"><div id="vcbWins">${VC_AVAIL.wins.map(winRow).join('')}</div><div><button class="mack-chip" onclick="vcBoardAddWin()">＋ 시간대 추가</button> · 한 통화 <input type="number" id="vcbDur" min="10" max="60" step="5" value="${VC_AVAIL.dur}" style="width:56px">분</div>
+      <div>쉬는 날 추가 <input type="date" id="vcbBlk"> <button class="mack-chip" onclick="vcBoardBlock()">추가</button> ${vcBlocked().map(d=>`<span class="vcb-s free" onclick="vcBoardUnblock('${d}')" title="누르면 해제">${md(d)} ✕</span>`).join('')}</div>
+      <button class="mack-chip" onclick="vcBoardSave()">저장</button> <span class="vc-dim">이 기기에 저장돼요. 이미 확정된 통화는 그대로예요.</span></div></details></details>`;
+}
+function vcBoardAddWin(){ const h = document.getElementById('vcbWins'); if(!h) return; h.insertAdjacentHTML('beforeend', `<div class="vcb-w">${[1,2,3,4,5,6,0].map(d=>`<label class="vcb-ck"><input type="checkbox" value="${d}">${['일','월','화','수','목','금','토'][d]}</label>`).join('')} <input type="time" class="vcbF" value="12:00"> ~ <input type="time" class="vcbT" value="13:00"> <button class="mack-chip" onclick="this.parentElement.remove()">삭제</button></div>`); }
+function vcBoardSave(){
+  const wins = [...document.querySelectorAll('#vcbWins .vcb-w')].map(r=>({ days:[...r.querySelectorAll('input[type=checkbox]:checked')].map(x=>+x.value), from:r.querySelector('.vcbF').value, to:r.querySelector('.vcbT').value })).filter(w=>w.days.length && w.from && w.to && w.from < w.to);
+  const dur = +document.getElementById('vcbDur').value;
+  if(!wins.length || !(dur >= 10 && dur <= 60)){ alert('요일과 시간을 확인해 주세요.'); return; }
+  VC_AVAIL.wins = wins; VC_AVAIL.dur = dur;
+  try{ localStorage.setItem('jrd_vc_avail2', JSON.stringify({ wins, dur })); }catch(e){}
+  vcBoard();
+}
+function vcBoardBlock(){ const v = document.getElementById('vcbBlk').value; if(!v) return; const l = vcBlocked(); if(l.indexOf(v) < 0) l.push(v); try{ localStorage.setItem('jrd_vc_block', JSON.stringify(l.sort())); }catch(e){} vcBoard(); }
+function vcBoardUnblock(d){ try{ localStorage.setItem('jrd_vc_block', JSON.stringify(vcBlocked().filter(x=>x!==d))); }catch(e){} vcBoard(); }
+(function(){ const o = vcDash; vcDash = async function(){ try{ await o.apply(this, arguments); }finally{ try{ vcBoard(); }catch(e){} } }; })();
+(function(){ const st = document.createElement('style'); st.textContent = `.vcb{border:1px solid var(--border);border-radius:12px;padding:8px 12px;background:#fff}.vcb>summary{cursor:pointer;font-weight:700;font-size:13.5px}.vcb-r{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--border);align-items:flex-start}.vcb-d{flex:0 0 74px;font-weight:700;font-size:13px}.vcb-d small{display:block;font-weight:400;color:var(--secondary);font-size:11px}.vcb-c{display:flex;flex-wrap:wrap;gap:5px}.vcb-s{font-size:12px;padding:3px 8px;border-radius:7px;border:1px solid var(--border)}.vcb-s.free{background:#eaf6ee;color:#1e7a46;border-color:#bfe3cc}.vcb-s.confirmed{background:#e6f0fb;color:#1b4f8a;border-color:#bcd4f0;cursor:pointer}.vcb-s.pending{background:#fff3e0;color:#a85d00;border-color:#f3d3a0;cursor:pointer}.vcb-off{font-size:12px;color:var(--secondary)}.vcb-set{margin-top:8px}.vcb-set>summary{cursor:pointer;font-size:12.5px;color:var(--secondary)}.vcb-form{display:flex;flex-direction:column;gap:8px;margin-top:8px;font-size:13px}.vcb-ck{margin-right:6px;white-space:nowrap}.vcb-w{margin-bottom:6px;line-height:2}`; document.head.appendChild(st); })();
 setTimeout(()=>{ try{ vcDash(); }catch(e){} }, 2500);
 </script>
 </body>
