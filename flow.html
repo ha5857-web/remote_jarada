@@ -4293,6 +4293,7 @@ function shellHtml(v){
     '<div class="frfix" id="fr-fix" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 12px;background:#fff8e1;border-bottom:1px solid #ecd9a0;font-size:12.5px"><b>환아 정보 확인</b>'+
       '<label>생년월일 <input type="date" id="fx-dob" value="'+esc(String(v.dob||(v.gr&&v.gr.dob)||'').slice(0,10))+'" style="font:inherit;padding:3px 6px"></label>'+
       '<span>성별 <button type="button" class="btn sm" data-fx="sex" data-s="남" id="fx-m">남</button> <button type="button" class="btn sm" data-fx="sex" data-s="여" id="fx-f">여</button></span>'+
+      '<label title="비우면 자동 계산, 입력하면 리포트 앞면·그래프에 이 값이 표시돼요">예측 성인키 <input type="number" id="fx-pred" step="0.1" inputmode="decimal" placeholder="자동" value="'+esc((v.gr&&v.gr.pred)||'')+'" style="font:inherit;padding:3px 6px;width:70px"> cm</label>'+
       '<span id="fx-msg" style="color:#8a6d1d">잘못됐으면 여기서 바로 고치세요 — 리포트와 카드에 함께 반영돼요</span>'+
       '<span style="margin-left:auto">🌐 보호자용 리포트 '+flLangSel()+' <span id="fl-hint" class="meta"></span></span></div>'+
     '<div class="grxv" id="fr-xv"></div>'+
@@ -4326,16 +4327,18 @@ function fixApply(patch){
   var g=Object.assign({},v.gr||{});
   if(patch.dob!=null)g.dob=patch.dob;
   if(patch.sex)g.sex=patch.sex==='남'?'M':'F';
+  if(patch.pred!=null)g.pred=patch.pred;
   v.gr=g;put(v,true);
   var fd=document.getElementById('fr-dob'),fs=document.getElementById('fr-sex');
   if(fd&&patch.dob!=null)fd.value=patch.dob;
   if(fs&&patch.sex)fs.value=patch.sex==='남'?'M':'F';
+  var fp=document.getElementById('fr-pred');if(fp&&patch.pred!=null)fp.value=patch.pred;
   var m=document.getElementById('fx-msg');if(m){m.textContent='✔ 고쳤어요 — 카드와 리포트에 반영됐어요';m.style.color='#1a7f4b'}
   fixMark();refresh();try{renderAll(false)}catch(e){}
 }
 function fixMark(){var v=V();if(!v)return;var m=document.getElementById('fx-m'),f=document.getElementById('fx-f');if(m&&f){m.classList.toggle('primary',v.sex==='남');f.classList.toggle('primary',v.sex==='여')}}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-fx="sex"]');if(b&&document.getElementById('grov'))fixApply({sex:b.dataset.s})});
-document.addEventListener('change',function(e){if(e.target&&e.target.id==='fx-dob'&&/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)&&document.getElementById('grov'))fixApply({dob:e.target.value})});
+document.addEventListener('change',function(e){if(e.target&&e.target.id==='fx-pred'&&document.getElementById('grov')){var pv=String(e.target.value||'').trim();fixApply({pred:pv});return}if(e.target&&e.target.id==='fx-dob'&&/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)&&document.getElementById('grov'))fixApply({dob:e.target.value})});
 function refresh(){
   var v=V(),host=document.getElementById('gr-inner');if(!host||!v)return;
   var m=modelOf(v);host.innerHTML=GR.pagesHTML(m);GR.setM(m);GR.paint(host,m);GR.fit();syncBar();try{fixMark()}catch(e){}
