@@ -858,7 +858,7 @@
 .uc-bar{position:sticky;bottom:8px;margin-top:10px;background:#fff;border:1px solid var(--border);border-radius:12px;padding:8px 10px;box-shadow:0 2px 10px rgba(0,0,0,.12);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 
 .mc-tx{font-size:13px;color:var(--secondary);margin-top:3px}
-.mc-now{display:flex;align-items:baseline;gap:14px;margin-top:8px;flex-wrap:wrap}
+.mc-now{display:flex;align-items:center;gap:14px;margin-top:8px;flex-wrap:nowrap;justify-content:space-between}.mc-now .vals{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;min-width:0}.mc-spark{flex:0 0 auto;width:112px;height:54px}.mc-spark .ln{fill:none;stroke:var(--primary);stroke-width:1.6}.mc-spark .dt{fill:var(--secondary)}.mc-spark .last{fill:#c0392b}.mc-spark text{font-size:8.5px;fill:var(--secondary)}.chartno{font-size:11.5px;font-weight:700;color:var(--accent,#2d7d5b);background:rgba(0,0,0,.05);border-radius:6px;padding:1px 7px;margin-left:6px;cursor:pointer}
 .mc-big{font-size:15px;color:var(--secondary)}.mc-big b{font-size:30px;color:var(--primary);font-weight:800;margin:0 2px;letter-spacing:-.5px}.mc-big small{font-size:14px}.mc-w b{font-size:20px;color:var(--text,#222)}
 .mc-when{font-size:12.5px;color:var(--secondary);margin-top:2px}.mc-when b{color:var(--text,#222)}
 .mc-cmp{margin-top:10px;border:1px solid #e3e8e6;border-radius:10px;overflow:hidden;background:#fafcfb}
@@ -2777,6 +2777,25 @@ function measTx(p){
   }
   return out.length ? out.join('<br>') : '치료 없음 · 경과 관찰';
 }
+function measSpark(p, r, homeRows){
+  const pts = [];
+  (p.records||[]).forEach(x=>{ const v = parseFloat(x.height); if(x.date && isFinite(v)) pts.push({d:x.date, v}); });
+  (homeRows||[]).forEach(x=>{ const v = parseFloat(x.height); if(x.date && isFinite(v)) pts.push({d:x.date, v}); });
+  const seen = {}, u = pts.filter(q=>{ const k = q.d; if(seen[k]) return false; seen[k] = 1; return true; }).sort((a,b)=> a.d < b.d ? -1 : 1).slice(-8);
+  if(u.length < 2) return '';
+  const t = q => new Date(q.d+'T00:00:00').getTime(), t0 = t(u[0]), t1 = t(u[u.length-1]) || t0+1;
+  const vs = u.map(q=>q.v), lo = Math.min(...vs), hi = Math.max(...vs), W = 112, H = 54, px = 6, py = 8;
+  const X = q => px + (t1 > t0 ? (t(q)-t0)/(t1-t0) : 1) * (W-2*px), Y = q => H - py - (hi > lo ? (q.v-lo)/(hi-lo) : .5) * (H-2*py);
+  const d = u.map((q,i)=> (i ? 'L' : 'M') + X(q).toFixed(1) + ' ' + Y(q).toFixed(1)).join(' ');
+  const dots = u.map((q,i)=> `<circle class="${i === u.length-1 ? 'last' : 'dt'}" cx="${X(q).toFixed(1)}" cy="${Y(q).toFixed(1)}" r="${i === u.length-1 ? 3 : 2}"/>`).join('');
+  return `<svg class="mc-spark" viewBox="0 0 ${W} ${H}" aria-label="키 변화"><path class="ln" d="${d}"/>${dots}<text x="${px}" y="8">${hi}</text><text x="${px}" y="${H-1}">${lo}</text></svg>`;
+}
+function copyChartNo(ev, no){
+  ev.stopPropagation();
+  const el = ev.currentTarget, done = ()=>{ const o = el.textContent; el.textContent = '복사됨 ✓'; setTimeout(()=>{ el.textContent = o; }, 1200); };
+  try{ navigator.clipboard.writeText(no).then(done, ()=>{ const ta = document.createElement('textarea'); ta.value = no; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(e){} ta.remove(); done(); }); }
+  catch(e){ const ta = document.createElement('textarea'); ta.value = no; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(e2){} ta.remove(); done(); }
+}
 function measCompare(p, r, homeRows){
   if(!r.height) return '';
   const h = parseFloat(r.height), rows = [];
@@ -2846,9 +2865,9 @@ async function renderPendingMeasurements(){
       const fr = fresh.length ? freshness(r.timestamp) : '';
       return `<div class="patient-card${fr?' '+fr+'-item':''}" style="${fresh.length ? '' : 'opacity:.75;'}" onclick="goToInboxMeasurement('${p.id}','${r.id}')">
         <div style="flex:1;min-width:0;">
-          <div class="name-row"><span class="name">${escapeHtml(p.name)}</span><span style="font-size:10px;color:var(--secondary);margin-left:6px;">${escapeHtml(calcAge(p.dob)||'')}</span>${fresh.length ? `<span class="count-badge" style="margin-left:6px;">새 기록 ${fresh.length}</span>` : ''}${freshTag(fr)}</div>
+          <div class="name-row"><span class="name">${escapeHtml(p.name)}</span><span style="font-size:10px;color:var(--secondary);margin-left:6px;">${escapeHtml(calcAge(p.dob)||'')}</span>${p.chartNo ? `<span class="chartno" title="누르면 복사" onclick="copyChartNo(event,'${String(p.chartNo).replace(/\D/g,'')||String(p.chartNo).replace(/[^\w-]/g,'')}')">${escapeHtml(String(p.chartNo).trim())}</span>` : ''}${fresh.length ? `<span class="count-badge" style="margin-left:6px;">새 기록 ${fresh.length}</span>` : ''}${freshTag(fr)}</div>
           <div class="mc-tx">${measTx(p)}</div>
-          <div class="mc-now">${vals}</div>
+          <div class="mc-now"><div class="vals">${vals}</div>${measSpark(p, r, c.all)}</div>
           ${when}
           ${r.height ? measCompare(p, r, c.all) : ''}
           ${olderBox}
