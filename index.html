@@ -3080,20 +3080,24 @@ async function dismissVisitReminderUI(id, btnEl){
  * 6개월+ = 빨강, 3~6개월 = 주황. 연락함으로 표시하면 14일 동안은 아래쪽에 흐리게 내려가요. 치료 종료·초진 대기 환아는 제외. */
 const IDLE_M3 = 3, IDLE_M6 = 6, IDLE_QUIET_DAYS = 14;
 let idleFilter = 'all', idleLimit = 15;
+let idleOpt = { ended:false }, idleExcl = { ended:0, first:0, archived:0, recent:0, domestic:0 };
 function idleList(){
-  const out = [];
+  const out = [], ex = { ended:0, first:0, archived:0, recent:0, domestic:0 };
   (patients||[]).forEach(p=>{
-    if(!p || p.archived || p.careCategory === 'ended') return;
-    if(getPatientCategory(p) !== 'overseas') return;   // 해외 환아만 관리
-    try{ if(isFirstPatient(p)) return; }catch(e){}
-    const recs = sortedRecords(p); const last = recs.length ? recs[0].date : ''; if(!last) return;
+    if(!p) return;
+    if(getPatientCategory(p) !== 'overseas'){ ex.domestic++; return; }   // 해외 환아만 관리
+    if(p.archived){ ex.archived++; return; }
+    const ended = p.careCategory === 'ended'; if(ended && !idleOpt.ended){ ex.ended++; return; }
+    try{ if(isFirstPatient(p)){ ex.first++; return; } }catch(e){}
+    const recs = sortedRecords(p); const last = recs.length ? recs[0].date : '';
+    const lc = (p.recall && p.recall.lastContact) || '', since = lc ? -daysUntil(lc) : null, quiet = since != null && since < IDLE_QUIET_DAYS;
+    if(!last){ out.push({ p, last:'', days:99999, months:null, tier:9, lc, since, quiet, cat:'overseas', ended }); return; }   // 진료 기록이 아예 없는 아이도 놓치지 않게
     const days = -daysUntil(last), months = Math.floor(days / 30.44);
-    if(months < IDLE_M3) return;
-    const lc = (p.recall && p.recall.lastContact) || '', since = lc ? -daysUntil(lc) : null;
-    out.push({ p, last, days, months, tier: months >= IDLE_M6 ? 6 : 3, lc, since, quiet: since != null && since < IDLE_QUIET_DAYS, cat: getPatientCategory(p) });
+    if(months < IDLE_M3){ ex.recent++; return; }
+    out.push({ p, last, days, months, tier: months >= IDLE_M6 ? 6 : 3, lc, since, quiet, cat: getPatientCategory(p), ended });
   });
   out.sort((a,b)=> (a.quiet - b.quiet) || (b.days - a.days));
-  return out;
+  idleExcl = ex; return out;
 }
 function idleTx(p){ let t = ''; try{ t = measTx(p).split('<br>')[0]; }catch(e){} return t; }
 function renderIdle(){
@@ -3102,19 +3106,22 @@ function renderIdle(){
   else { const dl = document.getElementById('mailqList'); if(dl) dl.innerHTML = (patients||[]).filter(p=>p && !p.archived).map(p=>`<option value="${escapeHtml(p.name + (p.chartNo ? ' · ' + String(p.chartNo).trim() : ''))}"></option>`).join(''); }
   const all = idleList(), act = all.filter(x=>!x.quiet);
   setCountBadge(cnt, act.length);
-  const n6 = act.filter(x=>x.tier === 6).length, n3 = act.length - n6;
-  const view = idleFilter === '6' ? all.filter(x=>x.tier === 6) : idleFilter === '3' ? all.filter(x=>x.tier === 3) : all;
-  if(!all.length){ box.innerHTML = '<div class="empty-note">마지막 진료 후 3개월 넘은 아이가 없어요 👏</div>'; return; }
+  const n6 = act.filter(x=>x.tier === 6).length, n3 = act.filter(x=>x.tier === 3).length;
+  const view = idleFilter === '6' ? all.filter(x=>x.tier === 6) : idleFilter === '3' ? all.filter(x=>x.tier === 3) : idleFilter === '0' ? all.filter(x=>x.tier === 9) : all;
+  const n0 = all.filter(x=>x.tier === 9).length, ex = idleExcl;
+  const exTxt = [ex.recent ? '3개월 이내 진료 ' + ex.recent : '', ex.ended ? '치료 종료 ' + ex.ended : '', ex.first ? '초진 대기 ' + ex.first : '', ex.archived ? '보관 ' + ex.archived : ''].filter(Boolean).join(' · ');
+  const exLine = `<div class="vc-dim" style="margin:6px 2px 8px;">목록에서 뺀 해외 환아: ${exTxt || '없음'}${ex.ended || idleOpt.ended ? ` · <a href="#" onclick="idleOpt.ended=!idleOpt.ended;idleLimit=15;renderIdle();return false;" style="color:var(--accent,#2d7d5b);font-weight:700;">${idleOpt.ended ? '치료 종료 다시 빼기' : '치료 종료도 포함'}</a>` : ''}</div>`;
+  if(!all.length){ box.innerHTML = '<div class="empty-note">마지막 진료 후 3개월 넘은 해외 아이가 없어요 👏</div>' + exLine; return; }
   const chip = (k, l) => `<button class="mack-chip ${idleFilter===k?'on':''}" onclick="idleFilter='${k}';idleLimit=15;renderIdle()">${l}</button>`;
-  box.innerHTML = `<div class="mack-row" style="margin:0 0 8px;">${chip('all','전체 ' + all.length)}${chip('6','6개월+ ' + all.filter(x=>x.tier===6).length)}${chip('3','3~6개월 ' + all.filter(x=>x.tier===3).length)}</div>`
-    + (n6 || n3 ? `<div class="vc-dim" style="margin:0 2px 8px;">연락이 필요한 아이: 6개월+ <b>${n6}</b>명 · 3~6개월 <b>${n3}</b>명 (연락함으로 표시한 아이는 14일간 아래로 내려가요)</div>` : '')
+  box.innerHTML = `<div class="mack-row" style="margin:0 0 8px;">${chip('all','전체 ' + all.length)}${chip('6','6개월+ ' + all.filter(x=>x.tier===6).length)}${chip('3','3~6개월 ' + all.filter(x=>x.tier===3).length)}${n0 ? chip('0','기록 없음 ' + n0) : ''}</div>`
+    + (n6 || n3 ? `<div class="vc-dim" style="margin:0 2px 8px;">연락이 필요한 아이: 6개월+ <b>${n6}</b>명 · 3~6개월 <b>${n3}</b>명 · 기록 없음 <b>${act.filter(x=>x.tier===9).length}</b>명 (연락함으로 표시한 아이는 14일간 아래로 내려가요)</div>` : '') + exLine
     + view.slice(0, idleLimit).map(x=>{
       const p = x.p, tx = idleTx(p), os = x.cat === 'overseas' && p.accessCode;
       const lcTxt = x.lc ? `마지막 연락 ${x.since === 0 ? '오늘' : x.since + '일 전'} · 누적 ${(p.recall && p.recall.count) || 1}회` : '연락 기록 없음';
-      return `<div class="patient-card idle-${x.tier}" style="${x.quiet ? 'opacity:.55;' : ''}" onclick="openDetail('${p.id}')">
+      return `<div class="patient-card idle-${x.tier === 9 ? 6 : x.tier}" style="${x.quiet ? 'opacity:.55;' : ''}" onclick="openDetail('${p.id}')">
         <div style="flex:1;min-width:0;">
-          <div class="name-row"><span class="name">${escapeHtml(p.name)}</span><span style="font-size:10px;color:var(--secondary);margin-left:6px;">${escapeHtml(calcAge(p.dob)||'')}</span>${p.chartNo ? `<span class="chartno" title="누르면 복사" onclick="copyRegNo(event,'${String(p.chartNo).replace(/\D/g,'')||String(p.chartNo).replace(/[^\w-]/g,'')}')">${escapeHtml(String(p.chartNo).trim())}</span>` : ''}<span class="idle-tag t${x.tier}">${x.tier === 6 ? '6개월+' : '3개월+'}</span><span class="n" style="margin-left:6px;font-size:11px;">${x.cat === 'overseas' ? '해외' : '국내'}</span></div>
-          <div class="sub"><b>마지막 진료 ${escapeHtml(fmtDate(x.last))}</b> · ${x.months}개월 전 (${x.days}일)</div>
+          <div class="name-row"><span class="name">${escapeHtml(p.name)}</span><span style="font-size:10px;color:var(--secondary);margin-left:6px;">${escapeHtml(calcAge(p.dob)||'')}</span>${p.chartNo ? `<span class="chartno" title="누르면 복사" onclick="copyRegNo(event,'${String(p.chartNo).replace(/\D/g,'')||String(p.chartNo).replace(/[^\w-]/g,'')}')">${escapeHtml(String(p.chartNo).trim())}</span>` : ''}<span class="idle-tag t${x.tier === 9 ? 6 : x.tier}">${x.tier === 9 ? '기록 없음' : x.tier === 6 ? '6개월+' : '3개월+'}</span>${x.ended ? '<span class="n" style="margin-left:6px;font-size:11px;">치료 종료</span>' : ''}<span class="n" style="margin-left:6px;font-size:11px;">${x.cat === 'overseas' ? '해외' : '국내'}</span></div>
+          <div class="sub">${x.tier === 9 ? '<b>진료 기록이 없어요</b>' : `<b>마지막 진료 ${escapeHtml(fmtDate(x.last))}</b> · ${x.months}개월 전 (${x.days}일)`}</div>
           ${tx ? `<div class="mc-tx">${tx}</div>` : ''}
           <div class="sub" style="color:var(--secondary);">${escapeHtml(lcTxt)}</div>${cnoteLine(p)}
           <div class="mack-row" onclick="event.stopPropagation()">
@@ -13647,7 +13654,7 @@ function vcBoardSave(){
 function vcBoardBlock(){ const v = document.getElementById('vcbBlk').value; if(!v) return; const l = vcBlocked(); if(l.indexOf(v) < 0) l.push(v); try{ localStorage.setItem('jrd_vc_block', JSON.stringify(l.sort())); }catch(e){} vcBoard(); }
 function vcBoardUnblock(d){ try{ localStorage.setItem('jrd_vc_block', JSON.stringify(vcBlocked().filter(x=>x!==d))); }catch(e){} vcBoard(); }
 (function(){ const o = vcDash; vcDash = async function(){ try{ await o.apply(this, arguments); }finally{ try{ vcBoard(); }catch(e){} } }; })();
-(function(){ const o = renderPendingMeasurements; renderPendingMeasurements = async function(){ try{ return await o.apply(this, arguments); } finally{ hubSchedule(true); } }; })();
+(function(){ const o = renderPendingMeasurements; renderPendingMeasurements = async function(){ try{ return await o.apply(this, arguments); } finally{ hubSchedule(false); } }; })();
 (function(){ const o = vcDash; vcDash = async function(){ try{ return await o.apply(this, arguments); } finally{ hubSchedule(false); } }; })();
 
 (function(){ const st = document.createElement('style'); st.textContent = `.vcb{border:1px solid var(--border);border-radius:12px;padding:8px 12px;background:#fff}.vcb>summary{cursor:pointer;font-weight:700;font-size:13.5px}.vcb-r{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--border);align-items:flex-start}.vcb-d{flex:0 0 74px;font-weight:700;font-size:13px}.vcb-d small{display:block;font-weight:400;color:var(--secondary);font-size:11px}.vcb-c{display:flex;flex-wrap:wrap;gap:5px}.vcb-s{font-size:12px;padding:3px 8px;border-radius:7px;border:1px solid var(--border)}.vcb-s.free{background:#eaf6ee;color:#1e7a46;border-color:#bfe3cc}.vcb-s.confirmed{background:#e6f0fb;color:#1b4f8a;border-color:#bcd4f0;cursor:pointer}.vcb-s.pending{background:#fff3e0;color:#a85d00;border-color:#f3d3a0;cursor:pointer}.vcb-off{font-size:12px;color:var(--secondary)}.vcb-set{margin-top:8px}.vcb-set>summary{cursor:pointer;font-size:12.5px;color:var(--secondary)}.vcb-form{display:flex;flex-direction:column;gap:8px;margin-top:8px;font-size:13px}.vcb-ck{margin-right:6px;white-space:nowrap}.vcb-w{margin-bottom:6px;line-height:2}`; document.head.appendChild(st); })();
