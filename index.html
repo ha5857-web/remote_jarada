@@ -3116,11 +3116,11 @@ function renderIdle(){
           <div class="name-row"><span class="name">${escapeHtml(p.name)}</span><span style="font-size:10px;color:var(--secondary);margin-left:6px;">${escapeHtml(calcAge(p.dob)||'')}</span>${p.chartNo ? `<span class="chartno" title="누르면 복사" onclick="copyRegNo(event,'${String(p.chartNo).replace(/\D/g,'')||String(p.chartNo).replace(/[^\w-]/g,'')}')">${escapeHtml(String(p.chartNo).trim())}</span>` : ''}<span class="idle-tag t${x.tier}">${x.tier === 6 ? '6개월+' : '3개월+'}</span><span class="n" style="margin-left:6px;font-size:11px;">${x.cat === 'overseas' ? '해외' : '국내'}</span></div>
           <div class="sub"><b>마지막 진료 ${escapeHtml(fmtDate(x.last))}</b> · ${x.months}개월 전 (${x.days}일)</div>
           ${tx ? `<div class="mc-tx">${tx}</div>` : ''}
-          <div class="sub" style="color:var(--secondary);">${escapeHtml(lcTxt)}</div>
+          <div class="sub" style="color:var(--secondary);">${escapeHtml(lcTxt)}</div>${cnoteLine(p)}
           <div class="mack-row" onclick="event.stopPropagation()">
             <button class="mack-chip" onclick="idleMark('${p.id}')">✓ 연락함</button>
             <button class="mack-chip" onclick="idleCopy('${p.id}',this)">💬 연락 문구 복사</button>
-            <button class="mack-chip" onclick="mailqFor('${p.id}')">✉️ 메일 만들기</button>
+            <button class="mack-chip" onclick="mailqFor('${p.id}')">✉️ 메일·메모</button>
             ${os ? `<button class="mack-chip" onclick="mrestSend('${p.id}')">📏 측정 안내 보내기</button>` : ''}
             ${x.lc ? `<button class="mack-chip" onclick="idleUndo('${p.id}')">되돌리기</button>` : ''}
           </div>
@@ -3160,6 +3160,25 @@ const MAILQ_SHORT = (n, g, link) => ({
   subject: `${n} 어린이 성장 확인과 화상진료 일정 안내 (삼성자라다소아청소년과)`,
   body: `${g}님, 안녕하세요. 삼성자라다소아청소년과입니다.\n\n${n} 어린이가 잘 크고 있는지 궁금해 연락드려요. 해외에서도 화상으로 원격진료를 받으실 수 있어, 아래 링크에서 키·몸무게를 입력하시고 편하신 화상진료 일정을 잡아 주세요.\n\n▶ ${link}\n\n답장으로 문의주셔도 됩니다. 감사합니다.`
 });
+
+/* 📝 연락 메모 — 전화·메일 시도 결과를 아이 기록(p.contactLog)에 남겨요. 카드에 최근 메모가 보여요. */
+const CNOTE_PRESETS = ['전화 안 받음','번호가 맞지 않음','메일 주소 알려주기 거부','다음에 다시 연락'];
+function cnoteLast(p){ const l = (p && p.contactLog) || []; return l.length ? l[l.length-1] : null; }
+function cnoteLine(p){ const n = cnoteLast(p); if(!n) return ''; const d = n.date ? `${+n.date.slice(5,7)}/${+n.date.slice(8,10)}` : ''; return `<div class="sub" style="color:var(--secondary);">📝 ${d} ${escapeHtml(n.text)}${(p.contactLog||[]).length > 1 ? ' <span class="n">(외 ' + ((p.contactLog||[]).length - 1) + '건)</span>' : ''}</div>`; }
+function cnoteSave(id){
+  const p = getPatient(id), el = document.getElementById('mailqNote'); if(!p || !el) return;
+  const t = el.value.trim(); if(!t){ el.focus(); return; }
+  p.contactLog = (p.contactLog || []).concat([{ date: todayStr(), text: t.slice(0, 200) }]).slice(-20);
+  p.updatedAt = new Date().toISOString(); savePatients();
+  el.value = ''; mailqUpdate(); try{ renderIdle(); }catch(e){} try{ hubSchedule(false); }catch(e){}
+}
+function cnoteDel(id, i){ const p = getPatient(id); if(!p || !p.contactLog) return; p.contactLog.splice(i, 1); p.updatedAt = new Date().toISOString(); savePatients(); mailqUpdate(); try{ renderIdle(); }catch(e){} try{ hubSchedule(false); }catch(e){} }
+function cnoteBlock(p){
+  const log = (p.contactLog || []).map((n,i)=>`<div class="cn-i"><span>${escapeHtml(n.date||'')} · ${escapeHtml(n.text)}</span><button class="mack-chip" onclick="cnoteDel('${p.id}',${i})">삭제</button></div>`).join('');
+  return `<div class="cn"><label class="mailq-l">📝 연락 메모 (전화·메일 시도 결과)</label>${log || '<div class="vc-dim" style="margin-bottom:4px;">아직 메모가 없어요.</div>'}
+    <div class="mack-row">${CNOTE_PRESETS.map(t=>`<button class="mack-chip" onclick="document.getElementById('mailqNote').value='${t}'">${t}</button>`).join('')}</div>
+    <div class="mplan-r" style="margin-top:6px;"><input id="mailqNote" maxlength="200" placeholder="예: 12/9 전화했으나 연결 안 됨 — 다음 주 재시도" style="flex:1;min-width:0;font-size:13.5px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;"><button class="mack-chip on" onclick="cnoteSave('${p.id}')">메모 저장</button></div></div>`;
+}
 let mailqId = '', mailqKind = 'long';
 function mailqFind(v){ v = String(v||'').trim(); if(!v) return null;
   const key = p => p.name + (p.chartNo ? ' · ' + String(p.chartNo).trim() : '');
@@ -3176,14 +3195,14 @@ function mailqUpdate(){
   ['long','short'].forEach(k=>{ const b = document.getElementById('mailqK_' + k); if(b) b.classList.toggle('on', mailqKind === k); });
   const p = mailqFind(document.getElementById('mailqName').value); mailqId = p ? p.id : '';
   if(!p){ out.innerHTML = '이름을 고르면 제목·본문·링크가 채워져요.'; return; }
-  if(!getSiteUrl()){ out.innerHTML = '⚙️ 연동 설정에 "사이트 주소"를 먼저 입력해 주세요.'; return; }
+  if(!getSiteUrl()){ out.innerHTML = '⚙️ 연동 설정에 "사이트 주소"를 먼저 입력해 주세요.' + cnoteBlock(p); return; }
   const link = buildPatientLinkAndMsg(p).link, g = (p.guardian || '').trim() || '보호자', n = p.name;
   const m = (mailqKind === 'short' ? MAILQ_SHORT : MAILQ_LONG)(n, g, link);
   out.classList.remove('vc-dim');
   out.innerHTML = `<div class="mailq-t">받는 사람: ${p.email ? escapeHtml(p.email) : '<span style="color:#c0392b">이메일 주소 없음 (환자 정보에 입력하면 메일 열기가 돼요)</span>'}</div>
     <label class="mailq-l">제목</label><input id="mailqSubj" value="${escapeHtml(m.subject)}">
     <label class="mailq-l">본문</label><textarea id="mailqBody" rows="14">${escapeHtml(m.body)}</textarea>
-    <div class="mack-row"><button class="mack-chip" onclick="mailqCopy('mailqSubj',this)">제목 복사</button><button class="mack-chip" onclick="mailqCopy('mailqBody',this)">본문 복사</button><button class="mack-chip" onclick="mailqOpen()">✉️ 메일 앱으로 열기</button><button class="mack-chip" onclick="idleMarkById()">✓ 연락함 표시</button></div>`;
+    <div class="mack-row"><button class="mack-chip" onclick="mailqCopy('mailqSubj',this)">제목 복사</button><button class="mack-chip" onclick="mailqCopy('mailqBody',this)">본문 복사</button><button class="mack-chip" onclick="mailqOpen()">✉️ 메일 앱으로 열기</button><button class="mack-chip" onclick="idleMarkById()">✓ 연락함 표시</button></div>${cnoteBlock(p)}`;
 }
 function mailqCopy(id, btn){
   const el = document.getElementById(id); if(!el) return; const text = el.value;
@@ -3202,7 +3221,7 @@ function mailqFor(id){
   box.open = true; document.getElementById('mailqName').value = p.name + (p.chartNo ? ' · ' + String(p.chartNo).trim() : '');
   mailqUpdate(); box.scrollIntoView({ behavior:'smooth', block:'center' });
 }
-(function(){ const st = document.createElement('style'); st.textContent = `.mailq{border:1px solid var(--border);border-radius:12px;padding:8px 12px;background:#fff;margin-bottom:10px}.mailq>summary{cursor:pointer;font-weight:700;font-size:13.5px}.mailq-in input,#mailqSubj,#mailqBody{width:100%;box-sizing:border-box;font-size:13.5px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;font-family:inherit}.mailq-in{margin-top:8px}.mailq-l{display:block;font-size:12px;font-weight:700;color:var(--secondary);margin:8px 0 3px}.mailq-t{font-size:12.5px;margin-bottom:2px}`; document.head.appendChild(st); })();
+(function(){ const st = document.createElement('style'); st.textContent = `.mailq{border:1px solid var(--border);border-radius:12px;padding:8px 12px;background:#fff;margin-bottom:10px}.mailq>summary{cursor:pointer;font-weight:700;font-size:13.5px}.mailq-in input,#mailqSubj,#mailqBody{width:100%;box-sizing:border-box;font-size:13.5px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;font-family:inherit}.mailq-in{margin-top:8px}.mailq-l{display:block;font-size:12px;font-weight:700;color:var(--secondary);margin:8px 0 3px}.cn{margin-top:10px;padding-top:8px;border-top:1px dashed var(--border)}.cn-i{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:3px 0}.mailq-t{font-size:12.5px;margin-bottom:2px}`; document.head.appendChild(st); })();
 
 /* 🌏 해외 환아 관리 — 화상통화 · 집에서 잰 키·몸무게 · 측정 쉬는 아이 · 귀국 신청을 아이 한 명당 카드 하나로 모아 보여줘요.
  * 위쪽 칩으로 예전 목록(그래프·한마디 카드 등 자세한 화면)도 그대로 볼 수 있어요. 확인할 게 없는 아이는 숨기고 「외 N명」으로만 알려요. */
@@ -3247,7 +3266,7 @@ async function hubRender(force){
     else if(dd != null && dd <= 60){ flags.push(['vc','📹 시간 미정','warn']); lines.push(`📹 다음 화상통화 예정일 ${escapeHtml(fmtDate(nx))} · ${dd < 0 ? -dd + '일 지남' : dd === 0 ? '오늘' : 'D-' + dd} · 시간 미정`); score += dd <= 28 ? 60 : 30; }
     // 💤 마지막 진료
     const recs = sortedRecords(p), lv = recs.length ? recs[0].date : '', lvDays = lv ? -daysUntil(lv) : null, lvM = lvDays != null ? Math.floor(lvDays / 30.44) : null;
-    if(lvM != null && lvM >= IDLE_M3){ flags.push(['idle', '💤 ' + lvM + '개월', lvM >= IDLE_M6 ? 'hot' : 'warn']); lines.push(`💤 마지막 진료 ${escapeHtml(fmtDate(lv))} (${lvM}개월 전)${p.recall && p.recall.lastContact ? ' · 마지막 연락 ' + (-daysUntil(p.recall.lastContact)) + '일 전' : ''}`); score += lvM >= IDLE_M6 ? 55 : 35; }
+    if(lvM != null && lvM >= IDLE_M3){ flags.push(['idle', '💤 ' + lvM + '개월', lvM >= IDLE_M6 ? 'hot' : 'warn']); lines.push(`💤 마지막 진료 ${escapeHtml(fmtDate(lv))} (${lvM}개월 전)${p.recall && p.recall.lastContact ? ' · 마지막 연락 ' + (-daysUntil(p.recall.lastContact)) + '일 전' : ''}`); { const cn = cnoteLast(p); if(cn) lines.push('📝 ' + escapeHtml((cn.date||'').slice(5).replace('-','/')) + ' ' + escapeHtml(cn.text)); } score += lvM >= IDLE_M6 ? 55 : 35; }
     if(!flags.length){ calm++; return; }
     items.push({ p, flags, lines, score, fresh, planOpen, hasPlan: !!(plan && plan.status !== 'cancelled' && (plan.status !== 'confirmed' || (plan.slot && Date.parse(plan.slot) > Date.now()))), rest: (restDays == null || restDays > MREST_DAYS), idle: (lvM != null && lvM >= IDLE_M3) });
   });
