@@ -856,6 +856,18 @@
 .uc-act.np-pick{display:inline-flex;align-items:center;gap:4px;padding:9px 12px;font-size:12.5px}
 .uc-act[disabled]{opacity:.5}
 .uc-bar{position:sticky;bottom:8px;margin-top:10px;background:#fff;border:1px solid var(--border);border-radius:12px;padding:8px 10px;box-shadow:0 2px 10px rgba(0,0,0,.12);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+.mc-tx{font-size:13px;color:var(--secondary);margin-top:3px}
+.mc-now{display:flex;align-items:baseline;gap:14px;margin-top:8px;flex-wrap:wrap}
+.mc-big{font-size:15px;color:var(--secondary)}.mc-big b{font-size:30px;color:var(--primary);font-weight:800;margin:0 2px;letter-spacing:-.5px}.mc-big small{font-size:14px}.mc-w b{font-size:20px;color:var(--text,#222)}
+.mc-when{font-size:12.5px;color:var(--secondary);margin-top:2px}.mc-when b{color:var(--text,#222)}
+.mc-cmp{margin-top:10px;border:1px solid #e3e8e6;border-radius:10px;overflow:hidden;background:#fafcfb}
+.mc-r{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:8px 11px;font-size:13.5px;border-top:1px solid #edf1ef}.mc-r:first-child{border-top:0}
+.mc-r .l{width:92px;color:var(--secondary);font-weight:700;flex:none}.mc-r .d{color:var(--text,#222)}.mc-r .c{font-weight:800;font-size:15px}.mc-r .c.up{color:var(--ok)}.mc-r .c.flat{color:#c0392b}
+.mc-r .n{font-size:12px;color:var(--secondary)}.mc-r .warn{width:100%;font-size:12.5px;color:#c0392b;font-weight:700}
+.mc-more{margin-top:8px;font-size:12.5px;color:var(--secondary)}.mc-more summary{cursor:pointer;font-weight:700}.mc-more ul{margin:6px 0 0;padding-left:18px}.mc-more li{margin:2px 0}
+.mack-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px}
+.mack-chip{padding:10px 12px;font-size:13.5px;border-radius:12px}
 </style>
 <div class="cal-box" id="np_card" style="border-color:#7B4FA3;border-width:2px;">
   <div class="section-title" style="margin:0 0 4px;"><h2 style="margin:0;font-size:17px;">🌱 예약 + 초진기록지 → 초진방 보내기</h2></div>
@@ -2763,16 +2775,20 @@ function measTx(p){
 }
 function measCompare(p, r, homeRows){
   if(!r.height) return '';
-  const h = parseFloat(r.height), bits = [];
+  const h = parseFloat(r.height), rows = [];
   const prevC = (p.records||[]).filter(x=>x.date && x.height && x.date < r.date && isFinite(parseFloat(x.height))).sort((a,b)=> a.date < b.date ? 1 : -1)[0];
   const prevH = (homeRows||[]).filter(x=>x.id !== r.id && x.date && x.height && x.date < r.date).sort((a,b)=> a.date < b.date ? 1 : -1)[0];
-  const line = (lab, x) => { const dv = Math.round((h - parseFloat(x.height))*10)/10, days = Math.round((new Date(r.date+'T00:00:00') - new Date(x.date+'T00:00:00'))/864e5);
-    return `${lab} ${fmtDate(x.date)} ${x.height}cm → <b>${dv > 0 ? '+' : ''}${dv}cm</b> (${days}일)${days >= 90 && dv > 0 ? ` · 연 ${Math.round(dv/days*365*10)/10}cm 속도` : ''}${dv <= 0 ? ' · ⚠️ 줄었거나 그대로 — 측정 오차 확인' : ''}`; };
-  bits.push(prevC ? line('🏥 병원 기록', prevC) : '🏥 앞선 병원 키 기록 없음');
-  if(prevH && (!prevC || prevH.date > prevC.date)) bits.push(line('🏠 지난 집 기록', prevH));
+  const md = d => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d||''); return m ? `${+m[2]}/${+m[3]}` : fmtDate(d); };
+  const row = (ico, lab, x) => {
+    const dv = Math.round((h - parseFloat(x.height))*10)/10, days = Math.round((new Date(r.date+'T00:00:00') - new Date(x.date+'T00:00:00'))/864e5);
+    const cls = dv > 0 ? 'up' : 'flat', sp = days >= 90 && dv > 0 ? `<span class="n">연 ${Math.round(dv/days*365*10)/10}cm 속도</span>` : '';
+    return `<div class="mc-r"><span class="l">${ico} ${lab}</span><span class="d">${md(x.date)} · ${x.height}cm</span><span class="c ${cls}">${dv > 0 ? '+' : ''}${dv}cm</span><span class="n">${days}일 사이</span>${sp}${dv <= 0 ? '<span class="warn">줄었거나 그대로 — 측정 오차 확인</span>' : ''}</div>`;
+  };
+  rows.push(prevC ? row('🏥', '병원', prevC) : `<div class="mc-r"><span class="l">🏥 병원</span><span class="n">앞선 병원 키 기록 없음</span></div>`);
+  if(prevH && (!prevC || prevH.date > prevC.date)) rows.push(row('🏠', '지난 집', prevH));
   const pc = mackPct(p, r.height, r.date), pp = prevC ? mackPct(p, prevC.height, prevC.date) : null;
-  if(pc != null) bits.push(`📊 백분위 ${pc}${pp != null ? ` (지난 병원 기록 때 ${pp})` : ''}`);
-  return bits.join('<br>');
+  if(pc != null) rows.push(`<div class="mc-r"><span class="l">📊 또래 백분위</span><span class="d"><b>${pc}</b>${pp != null ? ` (병원 기록 때 ${pp})` : ''}</span></div>`);
+  return `<div class="mc-cmp">${rows.join('')}</div>`;
 }
 async function renderPendingMeasurements(){
   const list = document.getElementById('pendingMeasureList');
@@ -2809,17 +2825,22 @@ async function renderPendingMeasurements(){
     if(!cards.length){ list.innerHTML = `<div class="empty-note">최근 2주 동안 보호자가 집에서 잰 기록이 없어요. (해외 환자만 표시)</div>`; return; }
     list.innerHTML = `<div class="vc-dim" style="margin:0 2px 8px;">보호자가 스스로 기록하고 바로 그래프를 봐요. 원장님은 보시고 한마디만 남기시면 돼요 — 안 누르셔도 보호자 기록은 그대로 남아요.</div>` + cards.map(c=>{
       const { p, fresh, top, a } = c, r = top;
-      const vals = [r.height?`키 <b>${r.height}</b>cm`:'', r.weight?`몸무게 ${r.weight}kg`:''].filter(Boolean).join(' · ');
-      const older = fresh.slice(1, 5).map(x=>`${fmtDate(x.date)} ${x.height ? x.height + 'cm' : x.weight + 'kg'} (${measTs(x.timestamp)} 보냄)`).join(' · ');
+      const md2 = d => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d||''); return m ? `${+m[2]}/${+m[3]}` : fmtDate(d); };
+      const sentDay = new Date(r.timestamp), measDay = new Date((r.date||'')+'T00:00:00');
+      const late = !isNaN(sentDay) && !isNaN(measDay) && Math.abs(sentDay - measDay) > 2 * 864e5;
+      const vals = `${r.height ? `<span class="mc-big">키 <b>${r.height}</b><small>cm</small></span>` : ''}${r.weight ? `<span class="mc-big mc-w">몸무게 <b>${r.weight}</b><small>kg</small></span>` : ''}`;
+      const when = `<div class="mc-when">${late ? `<b>${md2(r.date)} 측정</b> · ` : ''}${escapeHtml(measTs(r.timestamp) || '-')} 전송 (${timeAgo(r.timestamp)})</div>`;
+      const older = fresh.slice(1, 5).map(x=>`<li>${md2(x.date)} · ${x.height ? x.height + 'cm' : x.weight + 'kg'} <span class="n">(${escapeHtml(measTs(x.timestamp))} 전송)</span></li>`).join('');
+      const olderBox = fresh.length > 1 ? `<details class="mc-more" onclick="event.stopPropagation()"><summary>앞서 보낸 기록 ${fresh.length - 1}건</summary><ul>${older}${fresh.length > 5 ? `<li class="n">외 ${fresh.length - 5}건</li>` : ''}</ul></details>` : '';
       const fr = fresh.length ? freshness(r.timestamp) : '';
       return `<div class="patient-card${fr?' '+fr+'-item':''}" style="${fresh.length ? '' : 'opacity:.75;'}" onclick="goToInboxMeasurement('${p.id}','${r.id}')">
         <div style="flex:1;min-width:0;">
           <div class="name-row"><span class="name">${escapeHtml(p.name)}</span><span style="font-size:10px;color:var(--secondary);margin-left:6px;">${escapeHtml(calcAge(p.dob)||'')}</span>${fresh.length ? `<span class="count-badge" style="margin-left:6px;">새 기록 ${fresh.length}</span>` : ''}${freshTag(fr)}</div>
-          <div class="mack-ctx" style="margin-top:2px;">${measTx(p)}</div>
-          <div class="sub" style="margin-top:6px;">📥 <b>${escapeHtml(measTs(r.timestamp) || '-')}</b> 보냄 (${timeAgo(r.timestamp)}) · 잰 날 ${fmtDate(r.date)}</div>
-          <div class="sub" style="font-size:14px;color:var(--primary);">${vals}</div>
-          ${r.height ? `<div class="mack-ctx">${measCompare(p, r, c.all)}</div>` : ''}
-          ${fresh.length > 1 ? `<div class="mack-ctx">앞서 보낸 것: ${escapeHtml(older)}${fresh.length > 5 ? ` 외 ${fresh.length - 5}건` : ''}</div>` : ''}
+          <div class="mc-tx">${measTx(p)}</div>
+          <div class="mc-now">${vals}</div>
+          ${when}
+          ${r.height ? measCompare(p, r, c.all) : ''}
+          ${olderBox}
           ${fresh.length ? mackChipsAll(p.id, fresh) : `<div class="mack-done">✓ ${escapeHtml(measTs(a.timestamp) || '방금')} 보냄 · ${escapeHtml(mackLabel(a.answer))}</div>`}
         </div>
         <div class="arrow">›</div>
