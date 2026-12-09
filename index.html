@@ -868,6 +868,10 @@
 .mc-more{margin-top:8px;font-size:12.5px;color:var(--secondary)}.mc-more summary{cursor:pointer;font-weight:700}.mc-more ul{margin:6px 0 0;padding-left:18px}.mc-more li{margin:2px 0}
 .mack-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px}
 .mack-chip{padding:10px 12px;font-size:13.5px;border-radius:12px}
+
+.mc-yr{width:100%;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin-top:2px}
+.mc-yr .yr{font-size:17px;font-weight:800}.mc-yr .yr.up{color:var(--ok)}.mc-yr .yr.flat{color:#c0392b}
+.mc-yr .pc{font-size:13.5px;font-weight:700;color:var(--secondary)}.mc-yr .pc.up{color:var(--ok)}.mc-yr .pc.down{color:#c0392b}
 </style>
 <div class="cal-box" id="np_card" style="border-color:#7B4FA3;border-width:2px;">
   <div class="section-title" style="margin:0 0 4px;"><h2 style="margin:0;font-size:17px;">🌱 예약 + 초진기록지 → 초진방 보내기</h2></div>
@@ -2779,15 +2783,22 @@ function measCompare(p, r, homeRows){
   const prevC = (p.records||[]).filter(x=>x.date && x.height && x.date < r.date && isFinite(parseFloat(x.height))).sort((a,b)=> a.date < b.date ? 1 : -1)[0];
   const prevH = (homeRows||[]).filter(x=>x.id !== r.id && x.date && x.height && x.date < r.date).sort((a,b)=> a.date < b.date ? 1 : -1)[0];
   const md = d => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d||''); return m ? `${+m[2]}/${+m[3]}` : fmtDate(d); };
+  const dayDiff = x => Math.round((new Date(r.date+'T00:00:00') - new Date(x.date+'T00:00:00'))/864e5);
+  const pcNow = mackPct(p, r.height, r.date);
   const row = (ico, lab, x) => {
-    const dv = Math.round((h - parseFloat(x.height))*10)/10, days = Math.round((new Date(r.date+'T00:00:00') - new Date(x.date+'T00:00:00'))/864e5);
-    const cls = dv > 0 ? 'up' : 'flat', sp = days >= 90 && dv > 0 ? `<span class="n">연 ${Math.round(dv/days*365*10)/10}cm 속도</span>` : '';
-    return `<div class="mc-r"><span class="l">${ico} ${lab}</span><span class="d">${md(x.date)} · ${x.height}cm</span><span class="c ${cls}">${dv > 0 ? '+' : ''}${dv}cm</span><span class="n">${days}일 사이</span>${sp}${dv <= 0 ? '<span class="warn">줄었거나 그대로 — 측정 오차 확인</span>' : ''}</div>`;
+    const dv = Math.round((h - parseFloat(x.height))*10)/10, days = dayDiff(x);
+    const yr = days > 0 ? Math.round(dv / days * 365 * 10) / 10 : null;      // 1년으로 환산한 속도 (자동 계산)
+    const pp = mackPct(p, x.height, x.date);
+    const dp = (pcNow != null && pp != null) ? pcNow - pp : null;
+    const short = days < 90 ? '<span class="n">기간이 짧아 참고용</span>' : '';
+    return `<div class="mc-r"><span class="l">${ico} ${lab}</span><span class="d">${md(x.date)} · ${x.height}cm <span class="n">(${days}일 전)</span></span>`
+      + `<div class="mc-yr"><span class="yr ${dv > 0 ? 'up' : 'flat'}">${yr != null ? '1년 기준 ' + (yr > 0 ? '+' : '') + yr + 'cm' : ''}</span><span class="n">실제 ${dv > 0 ? '+' : ''}${dv}cm</span>${short}`
+      + (dp != null ? `<span class="pc ${dp > 0 ? 'up' : dp < 0 ? 'down' : ''}">백분위 ${pp} → ${pcNow} (${dp > 0 ? '▲' : dp < 0 ? '▼' : '='}${dp === 0 ? '' : Math.abs(dp)})</span>` : '')
+      + `</div>${dv <= 0 ? '<span class="warn">줄었거나 그대로 — 측정 오차 확인</span>' : ''}</div>`;
   };
-  rows.push(prevC ? row('🏥', '병원', prevC) : `<div class="mc-r"><span class="l">🏥 병원</span><span class="n">앞선 병원 키 기록 없음</span></div>`);
-  if(prevH && (!prevC || prevH.date > prevC.date)) rows.push(row('🏠', '지난 집', prevH));
-  const pc = mackPct(p, r.height, r.date), pp = prevC ? mackPct(p, prevC.height, prevC.date) : null;
-  if(pc != null) rows.push(`<div class="mc-r"><span class="l">📊 또래 백분위</span><span class="d"><b>${pc}</b>${pp != null ? ` (병원 기록 때 ${pp})` : ''}</span></div>`);
+  rows.push(prevC ? row('🏥', '병원 기록', prevC) : `<div class="mc-r"><span class="l">🏥 병원 기록</span><span class="n">앞선 병원 키 기록 없음</span></div>`);
+  if(prevH && (!prevC || prevH.date > prevC.date)) rows.push(row('🏠', '지난 집 기록', prevH));
+  if(pcNow != null) rows.push(`<div class="mc-r"><span class="l">📊 이번 백분위</span><span class="d"><b>${pcNow}</b> <span class="n">(또래 100명 중 작은 쪽부터)</span></span></div>`);
   return `<div class="mc-cmp">${rows.join('')}</div>`;
 }
 async function renderPendingMeasurements(){
