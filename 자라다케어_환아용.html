@@ -183,6 +183,7 @@
 <main>
   <div class="emergency-banner" data-i18n="emergencyBanner">⚠️ 이 페이지는 응급 연락 수단이 아닙니다. 갑작스러운 건강 이상이 있으면 <b>거주 국가의 응급의료체계</b>로 바로 연락해주세요.</div>
   <div class="card" id="cpCard" style="display:none;"></div>
+  <div class="card" id="cpReqCard" style="display:none;"></div>
   <div class="card" id="visitCard" style="display:none;cursor:pointer;" onclick="openNaverBooking()">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
       <div style="min-width:0;">
@@ -3252,6 +3253,7 @@ function cpLoad(rows){
   const r = (rows||[]).filter(x=>x.pid===PID && x.type==='callplan').sort((a,b)=>String(a.timestamp||'')<String(b.timestamp||'')?1:-1)[0];
   CP.plan = null; if(r){ try{ const o = JSON.parse(r.question||'{}'); if(o && o.v) CP.plan = o; }catch(e){} }
   cpRender();
+  try{ cpReqRender(); }catch(e){ console.error(e); }
 }
 function cpState(){
   const p = CP.plan; if(!p || p.status==='cancelled') return { k:'none' };
@@ -3363,6 +3365,60 @@ setInterval(()=>{ if(CP.plan && !CP.other){ const a = document.activeElement; if
 <script>
 function openQmap(){ const f=document.getElementById('qmapFrame'); if(!f.getAttribute('src')) f.setAttribute('src','qmap/'); const o=document.getElementById('qmapOv'); o.style.display='flex'; document.body.style.overflow='hidden'; }
 function closeQmap(){ const o=document.getElementById('qmapOv'); o.style.display='none'; document.body.style.overflow=''; try{ document.getElementById('qmapFrame').contentWindow.document.querySelectorAll('video').forEach(v=>v.pause()); }catch(e){} }
+</script>
+
+<script>
+/* ================================================================
+   📞 화상통화 요청 (해외 보호자) — 보호자가 먼저 「화상통화를 원해요」를 보낼 수 있어요.
+   · 질문함에 type:'question' + [cpreq:v1|시간대] 꼬리표로 남김 → 원장 앱 환아 카드에 「화상통화 요청」으로 뜸.
+   · 원장님이 평가해서 승인하면 예약이 열리고(위쪽 카드에서 시간 고르기), 아직 이르면 안내 문구가 이 카드에 답으로 보여요.
+   ================================================================ */
+(function(){ const X = {
+ ko:{ rqTitle:'📞 화상통화 요청하기', rqSub:'아이 상태를 보고 싶으시면 요청을 남겨 주세요. 원장님이 최근 기록(키·몸무게·검사)을 확인한 뒤, 통화가 필요한 시기면 예약을 열어 드려요. 보통 3~6개월에 한 번 진행돼요.', rqPh:'궁금하신 점이나 최근 달라진 점이 있으면 적어 주세요 (선택)', rqBtn:'화상통화 요청 보내기', rqSent:'✅ 요청이 접수됐어요 ({d}). 원장님이 확인한 뒤 이 화면에서 안내해 드려요.', rqAns:'💬 병원 답변', rqTip:'요청 전에 최근 키·몸무게를 기록하고 검사 결과를 올려 주시면 더 정확히 평가할 수 있어요.', rqFail:'보내지 못했어요. 잠시 뒤 다시 시도해 주세요.', rqAgain:'다시 요청하기', rqQa:'📞 화상통화를 요청했어요' },
+ en:{ rqTitle:'📞 Request a video call', rqSub:'If you would like the doctor to see your child, send a request. The doctor reviews your recent records (height, weight, tests) and opens booking when a call is due — usually once every 3 to 6 months.', rqPh:'Anything you would like to ask, or anything that changed recently? (optional)', rqBtn:'Send video call request', rqSent:'✅ Your request was received ({d}). The doctor will review it and reply on this screen.', rqAns:'💬 Reply from the clinic', rqTip:'Logging recent height/weight and uploading test results before you ask helps the doctor assess more accurately.', rqFail:'Could not send. Please try again shortly.', rqAgain:'Send another request', rqQa:'📞 Video call requested' },
+ zh:{ rqTitle:'📞 申请视频通话', rqSub:'如果希望医生了解孩子的情况，请提交申请。医生会查看近期记录（身高、体重、检查），在需要通话时开放预约，通常每3～6个月一次。', rqPh:'有想咨询的问题或近期变化请写在这里（选填）', rqBtn:'发送视频通话申请', rqSent:'✅ 已收到您的申请（{d}）。医生确认后会在此页面答复。', rqAns:'💬 医院答复', rqTip:'申请前请先记录近期身高体重并上传检查结果，医生可更准确地评估。', rqFail:'发送失败，请稍后重试。', rqAgain:'再次申请', rqQa:'📞 已申请视频通话' },
+ zt:{ rqTitle:'📞 申請視訊通話', rqSub:'若希望醫師了解孩子的情況，請送出申請。醫師會查看近期紀錄（身高、體重、檢查），在需要通話時開放預約，通常每3～6個月一次。', rqPh:'有想諮詢的問題或近期變化請寫在這裡（選填）', rqBtn:'送出視訊通話申請', rqSent:'✅ 已收到您的申請（{d}）。醫師確認後會在此頁面回覆。', rqAns:'💬 醫院回覆', rqTip:'申請前請先記錄近期身高體重並上傳檢查結果，醫師可更準確地評估。', rqFail:'送出失敗，請稍後再試。', rqAgain:'再次申請', rqQa:'📞 已申請視訊通話' },
+ ja:{ rqTitle:'📞 ビデオ通話をリクエスト', rqSub:'お子さまの様子を医師に見てほしいときはリクエストを送ってください。医師が最近の記録（身長・体重・検査）を確認し、通話の時期になったら予約を開きます。通常は3〜6か月に1回です。', rqPh:'ご質問や最近の変化があれば書いてください（任意）', rqBtn:'ビデオ通話リクエストを送る', rqSent:'✅ リクエストを受け付けました（{d}）。医師が確認後、この画面でご案内します。', rqAns:'💬 病院からの返信', rqTip:'リクエスト前に最近の身長・体重の記録と検査結果のアップロードをしておくと、より正確に評価できます。', rqFail:'送信できませんでした。しばらくしてからもう一度お試しください。', rqAgain:'もう一度リクエスト', rqQa:'📞 ビデオ通話をリクエストしました' },
+ vi:{ rqTitle:'📞 Yêu cầu gọi video', rqSub:'Nếu muốn bác sĩ xem tình hình của bé, hãy gửi yêu cầu. Bác sĩ sẽ xem hồ sơ gần đây (chiều cao, cân nặng, xét nghiệm) và mở lịch đặt khi đến kỳ gọi — thường 3–6 tháng một lần.', rqPh:'Bạn muốn hỏi gì hoặc gần đây có thay đổi gì không? (không bắt buộc)', rqBtn:'Gửi yêu cầu gọi video', rqSent:'✅ Đã nhận yêu cầu ({d}). Bác sĩ sẽ xem và trả lời trên màn hình này.', rqAns:'💬 Phản hồi từ phòng khám', rqTip:'Ghi chiều cao/cân nặng gần đây và tải kết quả xét nghiệm lên trước khi yêu cầu sẽ giúp bác sĩ đánh giá chính xác hơn.', rqFail:'Không gửi được. Vui lòng thử lại sau.', rqAgain:'Gửi yêu cầu khác', rqQa:'📞 Đã yêu cầu gọi video' }
+}; Object.keys(X).forEach(l=>{ CP_TX[l] = Object.assign(CP_TX[l]||{}, X[l]); }); })();
+const CPR = { busy:false, sent:null, msg:'' };
+function cpReqTag(text){ const m = String(text||'').match(/\[cpreq:v1\|([^\]]*)\]/); return m ? { tz:m[1] } : null; }
+function cpReqNote(text){ return String(text||'').split('\n').slice(1).filter(l=>!/^\[cpreq:/.test(l)).join(' ').trim(); }
+function cpReqList(){ return (CP.rows||[]).filter(r=>r.type==='question' && cpReqTag(r.question)).sort((a,b)=>String(a.timestamp||a.date||'')<String(b.timestamp||b.date||'')?1:-1); }
+function cpReqRender(){
+  const el = document.getElementById('cpReqCard'); if(!el) return;
+  const main = document.getElementById('cpCard');
+  if(!IS_OVERSEAS || !PID || (main && main.style.display === 'block')){ el.style.display = 'none'; el.innerHTML = ''; return; }
+  const rtl = currentLang()==='ar' ? ' dir="rtl"' : '';
+  const last = cpReqList()[0], ans = last ? (CP.rows||[]).find(r=>r.type==='answer' && r.refId===last.id) : null;
+  const ts = last ? Date.parse(last.timestamp || last.date || '') : 0, ageD = ts ? (Date.now()-ts)/864e5 : 999;
+  const dtxt = last ? cpFmt(new Date(ts || Date.now()).toISOString(), CP_TZ, { hour:undefined, minute:undefined, weekday:undefined }) : '';
+  let body = '';
+  if(last && !ans && ageD < 21){
+    body = `<div class="cp-msg">${escapeHtml(cpT('rqSent', { d: dtxt }))}</div>`;
+  } else {
+    const a = ans && ans.answer && ans.answer !== '✅' ? `<div class="cp-msg" style="white-space:pre-wrap;"><b>${escapeHtml(cpT('rqAns'))}</b><br>${escapeHtml(String(ans.answer))}</div>` : '';
+    body = `${a}${(last && ans && ageD < 14) ? '' : `<textarea id="cprNote" rows="3" maxlength="300" placeholder="${escapeHtml(cpT('rqPh'))}" style="width:100%;margin-top:8px;"></textarea>
+      <button type="button" class="btn" style="width:100%;margin-top:8px;" ${CPR.busy?'disabled':''} onclick="cpReqSend()">${escapeHtml(cpT('rqBtn'))}</button>
+      <div class="cp-tip" style="margin-top:8px;">${escapeHtml(cpT('rqTip'))}</div>`}`;
+  }
+  el.style.display = 'block';
+  el.innerHTML = `<div class="cp-wrap"${rtl}><div class="cp-h">${escapeHtml(cpT('rqTitle'))}</div><div class="cp-sub">${escapeHtml(cpT('rqSub'))}</div>${body}${CPR.msg ? `<div class="cp-msg">${escapeHtml(CPR.msg)}</div>` : ''}</div>`;
+}
+async function cpReqSend(){
+  if(CPR.busy || !PID || !API) return;
+  const note = String((document.getElementById('cprNote')||{}).value||'').trim().slice(0,300);
+  const id = uid(), text = `📞 화상통화 요청 (${CP_TZ})${note ? '\n' + note : '\n'}\n[cpreq:v1|${CP_TZ}]`;
+  CPR.busy = true; CPR.msg = ''; cpReqRender();
+  try{
+    const r = await fetch(API, { method:'POST', body: JSON.stringify({ id, pid: PID, type:'question', date: todayStr(), question: text }) });
+    let j = null; try{ j = await r.json(); }catch(e){}
+    if(!j || j.status !== 'ok') throw new Error((j && j.message) || 'fail');
+    CP.rows = (CP.rows||[]).concat([{ id, pid:PID, type:'question', question:text, timestamp:new Date().toISOString(), date:todayStr() }]);
+    CPR.busy = false; cpReqRender();
+  }catch(e){ CPR.busy = false; CPR.msg = cpT('rqFail'); cpReqRender(); }
+}
+(function(){ if(typeof vrQaText !== 'function') return; const base = vrQaText; vrQaText = function(text){ if(cpReqTag(text)) return cpT('rqQa') + (cpReqNote(text) ? ' — ' + cpReqNote(text) : ''); return base(text); }; })();
 </script>
 </body>
 </html>

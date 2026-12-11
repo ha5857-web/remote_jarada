@@ -13347,7 +13347,8 @@ function vcStatusHtml(p, plan, rows, tz){
   asks.forEach(x=>{ const txt = String(x.r.question||'').split('\n').slice(1).filter(l=>!/^\[cp:/.test(l)).join(' ').trim(); h += `<div class="vc-st bad">💬 다른 시간 요청 (${escapeHtml(vcTzLabel(x.t.tz))}): ${escapeHtml(txt||'-')}</div>`; });
   return h;
 }
-function vcAutoHtml(p, plan, rows, tz){
+function vcAutoHtml(p, plan, rows, tz){ return vcReqHtml(p, rows) + vcAutoHtml0(p, plan, rows, tz); }
+function vcAutoHtml0(p, plan, rows, tz){
   const both = iso => `<b>${vcFmt(iso,'Asia/Seoul')}</b> 서울${tz && tz !== 'Asia/Seoul' ? ' · 현지 ' + vcFmt(iso, tz) : ''}`;
   if(plan && plan.status === 'open'){
     const asks = vcPicks(rows, p.accessCode, plan.ver).filter(x=>x.t.kind==='ask');
@@ -13408,6 +13409,45 @@ async function vcRender(p){
       <div class="vc-row"><button class="btn btn-outline vc-sm" onclick="vcSaveSettings('${p.id}')">저장</button><span class="vc-dim">기본 링크·LINE ID는 이 기기에 저장돼요. 이미 보낸 후보에는 다음에 보낼 때부터 반영돼요.</span></div>
     </details>
   </div>`;
+}
+/* ===== 📞 보호자 화상통화 요청 (환아 앱 → [cpreq:v1|시간대] 꼬리표의 질문) — 원장님이 평가해서 승인/보류 ===== */
+function vcReqTag(text){ const m = String(text||'').match(/\[cpreq:v1\|([^\]]*)\]/); return m ? { tz:m[1] } : null; }
+function vcReqOpen(rows, pid){
+  const ans = new Set((rows||[]).filter(r=>r.type==='answer' && r.pid===pid && r.refId).map(r=>r.refId));
+  return (rows||[]).filter(r=>r.type==='question' && r.pid===pid && vcReqTag(r.question) && !ans.has(r.id)).sort((a,b)=>String(a.timestamp||a.date||'')<String(b.timestamp||b.date||'')?1:-1);
+}
+function vcReqHtml(p, rows){
+  const list = vcReqOpen(rows, p.accessCode); if(!list.length) return '';
+  const r = list[0], note = String(r.question||'').split('\n').slice(1).filter(l=>!/^\[cpreq:/.test(l)).join(' ').trim();
+  const when = String(r.timestamp||r.date||'').slice(0,10);
+  const nx = vcNext(p);
+  return `<div class="vc-st bad" style="border:2px solid #E67E22;"><b>📞 보호자가 화상통화를 요청했어요</b> <span class="vc-dim">(${escapeHtml(when)})</span>${note ? `<div style="margin-top:4px;">💬 ${escapeHtml(note)}</div>` : ''}
+    <div class="vc-dim" style="margin-top:4px;">마지막 통화/예정일: ${nx ? fmtDate(nx) : '기록 없음'} — 최근 키·몸무게·검사를 보고 필요한 시기면 승인하세요.</div>
+    <div class="vc-row" style="margin-top:6px;"><button class="btn btn-primary vc-sm" onclick="vcReqApprove('${p.id}','${r.id}')">✅ 승인 — 보호자 예약 열기</button><button class="btn btn-outline vc-sm" onclick="vcReqDefer('${p.id}','${r.id}')">⏳ 아직 일러요 — 안내 보내기</button></div></div>`;
+}
+async function vcReqApprove(id, rowId){
+  const p = getPatient(id); if(!p) return;
+  try{
+    const rows = await vcFetchRows(true); await vcOpen(p, rows, '의사');
+    await vcPost({ id: uid(), pid: p.accessCode, type:'answer', refId: rowId, answer:'✅' });
+  }catch(e){ alert('승인하지 못했어요: ' + (e.message||'')); return; }
+  VC.at = 0; vcRender(p); try{ vcDash(); }catch(e){}
+}
+async function vcReqDefer(id, rowId){
+  const p = getPatient(id); if(!p) return;
+  const nx = vcNext(p), d = nx ? nx.slice(0,7) : '';
+  const def = 'Thank you for your request. Based on your child\'s recent records, the next video call will be around ' + (d || 'a few months from now') + '. Booking opens in this app about 4 weeks before. If anything worries you before then, please send a question here.\n(요청 감사합니다. 최근 기록을 보니 다음 화상통화는 ' + (d || '몇 달 뒤') + ' 무렵이 좋겠어요. 약 4주 전에 이 앱에서 예약이 열려요. 그 전에 걱정되는 점이 있으면 질문을 남겨 주세요.)';
+  const msg = prompt('보호자에게 보일 안내 문구 (그대로 보내려면 확인):', def); if(!msg) return;
+  try{ await vcPost({ id: uid(), pid: p.accessCode, type:'answer', refId: rowId, answer: msg }); }catch(e){ alert('보내지 못했어요: ' + (e.message||'')); return; }
+  VC.at = 0; vcRender(p); try{ vcDash(); }catch(e){}
+}
+async function vcDashReqs(){
+  const box = document.getElementById('vcDashList'), cnt = document.getElementById('vcDashCount'); if(!box || !VC.rows) return;
+  const reqs = []; patients.forEach(p=>{ if(!p.accessCode || p.archived || p.location==='domestic') return; const l = vcReqOpen(VC.rows, p.accessCode); if(l.length) reqs.push({ p, r:l[0] }); });
+  if(!reqs.length) return;
+  const h = '<div class="vc-dim" style="margin:6px 0 4px;font-weight:700;color:#C0392B;">📞 보호자가 요청한 화상통화 ' + reqs.length + '건 — 눌러서 승인/보류</div>' + reqs.map(({p,r})=>`<div class="call-card soon" onclick="openDetail('${p.id}')"><div class="who"><div class="name">${escapeHtml(p.name)}</div></div><div class="vc-dim">${escapeHtml(String(r.timestamp||r.date||'').slice(0,10))} 요청</div></div>`).join('');
+  box.innerHTML = h + box.innerHTML;
+  if(cnt){ const n = (parseInt(cnt.textContent,10)||0) + reqs.length; cnt.style.display = ''; cnt.textContent = n; }
 }
 function vcToggle(id, iso){ const d = VC.draft[id]; if(!d) return; const i = d.slots.indexOf(iso); if(i>=0) d.slots.splice(i,1); else if(d.slots.length < 6) d.slots.push(iso); vcRender(getPatient(id)); }
 function vcSetDate(id, v){ if(VC.draft[id] && v) VC.draft[id].date = v; vcRender(getPatient(id)); }
@@ -13578,7 +13618,8 @@ async function vcSummary(id){
   ov.classList.add('open');
 }
 /* 대시보드: 다가오는 화상통화 · 보호자 답 기다리는 중 */
-async function vcDash(){
+async function vcDash(){ await vcDash0(); try{ await vcDashReqs(); }catch(e){} }
+async function vcDash0(){
   const box = document.getElementById('vcDashList'), cnt = document.getElementById('vcDashCount'); if(!box) return;
   let rows; try{ rows = await vcFetchRows(); if(await vcSync(rows)) rows = await vcFetchRows(true); }catch(e){ box.innerHTML = `<div class="empty-note">${escapeHtml(e.message||'')}</div>`; return; }
   const items = [];
