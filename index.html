@@ -13540,6 +13540,7 @@ async function vcEditRange(){
   document.getElementById('vcEditOv').classList.remove('open');
   vcRender(p); try{ vcDash(); }catch(e){}
 }
+async function vcCancelDash(id){ await vcCancel(id); try{ vcDash(); }catch(e){} }
 async function vcCancel(id){
   const p = getPatient(id); if(!p || !confirm(p.name + ' 화상통화 일정을 취소할까요? 보호자 화면에서도 사라져요.')) return;
   try{ const rows = await vcFetchRows(true), plan = vcPlanOf(rows, p.accessCode); if(plan){ plan.status = 'cancelled'; await vcSavePlan(p, plan); } }catch(e){ alert('취소하지 못했어요: ' + (e.message||'')); }
@@ -13652,7 +13653,8 @@ async function vcDash0(){
     const tz = plan.pickTz || plan.tz;
     const right = k===0 ? (()=>{ const ms = Date.parse(plan.slot) - Date.now(); return ms < 0 ? '진행 중 · 끝나면 ✅ 통화 마침' : vcDay(plan.slot,'Asia/Seoul') === todayStr() ? '오늘 ' + vcFmt(plan.slot,'Asia/Seoul',null,{ month:undefined, day:undefined, weekday:undefined }) : ms < 864e5 ? `${Math.floor(ms/3600e3)}시간 ${Math.floor(ms%3600e3/60000)}분 후` : `D-${Math.ceil(ms/864e5)}`; })() : (ask ? '💬 다른 시간 요청' : plan.clash ? '⚠️ 겹침' : plan.status==='open' ? '🟢 예약 열림' : '⏳ 선택 대기');
     return `<div class="call-card ${k===0 && Date.parse(plan.slot)-Date.now() < 864e5 ? 'soon' : ''}" onclick="openDetail('${p.id}')"><div class="who"><div class="name">${escapeHtml(p.name)} <span style="font-weight:400;color:var(--secondary);font-size:11.5px;">${escapeHtml(vcTzLabel(tz))}</span></div>
-      <div class="meta">${k===0 ? `📹 ${escapeHtml(vcFmt(plan.slot,'Asia/Seoul'))} 서울 · 현지 ${escapeHtml(vcFmt(plan.slot, tz))}` : (plan.status==='open' ? `보호자가 앱에서 고르는 중 · ${escapeHtml(vcAvailText())} 중 ${(plan.slots||[]).length}칸` : `후보 ${plan.slots.length}개 보냄 · ${escapeHtml(plan.slots.slice(0,3).map(s=>vcFmt(s,'Asia/Seoul')).join(', '))}`)}</div></div><div class="badge">${right}</div></div>`;
+      <div class="meta">${k===0 ? `📹 ${escapeHtml(vcFmt(plan.slot,'Asia/Seoul'))} 서울 · 현지 ${escapeHtml(vcFmt(plan.slot, tz))}` : (plan.status==='open' ? `보호자가 앱에서 고르는 중 · ${escapeHtml(vcAvailText())} 중 ${(plan.slots||[]).length}칸` : `후보 ${plan.slots.length}개 보냄 · ${escapeHtml(plan.slots.slice(0,3).map(s=>vcFmt(s,'Asia/Seoul')).join(', '))}`)}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;" onclick="event.stopPropagation()"><button class="btn btn-outline vc-sm" onclick="vcEdit('${p.id}')">✏️ ${k===0 ? '시간 변경' : '예약 변경'}</button>${k===0 ? `<button class="btn btn-primary vc-sm" onclick="vcFinish('${p.id}')">✅ 통화 마침</button>` : ''}<button class="btn btn-outline vc-sm" onclick="vcCancelDash('${p.id}')">🗑 취소</button></div></div><div class="badge">${right}</div></div>`;
   }).join('') + schedHtml;
 }
 (function vcStyle(){ const s = document.createElement('style'); s.textContent = `
