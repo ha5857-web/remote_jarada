@@ -13576,17 +13576,24 @@ async function vcShare(id, kind, plan){
     <textarea id="vcShareText" style="width:100%;min-height:190px;font-size:13px;padding:10px;border:1px solid var(--border);border-radius:8px;font-family:inherit;" dir="auto">${escapeHtml(msg)}</textarea>
     <div class="vc-row" style="margin-top:10px;">
       <button class="btn btn-primary" onclick="vcShareGo('copy')">📋 복사</button>
+      <button class="btn btn-outline" style="${p.location==='domestic' || p.lang==='ko' || !p.lang ? 'background:#FEE500;border-color:#FEE500;color:#191919;font-weight:800;' : ''}" onclick="vcShareGo('kakao')">💛 카카오톡</button>
       <button class="btn btn-outline" style="${p.lang==='zt'||p.lang==='th'||p.lang==='ja' ? 'border-color:#06C755;color:#06C755;font-weight:800;' : ''}" onclick="vcShareGo('line')">🟢 LINE${vcLineId() ? ' 공식계정' : ''}</button>
       ${p.email ? `<button class="btn btn-outline" onclick="vcShareGo('mail','${escapeHtml(p.email)}','${subj}')">✉️ 이메일 (${escapeHtml(p.email)})</button>` : `<button class="btn btn-outline" onclick="vcShareGo('mail','','${subj}')">✉️ 이메일</button>`}
       ${digits ? `<button class="btn btn-outline" onclick="vcShareGo('wa','${digits}')">💬 WhatsApp</button><button class="btn btn-outline" onclick="vcShareGo('sms','${digits}')">📱 문자</button>` : ''}
       <button class="btn btn-outline" onclick="vcShareGo('tg')">✈️ 텔레그램</button>
     </div>
-    <div class="vc-dim" style="margin-top:8px;">대만·태국·일본 보호자는 LINE 버튼(보호자를 친구로 추가해 두면 바로 골라 보낼 수 있어요), 위챗·카카오톡 등은 「복사」 후 붙여넣으세요. 메신저가 없는 보호자는 이메일이 가장 확실해요${p.email ? '' : ' (환아 정보 「수정」에서 보호자 이메일을 넣어 두면 바로 열려요)'}.</div></div>`;
+    <div class="vc-dim" style="margin-top:8px;">대만·태국·일본 보호자는 LINE 버튼(보호자를 친구로 추가해 두면 바로 골라 보낼 수 있어요), 위챗 등은 「복사」 후 붙여넣으세요(카카오톡은 💛 버튼: 복사 후 앱이 열려요). 메신저가 없는 보호자는 이메일이 가장 확실해요${p.email ? '' : ' (환아 정보 「수정」에서 보호자 이메일을 넣어 두면 바로 열려요)'}.</div></div>`;
   ov.classList.add('open');
 }
 function vcShareGo(how, to, subj){
   const t = (document.getElementById('vcShareText')||{}).value || '';
   if(how==='copy'){ (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(()=>{ const b = event && event.target; if(b) b.textContent = '✅ 복사됨'; }).catch(()=>prompt('복사하세요:', t)); return; }
+  if(how==='kakao'){
+    // 카카오톡은 웹에서 보호자를 골라 바로 보내는 방법이 없어요 → 문구를 복사하고 카카오톡 앱을 열어요(채팅방에서 붙여넣기)
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(()=>{ const b = event && event.target; if(b) b.textContent = '✅ 복사됨 — 카카오톡에서 붙여넣기'; }).catch(()=>prompt('복사하세요:', t));
+    setTimeout(()=>{ try{ window.location.href = 'kakaotalk://launch'; }catch(e){} }, 400);
+    return;
+  }
   if(how==='mail') window.location.href = 'mailto:' + (to||'') + '?subject=' + (subj||'') + '&body=' + encodeURIComponent(t);
   if(how==='wa') window.open('https://wa.me/' + to + '?text=' + encodeURIComponent(t), '_blank');
   if(how==='sms') window.open('sms:+' + to + '?body=' + encodeURIComponent(t), '_blank');
