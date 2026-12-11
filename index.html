@@ -13477,12 +13477,19 @@ async function vcPropose(id){
 const VCE = { id:'', date:'', tm:'', dur:20, from:'', to:'' };
 async function vcEdit(id){
   const p = getPatient(id); if(!p) return;
-  let rows = []; try{ rows = await vcFetchRows(true); }catch(e){ alert(e.message || '서버 연결 오류'); return; }
+  // 서버 목록이 느려도 누르는 즉시 열리도록: 이미 받아 둔 목록이 있으면 그걸로 바로 열고, 새 목록은 뒤에서 받아 와 갱신해요
+  let rows = VC.rows || null;
+  if(!rows){
+    const bt = document.activeElement; if(bt && bt.tagName === 'BUTTON'){ bt.dataset.t = bt.textContent; bt.textContent = '불러오는 중…'; }
+    try{ rows = await vcFetchRows(false); }catch(e){ alert(e.message || '서버 연결 오류'); return; }
+    finally{ if(bt && bt.dataset && bt.dataset.t){ bt.textContent = bt.dataset.t; } }
+  }
   const plan = vcPlanOf(rows, p.accessCode);
   const tmr = vcAddDays(todayStr(), 1);
   Object.assign(VCE, { id, date:'', tm:'', dur:(plan && plan.dur) || VC_AVAIL.dur, from:(plan && plan.from && plan.from >= tmr) ? plan.from : tmr, to:(plan && plan.to) || vcAddDays(tmr, 27), rows });
   if(VCE.to < VCE.from) VCE.to = vcAddDays(VCE.from, 20);
   vcEditRender();
+  vcFetchRows(true).then(fresh=>{ if(VCE.id === id && fresh && fresh !== VCE.rows){ VCE.rows = fresh; const ov = document.getElementById('vcEditOv'); if(ov && ov.classList.contains('open') && !(document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) vcEditRender(); } }).catch(()=>{});
 }
 function vcEditRender(){
   const p = getPatient(VCE.id); if(!p) return;
