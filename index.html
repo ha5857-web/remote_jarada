@@ -2645,7 +2645,7 @@ async function renderPendingQuestions(){
       return `<div class="patient-card${fr?' '+fr+'-item':''}" onclick="goToQuestionReply('${p.id}','${r.id}')">
         <div>
           <div class="name-row"><span class="name">${escapeHtml(p.name)}</span><span style="font-size:10px;color:var(--danger);font-weight:700;margin-left:6px;">${timeAgo(r.timestamp)}</span>${freshTag(fr)}</div>
-          <div class="sub" style="white-space:pre-wrap;">${escapeHtml((r.question||'').slice(0,60))}${(r.question||'').length>60?'…':''}</div>
+          <div class="sub" style="white-space:pre-wrap;">${(()=>{ const qt = String(r.question||'').split('\n').filter(l=>!/^\[(cp|cpreq|re):v1\|/.test(l.trim())).join('\n').trim(); return escapeHtml(qt.slice(0,60)) + (qt.length>60?'…':''); })()}</div>
         </div>
         <div class="arrow">›</div>
       </div>`;
@@ -13282,13 +13282,20 @@ function vcTag(text){ const m = String(text||'').match(/\[cp:v1\|(pick|ask)\|([^
 function vcPlanOf(rows, pid){ const r = (rows||[]).filter(x=>x.type==='callplan' && x.pid===pid).sort((a,b)=>String(a.timestamp||'')<String(b.timestamp||'')?1:-1)[0]; if(!r) return null; try{ const o = JSON.parse(r.question||'{}'); return o && o.v ? Object.assign(o, { _rowId:r.id }) : null; }catch(e){ return null; } }
 function vcPicks(rows, pid, ver){ return (rows||[]).filter(r=>r.type==='question' && r.pid===pid).map(r=>({ r, t:vcTag(r.question) })).filter(x=>x.t && (!ver || x.t.ver===ver)).sort((a,b)=>String(a.r.timestamp||'')<String(b.r.timestamp||'')?1:-1); }
 function vcGuessTz(p, rows){ if(p.vcTz) return p.vcTz; const k = vcPicks(rows, p.accessCode).find(x=>x.t.tz); if(k) return k.t.tz; return VC_LANG_TZ[p.lang] || ''; }
+let vcFetching = null;
 async function vcFetchRows(force){
   if(!force && VC.rows && Date.now()-VC.at < 15000) return VC.rows;
   const api = getApiUrl(); if(!api) throw new Error('연동 설정에서 백엔드 URL을 먼저 입력해 주세요');
-  // 다른 목록(리마인더 등)과 같은 인증 경로(apiAllRows)로 읽음 — 예전엔 열쇠 없이 읽어서 「불러오는 중…」에서 멈췄음
-  const got = await Promise.race([apiAllRows(), new Promise(r=>setTimeout(()=>r({ rows:null, err:'서버가 너무 오래 걸려요(30초). 잠시 뒤 다시 열어 주세요' }), 30000))]);
-  if(!got || !Array.isArray(got.rows)) throw new Error((got && got.err) || '서버 목록을 못 읽었어요');
-  VC.rows = got.rows; VC.at = Date.now(); return got.rows;
+  // 같은 순간에 여러 곳(일정·대시보드·카드)이 동시에 큰 목록을 받으면 서로 느려져서 30초를 넘겼어요 → 한 번만 받아 나눠 쓰고, 90초까지 기다리고, 그래도 안 되면 지난번 목록으로 보여 줘요
+  if(!vcFetching){
+    vcFetching = (async()=>{
+      const got = await Promise.race([apiAllRows(), new Promise(r=>setTimeout(()=>r({ rows:null, err:'서버가 너무 오래 걸려요(90초). 잠시 뒤 다시 열어 주세요' }), 90000))]);
+      if(got && Array.isArray(got.rows)){ VC.rows = got.rows; VC.at = Date.now(); return got.rows; }
+      if(VC.rows) return VC.rows;
+      throw new Error((got && got.err) || '서버 목록을 못 읽었어요');
+    })().finally(()=>{ vcFetching = null; });
+  }
+  return vcFetching;
 }
 async function vcPost(body){ const r = await fetch(getApiUrl(), { method:'POST', body: JSON.stringify(body) }); let j = null; try{ j = await r.json(); }catch(e){} if(j && j.code==='AUTH_REQUIRED'){ try{ handleAuthFailure(); }catch(e){} } return j; }
 async function vcSavePlan(p, plan){
