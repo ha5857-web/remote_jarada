@@ -787,6 +787,14 @@
                 if(!inToday) return;
                 if(BLOOD.test(line)) b = true;
                 if(XRAY.test(line)) x = true;
+                /* 성장기록 표의 오늘 줄: 「날짜  AGE  BA(예: 12.06 또는 12.06+3)  … 몸무게(백분위)키(백분위)」에서
+                   첫 괄호값(몸무게) 앞에 소수점 숫자가 둘(AGE, BA) 이상이면 오늘 골연령(엑스레이)을 읽은 아이 */
+                if(!x && today.some(t => line.trim().indexOf(t) === 0)){
+                    const rest = line.replace(DATE, ' ');
+                    const wi = rest.search(/\d+\.?\d*\s*\(\s*[-\d.]+\s*\)/);
+                    const lead = (wi >= 0 ? rest.slice(0, wi) : '').match(/\d+\.\d+/g) || [];
+                    if(lead.length >= 2) x = true;
+                }
             });
             return { b, x };
         }
