@@ -50,6 +50,10 @@
   header.app p{ font-size:11.5px; color:#C7D3D8; margin-top:3px; }
 
   .view{ display:none; padding:16px 16px 8px; max-width:640px; margin:0 auto; }
+  /* 💻 PC(넓은 화면)에서는 글자·버튼이 너무 작아 보이므로 화면 전체를 키워서 보여줍니다 (폰은 그대로) */
+  @media (min-width:1000px){ html{ zoom:1.4; } }
+  @media (min-width:1500px){ html{ zoom:1.6; } }
+  @media (min-width:1900px){ html{ zoom:1.8; } }
   .view.active{ display:block; }
 
   /* --- Section headers --- */
