@@ -3998,7 +3998,7 @@ function extractGrowthTableFromNote(text){
     const height = withPct[1]!=null ? withPct[1] : null;
     const bmi = withPct[2]!=null ? withPct[2] : null;
     // 골연령은 첫 괄호값(WT) 나오기 전의 순수 소수점 숫자들(AGE, BA) 중 두 번째 것으로 판단
-    const firstPctIdx = seg.search(/\(/);
+    const firstPctIdx = seg.search(/\d+\.?\d*\s*\(\s*[\-\d.]+\s*\)/);   // 몸무게 숫자 자체는 제외(골연령 칸이 비면 몸무게가 골연령으로 읽혔음)
     const leadPart = firstPctIdx>=0 ? seg.slice(0, firstPctIdx) : seg;
     const leadNums = leadPart.match(/\d+\.\d+/g) || [];
     let boneAgeWristMonths = null;
