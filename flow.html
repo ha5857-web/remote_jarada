@@ -810,7 +810,7 @@ function flush(id){
 function schedule(id){clearTimeout(S.timers[id]);S.timers[id]=setTimeout(()=>flush(id),600)}
 /* 🎫 카드 QR은 「오늘 진료 중인 아이」에게만 열려야 합니다 — 귀가 처리했거나 어제 이전 방문이면 카드 연결을 풀어 서버가 그 카드로 이 아이를 찾지 못하게 합니다
    (집에 가져간 카드를 다음 날 찍어도, 같은 번호를 받은 오늘 아이 화면이 뜨거나 어제 아이 정보가 뜨지 않게). 번호 순서 이어주기용으로 cardWas에 마지막 번호만 남김. */
-function cardStale(v){return !!v.card&&(v.step>=9||(!!v.date&&v.date!==ymdOf(Date.now()))||!!(v.gr&&v.gr.reviewed))}   // 귀가·지난 날짜·성장 리포트 확인 끝 → 카드 번호 돌려받기
+function cardStale(v){return !!v.card&&(v.step>=9||(!!v.date&&v.date!==ymdOf(Date.now()))||!!(v.gr&&v.gr.reviewed&&!(v.cardAt&&v.cardAt>(v.gr.reviewedAt||0))))}   // 귀가·지난 날짜·성장 리포트 확인 끝 → 카드 번호 돌려받기
 function releaseCard(v){if(v.card){v.cardWas=v.card;v.card=''}}
 function put(v,now){if(cardStale(v))releaseCard(v);v.updatedAt=Date.now();S.items.set(v.id,v);if(now)flush(v.id);else schedule(v.id);emit()}
 /* 예약·귀가·리포트 카드 오른쪽 위 × — 바로 숨기고, 6초 동안 「되돌리기」.
