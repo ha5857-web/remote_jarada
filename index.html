@@ -783,6 +783,16 @@
     <div id="videoRecStatus" style="font-size:11px;color:var(--secondary);margin-top:6px;"></div>
   </div>
 
+  <div class="cal-box" id="grapeBox" style="border-color:#7B4FA3;">
+    <div class="section-title" style="margin:0 0 4px;"><h2 style="font-size:13px;">🍇 포도송이 맞춤 영상</h2></div>
+    <p style="font-size:11px;color:var(--secondary);margin-bottom:8px;">차트가 새로 들어오면 알아서 골라 환아 앱의 포도송이에 바로 보여줘요. 바꾸고 싶을 때만 빼거나 더해서 다시 보내세요.</p>
+    <textarea id="grapeChart" rows="4" placeholder="여기에 오늘 차트를 붙여넣으세요 (비워 두면 저장된 차트·처방·기록으로 골라요)"></textarea>
+    <button class="btn btn-outline btn-block" style="margin-top:8px;" onclick="grapeAnalyze()">🔍 붙여넣은 차트로 골라 바로 보내기</button>
+    <div id="grapeList" style="margin-top:8px;"></div>
+    <button class="btn btn-primary btn-block" id="grapeSendBtn" style="margin-top:8px;display:none;" onclick="grapeSend()">환아 앱 포도송이에 보내기</button>
+    <div id="grapeStatus" style="font-size:11px;color:var(--secondary);margin-top:6px;"></div>
+  </div>
+
   <div class="cal-box" id="lifestyleNoteBox">
     <div class="section-title" style="margin:0 0 4px;"><h2 style="font-size:13px;">✉️ 환자에게 메시지 보내기</h2></div>
     <p style="font-size:11px;color:var(--secondary);margin-bottom:8px;">차트 메모(특히 # Plan 부분)를 바탕으로 짧은 안내문을 뽑아드려요 — 생활습관이 아니어도 괜찮아요. 확인·수정하신 뒤 직접 눌러서 보내주세요 — 자동으로는 전송되지 않습니다.</p>
@@ -1739,6 +1749,7 @@
 <script src="shared/fv-common.js?v=20261120k"></script>
 <script src="shared/report-i18n.js?v=20261128a"></script>
 <script src="shared/chart-common.js?v=20261207a"></script>
+<script src="shared/grape-rules.js?v=20261225c"></script>
 <script src="shared/zoomview.js?v=20261207b"></script>
 <script>
 
@@ -1873,6 +1884,7 @@ function savePatients(){
   try{ reconcileCareCategories(); }catch(e){}
   localStorage.setItem(STORE_KEY, JSON.stringify(patients));
   autoSyncToCloud();
+  try{ grapeSweepSoon(); }catch(e){}
 }
 function savePatientsLocalOnly(){
   pruneGuideBase();
@@ -5479,6 +5491,8 @@ function renderDetail(){
   try{ if(typeof vcRender==='function') vcRender(p); }catch(e){}
   renderChartCaptures(p);
   renderVideoRecs(p);
+  grapeReset(p);
+  grapeAuto(p);
 
   const recs = sortedRecords(p);
   document.getElementById('recCount').textContent = recs.length ? `총 ${recs.length}건` : '';
@@ -6727,7 +6741,7 @@ async function handleExtLabFiles(fileList){
           action:'generatetotalcare', clinic:'삼성자라다소아청소년과', name:p.name, gender: p.sex==='M'?'남':'여', ageText: calcAge(p.dob),
           checks:['재진','수탁검사'], chart,
           feedback: `이번 문자는 외부 수탁검사 결과(${groups.join('·')})만 설명합니다. 성장호르몬·성조숙증 등 다른 혈액검사 이야기는 넣지 말고, 항목별로 정상/주의 여부를 쉬운 말로 설명하고 필요한 생활 관리나 재검 계획만 짧게 안내하세요.`,
-          chatbotUrl:getChatbotUrl() })}, 120000, status, `${it.name} — AI 안내 문자 만드는 중`);
+          chatbotUrl:getChatbotLink() })}, 120000, status, `${it.name} — AI 안내 문자 만드는 중`);
         if(gd.status!=='ok' || !gd.message){ failed.push(`${p.name}: 안내 문자 생성 실패 (${gd.message||'알 수 없는 오류'})`); continue; }
         const cr = await labFetchJson(api, { method:'POST', body: JSON.stringify({ action:'createlabpending', name:p.name, phone:p.phone, chartNo:p.chartNo, dob:p.dob, patientId:p.id, recordId:rec.id, examDate:date, message:gd.message, emrText:`[${date}] 수탁검사 (${groups.join('·')})\n${chart}` })}, 60000, status, `${it.name} — 승인 대기에 올리는 중`);
         if(cr.status!=='ok'){ failed.push(`${p.name}: 승인 대기 등록 실패 (${cr.message||''})`); continue; }
@@ -6810,7 +6824,7 @@ async function handleLabBatchFiles(fileList){
         name: p.name, gender, ageText,
         checks: [isFirst ? '초진' : '재진', '혈액검사'],
         chart: withIgf(chart, igfNoteFor(p, chart, rec.date)), feedback: '',
-        chatbotUrl: getChatbotUrl()
+        chatbotUrl: getChatbotLink()
       })}, 120000, status, step);
       if(genData.status!=='ok' || !genData.message){ failed.push(`${p.name}: 안내 문자 생성 실패 (${genData.message||'알 수 없는 오류'})`); continue; }
 
@@ -7007,7 +7021,7 @@ async function regenLabPending(id, btnEl){
     const res = await fetch(api, { method:'POST', body: JSON.stringify({
       action:'generatetotalcare', clinic:'삼성자라다소아청소년과',
       name: p ? p.name : name, gender: (p && p.sex==='M') ? '남' : '여', ageText: calcAge(dob),
-      checks:[isFirst?'초진':'재진','혈액검사'], chart: withIgf(chart, igfNoteFor(p, chart)), feedback:'', chatbotUrl:getChatbotUrl()
+      checks:[isFirst?'초진':'재진','혈액검사'], chart: withIgf(chart, igfNoteFor(p, chart)), feedback:'', chatbotUrl:getChatbotLink()
     })});
     const d = await res.json();
     if(d.status==='ok' && d.message){ document.getElementById('labMsgTextarea_'+id).value = d.message; try{ labDraftSet(id); }catch(e){} }
@@ -7894,6 +7908,8 @@ function getProtectedApiUrl(){
   return key ? `${api}?key=${encodeURIComponent(key)}` : api;
 }
 function getChatbotUrl(){ return localStorage.getItem('jrd_chatbot_url') || DEFAULT_CHATBOT_URL; }
+// 문자에 넣는 챗봇 주소는 전체 주소로 (파일 이름만 보내면 보호자가 눌러도 안 열려요)
+function getChatbotLink(){ try{ const u = new URL(getChatbotUrl(), location.href); return /^https?:$/.test(u.protocol) ? u.href : getChatbotUrl(); }catch(e){ return getChatbotUrl(); } }
 function getSiteUrl(){ return localStorage.getItem('jrd_site_url') || ''; }
 function openSettingsModal(){
   document.getElementById('s_apiUrl').value = getApiUrl();
@@ -9052,6 +9068,146 @@ async function handleChartFiles(fileList){
   document.getElementById('chartFileInput').value = '';
   renderChartCaptures(p);
 }
+/* ---------------- 🍇 포도송이 맞춤 영상 ---------------- */
+let grapePid = null, grapeItems = [], grapeTitles = null, grapeYT = {};
+async function grapeLoadList(){
+  if(grapeTitles) return;
+  const [t, y] = await Promise.all([fetch('grape/titles.json').then(r=>r.json()), fetch('grape/yt.json', {cache:'no-cache'}).then(r=>r.json()).catch(()=>({}))]);
+  grapeTitles = t; grapeYT = y || {};
+}
+// 다른 환아로 넘어가면 앞 환아의 차트·목록이 남지 않게 비워요 (같은 환아를 다시 그릴 때는 그대로)
+function grapeReset(p){
+  if(grapePid === p.id) return;
+  grapePid = p.id; grapeItems = [];
+  document.getElementById('grapeChart').value = '';
+  document.getElementById('grapeList').innerHTML = '';
+  document.getElementById('grapeStatus').textContent = '';
+  document.getElementById('grapeSendBtn').style.display = 'none';
+}
+function grapeInput(p, pasted){
+  const recs = (p.records||[]).filter(r=>r && r.date).sort((a,b)=> a.date < b.date ? -1 : 1);
+  const chart = recs.filter(r=>String(r.chartNoteRaw||'').trim()).pop();
+  const text = pasted || [p.diagnosis, chart ? chart.chartNoteRaw : p.notes, p.remarks].filter(Boolean).join('\n');
+  const d = { text, sex: p.sex,
+    onGH: !!(p.ghType || parseFloat(p.ghDose) > 0), onGnRHa: !!(p.suppType || p.suppDose), ghType: p.ghType };
+  if(p.dob){ const m = ageInMonths(p.dob, todayStr()); if(m != null && m >= 0) d.age = m/12; }
+  // 뼈나이: 붙여넣은 차트에 적혀 있으면 그 값, 없으면 최근 1년 안의 기록
+  const bm = String(text).match(/(?:뼈\s*나이|골\s*연령|\bBA\b)\s*[:=]?\s*(\d{1,2}(?:\.\d+)?)\s*(?:세|살|y)?(?:\s*(\d{1,2})\s*(?:개월|m\b))?/i);
+  const br = recs.filter(r=>r.boneAgeWristMonths != null && r.boneAgeWristMonths !== '').pop();
+  if(bm) d.boneAge = parseFloat(bm[1]) + (bm[2] ? bm[2]/12 : 0);
+  else if(br && d.age != null){
+    const am = ageInMonths(p.dob, br.date);
+    if(am != null && ageInMonths(br.date, todayStr()) <= 12) d.boneAge = d.age + (br.boneAgeWristMonths - am)/12;
+  }
+  const hr = recs.filter(r=>r.height).pop();
+  if(hr){ const pc = mackPct(p, hr.height, hr.date); if(pc != null) d.heightPct = pc; }
+  return d;
+}
+// 저장된 차트·처방이 바뀌었는지 확인하는 지문 (나이·백분위처럼 저절로 변하는 값은 빼요)
+function grapeSig(p){
+  const d = grapeInput(p, ''), s = [d.text, d.onGH, d.onGnRHa, d.ghType||''].join('|');
+  let h = 0; for(let i=0;i<s.length;i++) h = (h*31 + s.charCodeAt(i))|0;
+  return String(h);
+}
+async function grapePick(p, pasted){
+  await grapeLoadList();
+  return GrapeRules.analyze(grapeInput(p, pasted)).filter(x=>grapeTitles[x.n]).map(x=>Object.assign(x, {on:true}));
+}
+// 고르지 않아도 알아서: 차트가 새로 바뀌었으면 골라서 환아 앱에 바로 보내요. 같은 차트면 원장이 고친 목록을 그대로 둬요.
+const grapeBusy = {};
+async function grapeAuto(p){
+  if(!p || !window.GrapeRules || grapeBusy[p.id]) return;
+  const sig = grapeSig(p);
+  const shown = p.id === grapePid;
+  if(p.grapeSig === sig){
+    if(shown && !grapeItems.length && (p.grapeSent||[]).length){
+      try{ await grapeLoadList(); }catch(e){ return; }
+      if(p.id !== grapePid) return;
+      grapeItems = p.grapeSent.filter(n=>grapeTitles[n]).map(n=>({ n, topic:'보낸 영상', why:'환아 앱에 표시 중', on:true }));
+      grapeRender(); document.getElementById('grapeSendBtn').style.display = 'none';
+    }
+    return;
+  }
+  grapeBusy[p.id] = true;
+  try{
+    const items = await grapePick(p, '');
+    if(shown && p.id === grapePid){ grapeItems = items; grapeRender(); }
+    // 고를 근거가 없으면 지난 목록을 그대로 둬요. 환아 앱 코드가 없으면 아직 보낼 곳이 없어요.
+    if(items.length && p.accessCode && getApiUrl()) await grapeDeliver(p, items.map(x=>x.n), sig);
+  }catch(e){ /* 다음에 열거나 저장할 때 다시 시도 */ }
+  finally{ grapeBusy[p.id] = false; }
+}
+let grapeSweepTimer = null;
+function grapeSweepSoon(){
+  clearTimeout(grapeSweepTimer);
+  grapeSweepTimer = setTimeout(async ()=>{
+    const td = todayStr();
+    for(const p of patients){
+      if(p.accessCode && (p.records||[]).some(r=>r && r.date===td && String(r.chartNoteRaw||'').trim())) await grapeAuto(p);
+    }
+  }, 4000);
+}
+async function grapeAnalyze(){
+  const p = getPatient(currentPatientId); if(!p || !window.GrapeRules) return;
+  const status = document.getElementById('grapeStatus');
+  let items;
+  try{ items = await grapePick(p, document.getElementById('grapeChart').value.trim()); }catch(e){ status.textContent = '영상 목록을 불러오지 못했어요. 인터넷을 확인해 주세요.'; status.style.color='var(--danger)'; return; }
+  if(currentPatientId !== p.id) return;
+  grapeItems = items; status.textContent = ''; grapeRender();
+  if(items.length) await grapeSend();
+}
+async function grapeDeliver(p, nos, sig){
+  const api = getApiUrl();
+  // 새 목록을 먼저 저장하고, 성공하면 지난 목록을 지워요 (중간에 끊겨도 환아 화면이 비지 않게)
+  const id = uid();
+  const res = await fetch(api, { method:'POST', body: JSON.stringify({ id, pid: p.accessCode, type:'grapevideos', date: todayStr(), question: JSON.stringify(nos) }) });
+  if(!res.ok) throw new Error('send');
+  try{
+    const rows = await (await fetch(api)).json();
+    for(const r of rows.filter(r=>r.pid===p.accessCode && r.type==='grapevideos' && r.id!==id)) await fetch(api, { method:'POST', body: JSON.stringify({ action:'delete', id:r.id }) });
+  }catch(e){}
+  p.grapeSig = sig; p.grapeSent = nos; savePatients();
+  if(p.id === grapePid){
+    const status = document.getElementById('grapeStatus');
+    status.textContent = `✅ ${nos.length}편이 ${p.name||'환아'} 앱의 포도송이에 표시됩니다. 빼거나 더하면 다시 보내기를 눌러 주세요.`; status.style.color='var(--ok)';
+  }
+}
+function grapeRender(){
+  const box = document.getElementById('grapeList');
+  let topic = null;
+  box.innerHTML = (grapeItems.length ? '' : '<div class="empty-note">차트에서 고를 근거를 찾지 못했어요. 아래에 영상 번호를 직접 넣어 주세요.</div>')
+    + grapeItems.map((x,i)=>{
+      const head = x.topic !== topic ? `<div style="font-size:11.5px;font-weight:700;color:#7B4FA3;margin:10px 0 2px;">${escapeHtml(x.topic)} <span style="font-weight:400;color:var(--secondary);">· ${escapeHtml(x.why)}</span></div>` : '';
+      topic = x.topic;
+      return head + `<label style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:12.5px;cursor:pointer;">
+        <input type="checkbox" ${x.on?'checked':''} onchange="grapeItems[${i}].on=this.checked;grapeCount()" style="width:auto;margin:0;flex-shrink:0;">
+        <span style="flex:1;">${escapeHtml(grapeTitles[x.n])}</span><span style="font-size:11px;color:var(--secondary);">${x.n}</span></label>`;
+    }).join('')
+    + `<div style="display:flex;gap:6px;margin-top:8px;"><input id="grapeAdd" type="number" inputmode="numeric" placeholder="영상 번호로 더하기" style="flex:1;margin:0;"><button type="button" class="btn btn-outline" onclick="grapeAddNo()">더하기</button></div>`;
+  grapeCount();
+}
+function grapeCount(){
+  const n = grapeItems.filter(x=>x.on).length, b = document.getElementById('grapeSendBtn');
+  b.style.display = n ? 'block' : 'none'; b.textContent = `환아 앱 포도송이에 ${n}편 보내기`;
+}
+function grapeAddNo(){
+  const n = parseInt(document.getElementById('grapeAdd').value, 10), status = document.getElementById('grapeStatus');
+  if(!grapeTitles[n]){ status.textContent = '그 번호의 영상이 없어요.'; return; }
+  const ex = grapeItems.find(x=>x.n===n);
+  if(ex) ex.on = true; else grapeItems.push({ n, topic:'원장 추가', why:'직접 고름', on:true });
+  status.textContent = ''; grapeRender();
+}
+async function grapeSend(){
+  const p = getPatient(currentPatientId), status = document.getElementById('grapeStatus');
+  const pick = grapeItems.filter(x=>x.on);
+  if(!p || p.id !== grapePid || !pick.length) return;
+  if(!getApiUrl()){ status.textContent = '⚙️ 연동 설정에서 백엔드 URL을 먼저 입력해주세요.'; status.style.color='var(--danger)'; return; }
+  if(!p.accessCode){ p.accessCode = genAccessCode(); savePatients(); }
+  status.textContent = '전송 중…'; status.style.color='var(--secondary)';
+  try{ await grapeDeliver(p, pick.map(x=>x.n), grapeSig(p)); }
+  catch(err){ status.textContent = '전송에 실패했습니다.'; status.style.color='var(--danger)'; }
+}
+
 /* ---------------- 맞춤 영상 추천 ---------------- */
 // ---- 1단계(카테고리 분류): 환아를 먼저 큰 진료 분류로 나누고, 그 분류 안의 영상만 후보로 남깁니다 (트리 구조) ----
 // 의사님이 직접 고르는 7개 큰 카테고리 (자동 추측 대신, 의사님이 이 환아 상황을 가장 정확히 알고 있으니 직접 선택하게 함)
@@ -9525,7 +9681,7 @@ async function generateTotalcare(){
       name: p.name, gender, ageText,
       checks: allChecks,
       chart: withIgf(chart, igfNoteFor(p, chart, (document.getElementById('r_date')||{}).value || todayStr())), feedback,
-      chatbotUrl: getChatbotUrl()
+      chatbotUrl: getChatbotLink()
     })});
     const data = await res.json();
     if(data.status==='ok' && data.message){

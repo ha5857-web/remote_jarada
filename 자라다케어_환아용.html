@@ -319,6 +319,11 @@
     <div class="card mfb" id="mfbCard" style="display:none;"></div>
     <div class="card mday" id="mdayCard" style="display:none;"></div>
     <div class="card" id="gcCard" style="display:none;"></div>
+    <div class="card" id="grapeCard" style="display:none;border:2px solid #7B4FA3;">
+      <h2>🍇 우리 아이 맞춤 영상</h2>
+      <p class="notice" id="grapeInfo"></p>
+      <button type="button" class="btn btn-primary btn-block" style="margin-top:8px;" onclick="openGrape()">포도송이 지도에서 보기</button>
+    </div>
     <div class="card" id="recVideoCard" style="display:none;">
       <h2 data-i18n="recVideoTitle">담당 의료진 추천 영상</h2>
       <p class="notice" data-i18n="recVideoNotice">우리 아이에게 도움이 될 만한 교육 영상이에요.</p>
@@ -1067,6 +1072,7 @@ async function loadPastMeasurements(){
     }
     renderSentCharts(rows.filter(r=>r.pid===PID && r.type==='sentchart'));
     renderRecVideos(rows.filter(r=>r.pid===PID && r.type==='recvideos'));
+    renderGrape(rows.filter(r=>r.pid===PID && r.type==='grapevideos'));
     doctorPointsCache = rows.filter(r=>r.pid===PID && r.type==='doctorpoint');
     const tpRows = rows.filter(r=>r.pid===PID && r.type==='treatmentPeriod');
     // 백엔드가 answer/question(자유 텍스트) 칸에 JSON 문자열로 저장해주므로, 다시 풀어냅니다.
@@ -3388,8 +3394,24 @@ setInterval(()=>{ if(CP.plan && !CP.other){ const a = document.activeElement; if
   <iframe id="qmapFrame" title="자라다 질문 지도" style="flex:1;width:100%;border:0;background:#07140f;" allow="fullscreen" allowfullscreen></iframe>
 </div>
 <script>
-function openQmap(){ const f=document.getElementById('qmapFrame'); if(!f.getAttribute('src')) f.setAttribute('src','qmap/'); const o=document.getElementById('qmapOv'); o.style.display='flex'; document.body.style.overflow='hidden'; }
-function closeQmap(){ const o=document.getElementById('qmapOv'); o.style.display='none'; document.body.style.overflow=''; try{ document.getElementById('qmapFrame').contentWindow.document.querySelectorAll('video').forEach(v=>v.pause()); }catch(e){} }
+function openQmap(){ const f=document.getElementById('qmapFrame'); if(f.getAttribute('src')!=='qmap/') f.setAttribute('src','qmap/'); const o=document.getElementById('qmapOv'); o.style.display='flex'; document.body.style.overflow='hidden'; }
+let grapeNos = [];
+function renderGrape(rows){
+  const card = document.getElementById('grapeCard');
+  const r = rows.slice().sort((a,b)=> a.timestamp < b.timestamp ? 1 : -1)[0];
+  let nos = [];
+  try{ nos = JSON.parse((r && r.question) || '[]').map(Number).filter(n=>n>0); }catch(e){ nos = []; }
+  grapeNos = nos;
+  card.style.display = nos.length ? 'block' : 'none';
+  document.getElementById('grapeInfo').textContent = nos.length ? `원장님이 ${nos.length}편을 골랐어요. 순서대로 보세요.` : '';
+}
+function openGrape(){
+  if(!grapeNos.length) return;
+  const f=document.getElementById('qmapFrame'), src='grape/#rec='+grapeNos.join(',');
+  if(f.getAttribute('src')!==src) f.setAttribute('src', src);
+  const o=document.getElementById('qmapOv'); o.style.display='flex'; document.body.style.overflow='hidden';
+}
+function closeQmap(){ const o=document.getElementById('qmapOv'); o.style.display='none'; document.body.style.overflow=''; try{ document.getElementById('qmapFrame').contentWindow.document.querySelectorAll('video').forEach(v=>v.pause()); document.getElementById('qmapFrame').contentWindow.document.querySelectorAll('#sheet iframe').forEach(v=>v.remove()); }catch(e){} }
 </script>
 
 <script>
