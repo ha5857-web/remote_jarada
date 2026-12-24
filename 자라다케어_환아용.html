@@ -129,6 +129,7 @@
 .mfb .mfb-val{font-size:13px;color:var(--secondary)}.mfb .mfb-big{font-size:26px;font-weight:800;color:var(--primary);margin-top:6px;line-height:1.2}.mfb .mfb-big.up{color:var(--ok)}.mfb .mfb-sub{font-size:13px;margin-top:4px;line-height:1.5}.mfb .mfb-tip{font-size:12px;color:var(--secondary);background:rgba(0,0,0,.04);border-radius:8px;padding:8px 10px;margin-top:8px;line-height:1.5}.mfb-ack{margin-top:10px;font-size:13px;font-weight:700;color:var(--ok);line-height:1.5}.past-item .mfb-ack{margin-top:4px;font-size:12px}.mfb-wait{margin-top:10px;font-size:12px;color:var(--secondary);line-height:1.5}.mfb-new{font-size:11px;background:var(--ok);color:#fff;border-radius:10px;padding:2px 8px;vertical-align:middle;font-weight:700}.mfb-flash{animation:mfbf 1.4s ease}@keyframes mfbf{0%{box-shadow:0 0 0 0 rgba(46,139,87,.55)}100%{box-shadow:0 0 0 16px rgba(46,139,87,0)}}
 .mday-banner{background:var(--ok);color:#fff;border-radius:14px;padding:14px 16px;margin-bottom:12px;font-weight:700;line-height:1.5;font-size:14px}.mday-banner button{display:block;margin-top:10px;background:#fff;color:var(--ok);border:0;border-radius:10px;padding:9px 16px;font-weight:800;font-size:14px}.mday .mday-big{font-size:19px;font-weight:800;color:var(--primary);margin-top:4px}.mday .mday-small{font-size:12px;color:var(--secondary);margin-top:2px}.mday-dots{display:flex;gap:6px;margin:12px 0 2px}.mday-dot{flex:1;text-align:center;font-size:11px;color:var(--secondary)}.mday-dot i{display:block;height:10px;border-radius:5px;background:rgba(0,0,0,.08);margin-bottom:3px}.mday-dot.on i{background:var(--ok)}.mday-dot.now{font-weight:800;color:var(--primary)}.mday-st{font-size:13px;margin-top:10px;line-height:1.5}.mday-st.due{color:var(--accent);font-weight:700}.mday-st.done{color:var(--ok);font-weight:700}.mday-row{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px}.mday-row span{flex:0 0 auto;color:var(--secondary)}.mday-row select{flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid var(--border);font-size:14px;background:#fff}
 .vr-form label.ck{display:inline-flex;align-items:center;gap:6px;margin:4px 10px 4px 0;font-size:13px;font-weight:500}.vr-form label.ck input{width:auto;margin:0}.vr-form .f2{display:flex;gap:8px}.vr-form .f2>div{flex:1;min-width:0}.vr-form input[type=date],.vr-form textarea{width:100%;box-sizing:border-box;font-size:14px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;background:#fff}.vr-form>label,.vr-form .f2 label{font-size:13px;font-weight:700}.vr-ans{background:rgba(46,139,87,.08);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:13px;line-height:1.55}
+.grape-hide{display:none!important}
 </style>
 </head>
 <body>
@@ -251,6 +252,12 @@
       <p class="notice" id="fr_autoNote" style="display:none;font-size:11px;color:var(--secondary);" data-i18n="fr_auto"></p>
     </div>
 
+    <div class="card" id="fr_grapeCard" style="display:none;border:2px solid #7B4FA3;">
+      <h2>🍇 우리 아이 맞춤 영상</h2>
+      <p class="notice">원장님이 진료 내용에 맞춰 고른 영상이에요. 순서대로 보세요.</p>
+      <button type="button" class="btn btn-primary btn-block" style="margin:8px 0;" onclick="openGrape()">포도송이 지도에서 보기</button>
+      <div id="fr_grapeList"></div>
+    </div>
     <div class="card" id="fr_preVidCard" style="display:none;">
       <h2 data-i18n="fr_previd">🎬 진료 전에 꼭 보고 오세요</h2>
       <a id="fr_watchPre" data-i18n="fr_watch" class="btn" target="_blank" rel="noopener" style="display:none;text-align:center;text-decoration:none;margin-bottom:10px;">▶ 자라다케어에서 순서대로 보기</a>
@@ -3404,6 +3411,30 @@ function renderGrape(rows){
   grapeNos = nos;
   card.style.display = nos.length ? 'block' : 'none';
   document.getElementById('grapeInfo').textContent = nos.length ? `원장님이 ${nos.length}편을 골랐어요. 순서대로 보세요.` : '';
+  grapeFirstRoom();
+}
+let grapeMeta = null;
+// 초진방: 고른 426편 중 바로 볼 수 있는 영상이 있으면 예전 7편 대신 보여줍니다.
+async function grapeFirstRoom(){
+  const card = document.getElementById('fr_grapeCard'); if(!card) return;
+  const nos = grapeNos.slice();
+  if(nos.length && !grapeMeta){
+    try{
+      const [yt, titles] = await Promise.all(['grape/yt.json','grape/titles.json'].map(u=>fetch(u,{cache:'no-cache'}).then(r=>{ if(!r.ok) throw 0; return r.json(); })));
+      grapeMeta = { yt, titles };
+    }catch(e){ return; }
+  }
+  const on = nos.some(n=>grapeMeta && grapeMeta.yt[n]);
+  card.style.display = on ? '' : 'none';
+  document.getElementById('fr_grapeList').innerHTML = on ? nos.map(n=>{
+    const id = grapeMeta.yt[n];
+    return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);${id?'cursor:pointer;':''}" ${id?`onclick="window.open('https://youtu.be/${jsUrl(id)}','_blank')"`:''}>
+      ${id?`<img src="https://img.youtube.com/vi/${encodeURIComponent(id)}/mqdefault.jpg" style="width:88px;height:66px;object-fit:cover;border-radius:8px;flex-shrink:0;background:#ddd;">`:'<div style="width:88px;height:66px;border-radius:8px;background:var(--border);flex-shrink:0;"></div>'}
+      <div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:700;">${escapeHtml(grapeMeta.titles[n]||(n+'번'))}</div>${id?'':'<div style="font-size:11.5px;color:var(--secondary);">연결 준비 중</div>'}</div>
+      <div style="color:var(--secondary);font-size:18px;">${id?'▶':''}</div></div>`;
+  }).join('') : '';
+  document.getElementById('fr_preVidCard').classList.toggle('grape-hide', on);
+  document.getElementById('fr_postVidSec').classList.toggle('grape-hide', on);
 }
 function openGrape(){
   if(!grapeNos.length) return;
