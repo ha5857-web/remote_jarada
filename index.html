@@ -1747,7 +1747,7 @@
 </div>
 
 <script src="shared/fv-common.js?v=20261120k"></script>
-<script src="shared/report-i18n.js?v=20261128a"></script>
+<script src="shared/report-i18n.js?v=20261225a"></script>
 <script src="shared/chart-common.js?v=20261207a"></script>
 <script src="shared/grape-rules.js?v=20261225c"></script>
 <script src="shared/zoomview.js?v=20261207b"></script>
@@ -2498,7 +2498,7 @@ function reportHTML(m){
     '<div class="rp-stats">'+s1+s2+s3+s4+'</div>'+
     '<div><h2>'+LT('우리 아이의 키 성장곡선',K("Your child’s height growth chart"))+'</h2><canvas class="chart" width="1412" height="636"></canvas></div>'+
     '<div class="rp-cols"><div><h2>'+LT('측정 기록',K("Measurements"))+'</h2><table><thead><tr>'+LT('<th>측정일</th><th>나이</th><th>키(cm)</th><th>몸무게(kg)</th><th>골연령</th>',K("<th>Date</th><th>Age</th><th>Height (cm)</th><th>Weight (kg)</th><th>Bone age</th>"))+'</tr></thead><tbody>'+rows+'</tbody></table></div><div>'+boxes+'</div></div>'+cm+
-    '<div class="rp-foot"><div>'+LT('삼성자라다 소아청소년과 · 02-523-0111<br>평일 09:00–20:00 · 토 09:00–18:00 (목요일·공휴일 휴진)<br>2017 소아청소년 성장도표(질병관리청) 기준의 참고 자료이며 진단이 아닙니다. 자세한 해석은 진료 시 설명드립니다.',K("Samsung Jarada Pediatric Clinic · +82-2-523-0111<br>Weekdays 09:00–20:00 · Sat 09:00–18:00 (closed Thu &amp; public holidays)<br>Reference based on the 2017 Korean National Growth Charts (KDCA); not a diagnosis. The doctor explains the details at your visit."))+'</div>'+(st.nextText?'<div class="nx">'+LT('다음 내원·추적',K("Next visit"))+'<br>'+esc(LT(st.nextText,K(st.po?nextTextEn(st.po):st.nextText)))+'</div>':'')+'</div></div>';
+    '<div class="rp-foot"><div>'+LT('삼성자라다 소아청소년과 · 02-523-0111<br>월·화·수·금 09:00–20:00 · 토·일 09:00–18:00 (목요일·공휴일 휴진)<br>2017 소아청소년 성장도표(질병관리청) 기준의 참고 자료이며 진단이 아닙니다. 자세한 해석은 진료 시 설명드립니다.',K("Samsung Jarada Pediatric Clinic · +82-2-523-0111<br>Mon, Tue, Wed, Fri 09:00–20:00 · Sat, Sun 09:00–18:00 (closed Thu &amp; public holidays)<br>Reference based on the 2017 Korean National Growth Charts (KDCA); not a diagnosis. The doctor explains the details at your visit."))+'</div>'+(st.nextText?'<div class="nx">'+LT('다음 내원·추적',K("Next visit"))+'<br>'+esc(LT(st.nextText,K(st.po?nextTextEn(st.po):st.nextText)))+'</div>':'')+'</div></div>';
 }
 function backHTML(m){
   if(m.error)return'';
@@ -2526,7 +2526,7 @@ function backHTML(m){
     h+='<div class="rp-sec rp-post"><h2>'+LT('오늘 진료 후 기록',K("Notes from today’s visit"))+(po.date?' <small>'+dots(po.date)+'</small>':'')+'</h2><div class="rp-pb" id="rp-pb">'+
       po.items.map(function(x){return'<div class="it"><div class="l">'+esc(LT(x.l,K(x.le||x.l)))+'</div><div class="t">'+esc(LG==='ko'?x.t:x.k==='*next'?nextTextEn(x.p):x.k==='*vids'?vidsL(x):TX(x.t))+'</div></div>'}).join('')+'</div></div><p class="rp-p mute" style="margin:6px 0 0">'+LT('이 안내는 담당 의료진이 확인한 내용입니다.',K("Reviewed by your care team. This text was translated automatically from the doctor’s Korean notes."))+'</p>';
   }else h+='<div class="rp-sec rp-post" style="flex:1"></div>';
-  h+='<div class="rp-foot"><div>'+LT('삼성자라다 소아청소년과 · 02-523-0111<br>평일 09:00–20:00 · 토 09:00–18:00 (목요일·공휴일 휴진)<br>궁금한 점이나 아이 상태가 달라지면 병원으로 문의해 주세요.',K("Samsung Jarada Pediatric Clinic · +82-2-523-0111<br>Weekdays 09:00–20:00 · Sat 09:00–18:00 (closed Thu &amp; public holidays)<br>If you have questions or your child’s condition changes, please contact us."))+'</div>'+(st.nextText?'<div class="nx">'+LT('다음 내원·추적',K("Next visit"))+'<br>'+esc(LT(st.nextText,K(st.po?nextTextEn(st.po):st.nextText)))+'</div>':'')+'</div></div>';
+  h+='<div class="rp-foot"><div>'+LT('삼성자라다 소아청소년과 · 02-523-0111<br>월·화·수·금 09:00–20:00 · 토·일 09:00–18:00 (목요일·공휴일 휴진)<br>궁금한 점이나 아이 상태가 달라지면 병원으로 문의해 주세요.',K("Samsung Jarada Pediatric Clinic · +82-2-523-0111<br>Mon, Tue, Wed, Fri 09:00–20:00 · Sat, Sun 09:00–18:00 (closed Thu &amp; public holidays)<br>If you have questions or your child’s condition changes, please contact us."))+'</div>'+(st.nextText?'<div class="nx">'+LT('다음 내원·추적',K("Next visit"))+'<br>'+esc(LT(st.nextText,K(st.po?nextTextEn(st.po):st.nextText)))+'</div>':'')+'</div></div>';
   return h;
 }
 function pagesHTML(m){setLG(m);return m.error?reportHTML(m):reportHTML(m)+backHTML(m)}
