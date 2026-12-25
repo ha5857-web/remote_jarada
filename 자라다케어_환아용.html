@@ -1434,7 +1434,8 @@ function renderRecVideos(rows){
   let videos = [];
   try{ videos = JSON.parse(r.question||'[]'); }catch(e){ videos = []; }
   if(!videos.length){ card.style.display='none'; box.innerHTML=''; return; }
-  card.style.display='block';
+  // 포도송이 맞춤 영상이 보이면 옛 추천 영상 카드는 숨긴다
+  card.style.display = grapeNos.length ? 'none' : 'block';
   box.innerHTML = videos.map(v=>{
     const thumb = youtubeThumbUrl(v.link);
     return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);cursor:pointer;" onclick="window.open('${jsUrl(v.link)}','_blank')">
@@ -3436,6 +3437,7 @@ async function grapeShow(){
   const on = list.length > 0;
   const info = on ? `${sent ? '원장님이' : '진료 안내 내용에 맞춰'} ${list.length}편을 골랐어요. 순서대로 보세요.` : '';
   document.getElementById('grapeCard').style.display = on ? 'block' : 'none';
+  document.getElementById('recVideoCard').style.display = (!on && document.getElementById('recVideoBox').innerHTML) ? 'block' : 'none';
   document.getElementById('grapeInfo').textContent = info;
   document.getElementById('grapeList').innerHTML = list.map((n,i)=>{
     const u = grapeMeta.yt[n], thumb = youtubeThumbUrl(u);
