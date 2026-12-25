@@ -3,6 +3,7 @@
 <head>
 <script>window.JRD_BUILD='20261101a';</script>
 <script src="shared/zoomview.js?v=20261207b"></script>
+<script src="shared/grape-rules.js?v=20261225c"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>자라다케어 · 환아 안내</title>
@@ -254,7 +255,7 @@
 
     <div class="card" id="fr_grapeCard" style="display:none;border:2px solid #7B4FA3;">
       <h2>🍇 우리 아이 맞춤 영상</h2>
-      <p class="notice">원장님이 진료 내용에 맞춰 고른 영상이에요. 순서대로 보세요.</p>
+      <p class="notice" id="fr_grapeInfo"></p>
       <button type="button" class="btn btn-primary btn-block" style="margin:8px 0;" onclick="openGrape()">포도송이 지도에서 보기</button>
       <div id="fr_grapeList"></div>
     </div>
@@ -2001,6 +2002,7 @@ function renderFirstRoom(rows){
     stage==='post' ? t('fr_intro_post') :
     stage==='done' ? t('fr_intro_done') :
     t('fr_intro_pre',{visit: visit ? ' '+t('fr_visit_on',{d:visit}) : ''});
+  grapeGuide = d; grapeShow();
   // 진료 전
   const pre = (d && d.preVideos) || [];
   show('fr_preVidCard', pre.length > 0);
@@ -3403,36 +3405,53 @@ setInterval(()=>{ if(CP.plan && !CP.other){ const a = document.activeElement; if
 <script>
 function openQmap(){ const f=document.getElementById('qmapFrame'); if(f.getAttribute('src')!=='qmap/') f.setAttribute('src','qmap/'); const o=document.getElementById('qmapOv'); o.style.display='flex'; document.body.style.overflow='hidden'; }
 let grapeNos = [];
+let grapeSentNos = [], grapeGuide = null;
 function renderGrape(rows){
-  const card = document.getElementById('grapeCard');
   const r = rows.slice().sort((a,b)=> a.timestamp < b.timestamp ? 1 : -1)[0];
-  let nos = [];
-  try{ nos = JSON.parse((r && r.question) || '[]').map(Number).filter(n=>n>0); }catch(e){ nos = []; }
-  grapeNos = nos;
-  card.style.display = nos.length ? 'block' : 'none';
-  document.getElementById('grapeInfo').textContent = nos.length ? `원장님이 ${nos.length}편을 골랐어요. 순서대로 보세요.` : '';
-  grapeFirstRoom();
+  try{ grapeSentNos = JSON.parse((r && r.question) || '[]').map(Number).filter(n=>n>0); }catch(e){ grapeSentNos = []; }
+  grapeShow();
 }
-let grapeMeta = null;
-// 초진방: 고른 426편 중 바로 볼 수 있는 영상이 있으면 예전 7편 대신 보여줍니다.
-async function grapeFirstRoom(){
-  const card = document.getElementById('fr_grapeCard'); if(!card) return;
-  const nos = grapeNos.slice();
+// 원장님이 안내에 넣은 예전 7편 → 같은 주제의 새 영상
+const GRAPE_OLD = [[/잘 크고 있나요/,[1004,1005,1101]], [/키 크는 습관/,[1034,1423,1254,1424]], [/검사가 많을까/,[1082,1014,1187]],
+  [/어떻게 작용/,[1207,1208,1087]], [/몇 cm/,[1145,1025,1174]], [/병행치료/,[1024,1225,1223]], [/물만 먹어도/,[1038,1302,1305]]];
+// 진료 안내의 영상 선택 + 안내 글(요약·검사·방향)에서 새 영상 고르기
+function grapeFromGuide(d){
+  if(!d) return [];
+  const po = d.post || {};
+  const map = list => (list||[]).flatMap(v=>{ const m = GRAPE_OLD.find(x=>x[0].test((v&&v.title)||'')); return m ? m[1] : []; });
+  const text = [po.summary, po.labs, po.xray, po.direction, po.exercise, po.nutrition, po.sleep].filter(Boolean).join('\n');
+  let byText = [];
+  if(text && window.GrapeRules) try{ byText = GrapeRules.analyze({ text, sex: /^(F|여)/i.test(SEX)?'F':(/^(M|남)/i.test(SEX)?'M':''), age: DOB ? (Date.now()-new Date(DOB))/31557600000 : undefined }).map(x=>x.n); }catch(e){}
+  return Array.from(new Set([...map(po.videos), ...byText, ...map(d.preVideos)])).slice(0, 18);
+}
+let grapeMeta = null, grapeRun = 0;
+// 원장 앱이 보낸 목록이 우선, 없으면 진료 안내에서 고른 목록
+async function grapeShow(){
+  const run = ++grapeRun;
+  const sent = grapeSentNos.length > 0;
+  const nos = sent ? grapeSentNos.slice() : grapeFromGuide(grapeGuide);
   if(nos.length && !grapeMeta){
     try{
       const [yt, titles] = await Promise.all(['grape/yt.json','grape/titles.json'].map(u=>fetch(u,{cache:'no-cache'}).then(r=>{ if(!r.ok) throw 0; return r.json(); })));
       grapeMeta = { yt, titles };
     }catch(e){ return; }
   }
-  const on = nos.some(n=>grapeMeta && grapeMeta.yt[n]);
-  card.style.display = on ? '' : 'none';
-  document.getElementById('fr_grapeList').innerHTML = on ? nos.map(n=>{
-    const id = grapeMeta.yt[n];
-    return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);${id?'cursor:pointer;':''}" ${id?`onclick="window.open('https://youtu.be/${jsUrl(id)}','_blank')"`:''}>
-      ${id?`<img src="https://img.youtube.com/vi/${encodeURIComponent(id)}/mqdefault.jpg" style="width:88px;height:66px;object-fit:cover;border-radius:8px;flex-shrink:0;background:#ddd;">`:'<div style="width:88px;height:66px;border-radius:8px;background:var(--border);flex-shrink:0;"></div>'}
-      <div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:700;">${escapeHtml(grapeMeta.titles[n]||(n+'번'))}</div>${id?'':'<div style="font-size:11.5px;color:var(--secondary);">연결 준비 중</div>'}</div>
-      <div style="color:var(--secondary);font-size:18px;">${id?'▶':''}</div></div>`;
-  }).join('') : '';
+  if(run !== grapeRun) return;
+  const list = grapeMeta ? nos.filter(n=>grapeMeta.yt[n]) : [];
+  grapeNos = list;
+  const on = list.length > 0;
+  const info = on ? `${sent ? '원장님이' : '진료 안내 내용에 맞춰'} ${list.length}편을 골랐어요. 순서대로 보세요.` : '';
+  document.getElementById('grapeCard').style.display = on ? 'block' : 'none';
+  document.getElementById('grapeInfo').textContent = info;
+  document.getElementById('fr_grapeCard').style.display = on ? '' : 'none';
+  document.getElementById('fr_grapeInfo').textContent = info;
+  document.getElementById('fr_grapeList').innerHTML = list.map((n,i)=>{
+    const u = grapeMeta.yt[n], thumb = youtubeThumbUrl(u);
+    return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);cursor:pointer;" onclick="window.open('${jsUrl(u)}','_blank')">
+      ${thumb?`<img src="${thumb}" style="width:64px;height:48px;object-fit:cover;border-radius:8px;flex-shrink:0;">`:`<div style="width:40px;height:40px;border-radius:50%;background:#7B4FA3;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${i+1}</div>`}
+      <div style="flex:1;min-width:0;font-size:13px;font-weight:700;">${escapeHtml(grapeMeta.titles[n]||(n+'번'))}</div>
+      <div style="color:var(--secondary);font-size:18px;">▶</div></div>`;
+  }).join('');
   document.getElementById('fr_preVidCard').classList.toggle('grape-hide', on);
   document.getElementById('fr_postVidSec').classList.toggle('grape-hide', on);
 }
