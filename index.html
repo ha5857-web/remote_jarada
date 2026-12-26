@@ -4184,6 +4184,43 @@ function fvGuideCompare(p){
   if(prev.boneAgeWristMonths!=null && cur.boneAgeWristMonths!=null) L.push(`뼈나이 ${fvFmtAge(prev.boneAgeWristMonths)} → ${fvFmtAge(cur.boneAgeWristMonths)}`);
   return L.length > 1 ? L.join('\n') : '';
 }
+/* ---- 📨 보호자에게 보낸 문자 기억 (p.msgLog) : 발송에 성공한 내용만 남기고, 다음 진료 후 안내 초안에 참고로 씁니다 ---- */
+function msgRemember(p, kind, text){
+  try{
+    text = String(text||'').trim(); if(!p || !text) return;
+    p.msgLog = (p.msgLog||[]).concat({ at: Date.now(), kind, text: text.slice(0,1000) }).slice(-10);
+    p.updatedAt = new Date().toISOString(); savePatients();
+  }catch(e){}
+}
+// 환아 창 밖에서 보낸 문자(진료 안내·첨부)는 전화번호(+이름)로 한 명이 확실할 때만 남깁니다. 형제처럼 겹치면 남기지 않아요.
+function msgPatientBy(phone, name){
+  const d = x => String(x||'').replace(/\D/g,''), ph = d(phone); if(ph.length < 9) return null;
+  let l = patients.filter(p=>p && !p._deleted && d(p.phone)===ph);
+  const n = String(name||'').trim(); if(n) l = l.filter(p=>String(p.name||'').trim()===n);
+  return l.length===1 ? l[0] : null;
+}
+function msgGuideText(po){
+  return [['진료 요약',po.summary],['혈액검사',po.labs],['엑스레이',po.xray],['앞으로의 방향',po.direction]].filter(x=>String(x[1]||'').trim()).map(x=>x[0]+': '+String(x[1]).trim()).join('\n');
+}
+function msgHistory(p){
+  const l = (p && p.msgLog || []).slice();
+  (p && p.records || []).forEach(r=>{ if(r && r.labMsg && r.labMsg.t) l.push({ at: r.labMsg.at || Date.parse(r.labMsg.d||r.date) || 0, kind:'혈액검사 결과', text: r.labMsg.t }); });
+  const seen = {};
+  return l.sort((a,b)=>b.at-a.at).filter(m=>{ const k = String(m.text).slice(0,120); if(seen[k]) return false; return seen[k] = true; });
+}
+function msgDay(at){ const d = new Date(at); return at ? d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate() : ''; }
+function msgAiNote(p){
+  const l = msgHistory(p).slice(0,3); if(!l.length) return '';
+  return '[참고: 보호자에게 이미 보낸 안내 — 오늘 소견이 아님. 오늘 결과와 비교해 달라진 점 위주로 쓰고, 이전 안내와 어긋나지 않게]\n' + l.reverse().map(m=>'('+msgDay(m.at)+' '+m.kind+') '+String(m.text).slice(0,500)).join('\n');
+}
+function geMsgRender(){
+  const emr = document.getElementById('ge_emr'); if(!emr) return;
+  let el = document.getElementById('ge_msgs');
+  if(!el){ el = document.createElement('div'); el.id = 'ge_msgs'; emr.parentNode.insertBefore(el, emr.nextSibling); }
+  const l = msgHistory(getPatient(guideEditId)).slice(0,10);
+  el.innerHTML = !l.length ? '' : '<details style="margin:0 0 10px;border:1px solid #BFE0C8;border-radius:8px;padding:8px 10px;background:#F3FAF5;"><summary style="font-size:12.5px;font-weight:700;cursor:pointer;">📨 이전에 보낸 문자 '+l.length+'건</summary>'
+    + l.map(m=>'<div style="margin-top:8px;font-size:11.5px;line-height:1.6;"><b>'+escapeHtml(msgDay(m.at)+' · '+m.kind)+'</b><div style="white-space:pre-wrap;max-height:120px;overflow:auto;">'+escapeHtml(m.text)+'</div></div>').join('') + '</details>';
+}
 async function fvGuideBuild(p, chartText, baseline){
   const kind = fvGuideIsFirst(p) ? 'first' : 'revisit';
   const text = fvBaFix(String(chartText||'').replace(/\r/g,'').trim(), p.sex);   // 골연령은 표의 가장 최근 값으로(#CA/BA의 처음 값 말고)
@@ -4205,7 +4242,7 @@ async function fvGuideBuild(p, chartText, baseline){
       var ac = new AbortController(), acT = setTimeout(()=>ac.abort(), 70000);   // 서버가 응답 없을 때 한 명에서 멈추지 않게
       const res = await fetch(getApiUrl(), { method:'POST', signal: ac.signal, body: JSON.stringify({
         action:'generatefirstvisitchart', kind, compare: fvGuideCompare(p), name:p.name, gender: p.sex==='M'?'남':'여', ageText: calcAge(p.dob),
-        chart: add.parts.chart, plan: add.plan, labs: [fvLabAiNote(labSt), String(labsIn||'').trim() ? withIgf(labsIn, igfNoteFor(p, [add.parts.chart, labsIn, add.text].join('\n'))) : (labSt.prev ? '[지난 검사 결과]\n' + labSt.prev : '')].filter(Boolean).join('\n\n'), labsDone: !!String(labsIn||'').trim(), extra: add.extra, added: add.text, intake: kind==='first' ? String(baseline||p.notes||'').slice(0,3000) : ''
+        chart: [add.parts.chart, msgAiNote(p)].filter(Boolean).join('\n\n'), plan: add.plan, labs: [fvLabAiNote(labSt), String(labsIn||'').trim() ? withIgf(labsIn, igfNoteFor(p, [add.parts.chart, labsIn, add.text].join('\n'))) : (labSt.prev ? '[지난 검사 결과]\n' + labSt.prev : '')].filter(Boolean).join('\n\n'), labsDone: !!String(labsIn||'').trim(), extra: add.extra, added: add.text, intake: kind==='first' ? String(baseline||p.notes||'').slice(0,3000) : ''
       })});
       const data = await res.json(); clearTimeout(acT);
       if(data && data.via === 'jarada-codegs' && data.status === 'ok' && data.data) ai = data.data;
@@ -4358,6 +4395,7 @@ async function runBatchGuideSend(){
       }
       if(!posted){ failed.push(`${p.name}(전송 실패)`); continue; }
       p.guideDraft.sentAt = new Date().toISOString(); p.pendingGuideSend = false; p.updatedAt = p.guideDraft.sentAt; savePatients();
+      msgRemember(p, '진료 후 안내', msgGuideText(po));
       if(doNotify){
         if(!p.phone) failed.push(`${p.name}(올라갔지만 연락처 없어 알림 못 보냄)`);
         else if(!(await fvSendInviteAlimtalk(p))) failed.push(`${p.name}(올라갔지만 알림톡 실패)`);
@@ -4472,6 +4510,7 @@ function guideEdit(id){
   const ov = document.getElementById('guideEditOv'), mob = !!(window.matchMedia && matchMedia('(max-width:760px)').matches); if(ov) ov.classList.toggle('ge-mob', mob);
   document.querySelectorAll('#guideEditOv textarea').forEach(t=>{ if(!t.dataset.rows) t.dataset.rows = t.getAttribute('rows') || '3'; t.setAttribute('rows', mob ? '1' : t.dataset.rows); if(!mob) t.style.height = ''; t.placeholder = mob ? '(비어 있음 — 눌러서 쓰기)' : ''; });
   geEmrRender();
+  geMsgRender();
   setTimeout(()=>{ if(mob) document.querySelectorAll('#guideEditOv textarea').forEach(geAutosize); }, 30);
   document.getElementById('ge_title').innerHTML = `📋 ${escapeHtml(p.name||'')}${(()=>{ const c = String(p.chartNo||'').trim(); return c ? ` <span role="button" data-chart="${escapeHtml(c)}" onclick="copyChartNo(this.dataset.chart, this)" title="누르면 등록번호가 복사돼요" style="cursor:pointer;display:inline-block;font-size:14px;font-weight:800;padding:2px 10px;margin:0 2px;border-radius:10px;background:#F3ECFA;color:#6B3FA0;border:1px solid #E1D2F0;vertical-align:middle;">${escapeHtml(c)}</span>` : ' <span style="font-size:12px;font-weight:600;color:var(--secondary);">(등록번호 없음)</span>'; })()} · ${fvGuideIsFirst(p) ? '초진' : '재진'} 진료 후 안내 초안`;
   const g = p.guideDraft;
@@ -4522,6 +4561,7 @@ async function guideCompleteSend(){
     const posted = await fvPushToPatientApp(p);
     if(!posted){ p.firstVisit = snap ? JSON.parse(snap) : undefined; if(!snap) delete p.firstVisit; say('❌ 초진방에 올리지 못했어요. 인터넷과 연동 설정을 확인해 주세요.', true); return; }
     p.pendingFvLinkSend = false; p.guideDraft.sentAt = iso; p.pendingGuideSend = false; savePatients();
+    msgRemember(p, '진료 후 안내', msgGuideText(po));
     // 3) 성장 리포트 PDF → 환자 앱
     say('② 성장 리포트 PDF를 만들어 올리는 중… (몇 초 걸려요)');
     const pdfOk = await fvSendReport(p);
@@ -7075,6 +7115,7 @@ async function approveLabPending(id, btnEl){
     if(data.status==='ok'){
       if(card) card.innerHTML = `<div style="color:var(--ok);font-size:12.5px;font-weight:700;padding:8px 0;">✅ 발송 완료</div>`;
       try{ labMsgSave(pid, labPendingRecMap[id], editedText); }catch(e){}
+      try{ msgRemember(pid ? getPatient(pid) : msgPatientBy(phone), '혈액검사 결과', editedText != null ? editedText : (labPendingRecMap[id]||{}).message); }catch(e){}
       return true;
     } else {
       if(btnEl){ btnEl.disabled=false; btnEl.textContent='승인 · 발송'; }
@@ -7732,6 +7773,7 @@ async function fsmSend(){
     const res = await fetch(api, { method:'POST', body: JSON.stringify({ action:'sendfilesms', name:nameRaw, phone, text, fileName:fsmFileObj.name, mime:fsmFileObj.type || (/\.pdf$/i.test(fsmFileObj.name)?'application/pdf':'application/octet-stream'), dataBase64:b64 }) });
     const data = await res.json();
     if(data.status === 'ok'){
+      msgRemember(msgPatientBy(phone, nameRaw), '첨부파일 문자', text.replace('{링크}','(파일 링크)'));
       st.style.color = 'var(--ok)'; st.textContent = '✅ 문자를 보냈어요' + (data.link ? '\n열람 링크: ' + data.link : '');
       const h = fsmHistory(); h.unshift({ at:new Date().toLocaleString('ko-KR',{hour12:false}), name:nameRaw, phone:phone.slice(-4), file:fsmFileObj.name }); localStorage.setItem('jrd_fsm_hist', JSON.stringify(h.slice(0,30)));
       fsmRenderHistory();
@@ -8056,7 +8098,11 @@ function mergePatientArrays(a, b){
   (b||[]).forEach(p=>{
     const existing = byId.get(p.id);
     if(!existing){ byId.set(p.id, p); return; }
-    if((p.updatedAt||'') > (existing.updatedAt||'')) byId.set(p.id, p);
+    const m = {}; [].concat(existing.msgLog||[], p.msgLog||[]).forEach(x=>{ m[x.at+x.kind] = x; });
+    const log = Object.values(m).sort((x,y)=>x.at-y.at).slice(-10);
+    const win = (p.updatedAt||'') > (existing.updatedAt||'') ? p : existing;
+    if(log.length) win.msgLog = log;
+    byId.set(p.id, win);
   });
   // 서로 다른 기기에서 독립적으로 등록돼 id는 다르지만 이름+챠트번호가 같은 "진짜 같은 환아"는
   // id 기준 병합만으로는 안 걸러집니다. 이 상태로 두면, "중복 정리"로 한쪽에서 지워도 다음 동기화 때
@@ -8965,7 +9011,7 @@ async function runBatchFvLinkSend(skipConfirm){
       const posted = await fvPushToPatientApp(p);
       if(!posted){ failed.push(`${p.name}(초진방 전송 실패)`); continue; }
       const sent = await fvSendInviteAlimtalk(p);
-      if(sent){ setQueueFlag(p, 'fv', false); if(p.pendingGuideSend && p.guideDraft && p.firstVisit.post && p.firstVisit.post.sentAt){ p.guideDraft.sentAt = p.firstVisit.post.sentAt; p.pendingGuideSend = false; fvGuideApplyNext(p, p.guideDraft.post); } ok++; } else failed.push(`${p.name}(알림톡 실패)`);
+      if(sent){ setQueueFlag(p, 'fv', false); if(p.pendingGuideSend && p.guideDraft && p.firstVisit.post && p.firstVisit.post.sentAt){ p.guideDraft.sentAt = p.firstVisit.post.sentAt; p.pendingGuideSend = false; fvGuideApplyNext(p, p.guideDraft.post); msgRemember(p, '진료 후 안내', msgGuideText(p.firstVisit.post)); } ok++; } else failed.push(`${p.name}(알림톡 실패)`);
     }catch(e){ failed.push(`${p.name}(오류)`); }
   }
   plog('초진방 링크 일괄 발송', `${ok}명 발송` + (failed.length?` · 못 보냄 ${failed.length}명`:''), failed);
@@ -9728,7 +9774,7 @@ async function sendTotalcareMsg(){
   try{
     const res = await fetch(api, { method:'POST', body: JSON.stringify({ action:'sendtotalcare', phone: p.phone, text }) });
     const data = await res.json();
-    if(data.status==='ok'){ status.textContent = '✅ 발송 완료되었습니다.'; status.style.color = 'var(--ok)'; }
+    if(data.status==='ok'){ msgRemember(p, '진료 안내 문자', text); status.textContent = '✅ 발송 완료되었습니다.'; status.style.color = 'var(--ok)'; }
     else { status.textContent = '❌ 발송 실패: ' + (data.message||'알 수 없는 오류'); status.style.color = 'var(--danger)'; }
   }catch(err){ status.textContent = '❌ 발송 중 오류가 발생했습니다.'; status.style.color = 'var(--danger)'; }
 }
@@ -9850,6 +9896,7 @@ async function sendApptMsg(){
     })});
     const data = await res.json();
     if(data.status==='ok'){
+      msgRemember(msgPatientBy(phone, document.getElementById('an_name').value), '진료 일정 안내', text);
       status.textContent = '✅ 발송 완료되었습니다.'; status.style.color = 'var(--ok)';
       btn.textContent = '✅ 발송됨';
       renderApptHistory();
@@ -11591,7 +11638,7 @@ async function fvAiChart(p, text, add){
   const api = getApiUrl();
   const res = await fetch(api, { method:'POST', body: JSON.stringify({
     action:'generatefirstvisitchart', name:p.name, gender: p.sex==='M'?'남':'여', ageText: calcAge(p.dob),
-    chart: add.parts.chart, plan: add.plan, labs: withIgf(add.labs, igfNoteFor(p, [add.parts.chart, add.labs, add.text].join('\n'))), extra: add.extra, added: add.text, intake: (p.notes||'').slice(0,3000)
+    chart: [add.parts.chart, msgAiNote(p)].filter(Boolean).join('\n\n'), plan: add.plan, labs: withIgf(add.labs, igfNoteFor(p, [add.parts.chart, add.labs, add.text].join('\n'))), extra: add.extra, added: add.text, intake: (p.notes||'').slice(0,3000)
   })});
   const data = await res.json();
   if(!data || data.via!=='jarada-codegs') return { ok:false, old:true };
