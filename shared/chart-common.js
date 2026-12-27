@@ -5,6 +5,13 @@ function fvLabEmptyLine(l){
   const v = String(l||'').replace(/^\s*[#＃]\s*Lab[^:：\n]*[:：]?/i,'').replace(/\b(np|n\/?a|none|nil|nd|x)\b|없음|안\s*함|미\s*시행|해당\s*없음/gi,'');
   return !v.replace(/[()\[\]\/\s\-–:：.,~]/g,'').trim();
 }
+/* #Lab 칸에 적힌 「권장·상담 예정」 같은 설명은 검사 결과가 아닙니다.
+   설명 말투의 줄은, 검사 이름 바로 뒤에 수치가 있을 때만 결과로 봅니다. */
+const FV_LAB_MARK = '(?:IGF\\s*-?\\s*(?:1|I)|IGFBP\\s*-?\\s*3|vit(?:amin)?\\.?\\s*D|비타민\\s*D|Hb(?:A1c)?|ferritin|페리틴|TSH|f(?:ree\\s*)?T4|TC|HDL|LDL|TG|AST|ALT|LH|FSH|E2|DHEA(?:-?S)?|testosterone|estradiol|17-?OHP|cortisol|PRL|ALP|CRP|WBC|PLT|Zn|아연|Ca|혈당|인슐린|당화\\s*혈색소|콜레스테롤|중성\\s*지방)';
+const FV_LAB_VALUE = new RegExp('(^|[^A-Za-z])' + FV_LAB_MARK + '(?:\\s*\\/\\s*' + FV_LAB_MARK + ')*(?:\\s*(?:수치)?\\s*[은는이가]?\\s*[:：=]?\\s*)\\d', 'i');
+const FV_LAB_ADVICE = /(권장|권하|권고|추천|상담|필요|예정|고려|검토|경우|확인\s*필수|하지\s*않)/;
+function fvLabIsResultLine(l){ l = String(l||''); return !FV_LAB_ADVICE.test(l) || FV_LAB_VALUE.test(l); }
+function fvLabResultsOnly(t){ return String(t||'').split('\n').filter(fvLabIsResultLine).join('\n'); }
 const FV_NO_LAB_NOTE = '[오늘 혈액검사 없음 — 차트에 혈액검사 결과도 오늘 채혈 기록도 없습니다. 오늘 혈액검사를 했다거나, 결과가 나오면 안내하겠다는 말을 어느 칸에도 쓰지 마세요. 혈액검사 칸은 비워 두세요]';
 /* 혈액검사를 안 한 날: AI가 「혈액검사를 진행했어요 / 결과 나오면 안내」라고 쓴 문장을 뺍니다 */
 const FV_LAB_CLAIM = /(혈액\s*검사|채혈|피\s*검사|IGF|IGFBP|검사\s*결과(가|는|를|에\s*따라)|결과가\s*나오면|결과\s*안내)/i;
@@ -34,10 +41,10 @@ function fvLabDates(t){
 }
 function fvLabStatus(o){
   o = o || {};
-  const labs = String(o.labs||'').trim(), visit = o.visitDate || '', nl = (o.newLines||[]).map(x=>String(x).replace(/\s+/g,' ').trim()).filter(Boolean);
+  const labs = fvLabResultsOnly(o.labs).trim(), visit = o.visitDate || '', nl = (o.newLines||[]).map(x=>String(x).replace(/\s+/g,' ').trim()).filter(Boolean);
   const planLs = String((o.plan||'')+'\n'+(o.extra||'')).split('\n').map(x=>x.trim()).filter(l=>l && FV_LAB_ANY.test(l));
   const later = planLs.filter(l=>FV_LAB_LATER.test(l) || FV_LAB_CONSIDER.test(l));
-  const nowLs = planLs.filter(l=>!FV_LAB_LATER.test(l) && !FV_LAB_CONSIDER.test(l));
+  const nowLs = planLs.filter(l=>!FV_LAB_LATER.test(l) && !FV_LAB_CONSIDER.test(l) && (!/(권장|권하|권고|추천|경우|필요|하지\s*않)/.test(l) || /(시행|채혈\s*함|drawn)/i.test(l)));
   const dates = fvLabDates(labs), last = dates.length ? dates[dates.length-1] : '';
   const results = !!labs && /\d/.test(labs.replace(/(20\d{2})\s*[-./년]\s*\d{1,2}\s*[-./월]\s*\d{1,2}|\d{2}\.\d{2}\.\d{2}/g,''));
   const labNew = !!labs && nl.length > 0 && labs.split('\n').some(l=>{ const n = l.replace(/\s+/g,' ').trim(); return n && nl.some(x=>x===n || x.indexOf(n)>=0 || n.indexOf(x)>=0); });
@@ -264,8 +271,10 @@ function igfBaMonths(text){
 function igfValue(text){
   const lines = String(text||'').split('\n').filter(l=>/IGF\s*-?\s*(1|I)\b(?!\s*-?\s*BP)/i.test(l) && !/IGF\s*-?\s*BP/i.test(l));
   if(!lines.length) return null;
-  const l = lines[lines.length-1].replace(/\d{4}[-./]\s*\d{1,2}[-./]\s*\d{1,2}/g,' ').replace(/\([^)]*(th|%|백분위)[^)]*\)/gi,' ').replace(/IGF\s*-?\s*(1|I)/i,' ');
-  const nums = (l.match(/\d{1,4}(?:\.\d+)?/g)||[]).map(Number).filter(n=>n>=3 && n<=1500);
+  const l = lines[lines.length-1].replace(/\d{4}[-./]\s*\d{1,2}[-./]\s*\d{1,2}/g,' ').replace(/\([^)]*(th|%|백분위)[^)]*\)/gi,' ').replace(/\(\s*ng\s*\/\s*m[lL]\s*\)/g,' ');
+  // IGF-1 바로 뒤에 이어 적힌 수치(319 → 302 같은 변화 포함)만 읽습니다. 같은 줄의 다른 숫자(「연 5~6cm」 등)는 쓰지 않아요.
+  const m = l.match(/IGF\s*-?\s*(?:1|I)(?!\s*-?\s*BP)\s*(?:수치)?\s*[은는이가]?\s*[:：=]?\s*(\d{1,4}(?:\.\d+)?(?:\s*(?:->|→|⇒|=>|,)\s*\d{1,4}(?:\.\d+)?)*)/i);
+  const nums = ((m && m[1].match(/\d{1,4}(?:\.\d+)?/g))||[]).map(Number).filter(n=>n>=3 && n<=1500);
   return nums.length ? nums[nums.length-1] : null;
 }
 function igfFmtAge(mo){ const y = Math.floor(mo/12), r = Math.round(mo%12); return r ? `${y}세 ${r}개월` : `${y}세`; }

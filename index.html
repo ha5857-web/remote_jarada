@@ -1748,7 +1748,7 @@
 
 <script src="shared/fv-common.js?v=20261120k"></script>
 <script src="shared/report-i18n.js?v=20261225a"></script>
-<script src="shared/chart-common.js?v=20261207a"></script>
+<script src="shared/chart-common.js?v=20261227a"></script>
 <script src="shared/grape-rules.js?v=20261225c"></script>
 <script src="shared/zoomview.js?v=20261207b"></script>
 <script>
@@ -11596,7 +11596,7 @@ function fvSplitAdded(text, baseline, useDiff){
   const STRUCT = /^\s*[#＃]\s*(SMR|CA\s*\/\s*BA|Image|Scoliosis|PAH)/i;
   const structRaw = String(text||'').split('\n').filter(l=>STRUCT.test(l) && !fvBlank(l.replace(/^[^:：]*[:：]?/, '')));
   const pick = lines => useDiff ? fvNewLines(lines, baseline) : { lines: lines.map(x=>x.trim()).filter(Boolean), skipped:0, hasBase:false };
-  const plan = pick(L(parts.plan)), labs = pick(L(parts.labs)), extra = pick(L(parts.extra)), struct = pick(structRaw);
+  const plan = pick(L(parts.plan)), labs = pick(L(parts.labs).filter(fvLabIsResultLine)), extra = pick(L(parts.extra)), struct = pick(structRaw);
   const clean = ls => ls.map(l=>l.replace(/^\s*[#＃]\s*(Plan|Lab)\s*[:：]?\s*/i,'').trim()).filter(Boolean);
   const out = {
     plan: clean(plan.lines).join('\n'), labs: clean(labs.lines).join('\n'), extra: clean(extra.lines).join('\n'),
