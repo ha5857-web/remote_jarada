@@ -1379,15 +1379,15 @@ function videoEmbed(u){
   return '';
 }
 /* 초진 접수(자라다케어)의 보호자 안내 영상 7편. 환자별로 선별된 번호(예: 247)를 입력하면 그 순서대로 보여 줍니다.
-   play·thumb: 2026-11-20 재구성판(jaradacare.com/v/ko/G1~G7) — 환자 폰·대기 화면에서 이 파일을 재생합니다. src(유튜브)는 초진방 안내 글에 그대로 씁니다. */
+   play·thumb: 2026-11-20 재구성판(jarada-videos3/v/ko/G1~G7) — 환자 폰·대기 화면에서 이 파일을 재생합니다. src(유튜브)는 초진방 안내 글에 그대로 씁니다. */
 const JRD_VIDEOS=[
- {no:1,title:'우리 아이, 잘 크고 있나요',src:'https://youtu.be/ccxsr-6cdn4',play:'https://jaradacare.com/v/ko/G1.mp4',thumb:'https://jaradacare.com/v/ko/G1.jpg'},
- {no:2,title:'키 크는 습관, 1순위는 잠입니다',src:'https://youtu.be/W80S1rwvM6Y',play:'https://jaradacare.com/v/ko/G2.mp4',thumb:'https://jaradacare.com/v/ko/G2.jpg'},
- {no:3,title:'왜 이렇게 검사가 많을까요',src:'https://youtu.be/Nkz4dDbGNeY',play:'https://jaradacare.com/v/ko/G3.mp4',thumb:'https://jaradacare.com/v/ko/G3.jpg'},
- {no:4,title:'이 주사, 어떻게 작용하나요',src:'https://youtu.be/ta7bS_O1rFs',play:'https://jaradacare.com/v/ko/G4.mp4',thumb:'https://jaradacare.com/v/ko/G4.jpg'},
- {no:5,title:'몇 cm나 클까요',src:'https://youtu.be/ijNvlNmLn1M',play:'https://jaradacare.com/v/ko/G5.mp4',thumb:'https://jaradacare.com/v/ko/G5.jpg'},
- {no:6,title:'우리 아이도 병행치료 해야 할까요',src:'https://youtu.be/zC8_55pK0TQ',play:'https://jaradacare.com/v/ko/G6.mp4',thumb:'https://jaradacare.com/v/ko/G6.jpg'},
- {no:7,title:'물만 먹어도 살찌는 아이',src:'https://youtu.be/DxoqacQTMYQ',play:'https://jaradacare.com/v/ko/G7.mp4',thumb:'https://jaradacare.com/v/ko/G7.jpg'}];
+ {no:1,title:'우리 아이, 잘 크고 있나요',src:'https://youtu.be/ccxsr-6cdn4',play:'https://ha5857-web.github.io/jarada-videos3/v/ko/G1.mp4',thumb:'https://ha5857-web.github.io/jarada-videos3/v/ko/G1.jpg'},
+ {no:2,title:'키 크는 습관, 1순위는 잠입니다',src:'https://youtu.be/W80S1rwvM6Y',play:'https://ha5857-web.github.io/jarada-videos3/v/ko/G2.mp4',thumb:'https://ha5857-web.github.io/jarada-videos3/v/ko/G2.jpg'},
+ {no:3,title:'왜 이렇게 검사가 많을까요',src:'https://youtu.be/Nkz4dDbGNeY',play:'https://ha5857-web.github.io/jarada-videos3/v/ko/G3.mp4',thumb:'https://ha5857-web.github.io/jarada-videos3/v/ko/G3.jpg'},
+ {no:4,title:'이 주사, 어떻게 작용하나요',src:'https://youtu.be/ta7bS_O1rFs',play:'https://ha5857-web.github.io/jarada-videos3/v/ko/G4.mp4',thumb:'https://ha5857-web.github.io/jarada-videos3/v/ko/G4.jpg'},
+ {no:5,title:'몇 cm나 클까요',src:'https://youtu.be/ijNvlNmLn1M',play:'https://ha5857-web.github.io/jarada-videos3/v/ko/G5.mp4',thumb:'https://ha5857-web.github.io/jarada-videos3/v/ko/G5.jpg'},
+ {no:6,title:'우리 아이도 병행치료 해야 할까요',src:'https://youtu.be/zC8_55pK0TQ',play:'https://ha5857-web.github.io/jarada-videos3/v/ko/G6.mp4',thumb:'https://ha5857-web.github.io/jarada-videos3/v/ko/G6.jpg'},
+ {no:7,title:'물만 먹어도 살찌는 아이',src:'https://youtu.be/DxoqacQTMYQ',play:'https://ha5857-web.github.io/jarada-videos3/v/ko/G7.mp4',thumb:'https://ha5857-web.github.io/jarada-videos3/v/ko/G7.jpg'}];
 /* 초진 접수 화면·안내 문자의 "1순위) 2. 제목" / "2순위 · 7. 제목" 글을 붙여 넣으면 순위 순서대로 영상 번호를 뽑습니다 */
 function parseVids(text){
   const m=[];String(text||'').replace(/([1-3])\s*순위\s*[)·:\.]?\s*(?:영상\s*)?([1-7])\s*\./g,(a,r,n)=>{m.push([+r,n])});
@@ -1435,21 +1435,21 @@ function patientVideos(v){
   return nos.map(n=>JRD_VIDEOS.find(x=>x.no===+n)).filter(Boolean).map(enJ);
 }
 /* 🌐 영어 모드 — 보호자 폰에서 「English」를 누르면(또는 휴대폰 언어가 한국어가 아니면) 화면·음성 안내·영상이 모두 영어판으로 바뀝니다.
-   영상: jaradacare.com/v/en/G1~G7(보호자 안내 7편), v/en/X1~X8(추가 8편, 원장님 목소리 영어판) */
+   영상: jarada-videos3/v/en/G1~G7(보호자 안내 7편), v/en/X1~X8(추가 8편, 원장님 목소리 영어판) */
 const JRD_EN=['Is my child growing well?','Daily habits for healthy growth','Why so many tests for precocious puberty?','How does precocious puberty treatment work?','Growth hormone: how much taller?','Does my child need combination therapy?','“My child gains weight just drinking water”'];
 const XV_EN=[['Basic blood test','Basic blood test: what do we check?'],['Precocious puberty test','Precocious puberty test: how it works & how blood is drawn'],['Growth hormone follow-up','After starting growth hormone: follow-up & costs'],['Precocious puberty follow-up','After starting precocious puberty treatment: follow-up & costs'],['GH stimulation test','Growth hormone stimulation test guide'],['Nutrition','Healthy habits ① Nutrition'],['Exercise','Healthy habits ② Exercise'],['Sleep','Healthy habits ③ Sleep']];
 /* 영어 모드의 영상 자막 언어 — 영어 음성은 같고, 자막·화면 글자가 각 나라 말인 판(v/<언어>/X1~X8·G1~G7). 휴대폰 언어로 처음 고르고, 화면에서 바꿀 수 있음 */
 const PM_VLANGS=[['en','English'],['zh','简体中文'],['zh-TW','繁體中文'],['ja','日本語'],['vi','Tiếng Việt'],['th','ภาษาไทย'],['id','Bahasa Indonesia'],['es','Español'],['ar','العربية'],['mn','Монгол']];
 function pmVlangGuess(){const n=String(navigator.language||'en').toLowerCase();if(/^zh/.test(n))return /tw|hk|mo|hant/.test(n)?'zh-TW':'zh';const b=n.slice(0,2);return PM_VLANGS.some(x=>x[0]===b)?b:'en'}
-function vBase(){let l='en';try{l=PM.vlang||'en'}catch(e){}return 'https://jaradacare.com/v/'+l+'/'}
+function vBase(){let l='en';try{l=PM.vlang||'en'}catch(e){}return 'https://ha5857-web.github.io/jarada-videos'+(l==='en'?3:2)+'/v/'+l+'/'}
 function vEN(){try{return !!(PM_CODE&&PM.lang==='en')}catch(e){return false}}
 function tr(ko,en){return vEN()?en:ko}
 function enJ(x){return vEN()&&x?Object.assign({},x,{title:JRD_EN[x.no-1]||x.title,play:vBase()+'G'+x.no+'.mp4',thumb:vBase()+'G'+x.no+'.jpg'}):x}
 function enX(x){const e=x&&XV_EN[x.no-1];return vEN()&&e?Object.assign({},x,{tag:e[0],title:e[1],play:vBase()+'X'+x.no+'.mp4',thumb:vBase()+'X'+x.no+'.jpg'}):x}
 function videosFor(v){const pr=(v.lab&&v.lab.proto)||'single';return VIDEOS.filter(x=>x.for==='all'||x.for===pr)}
 /* 추가 영상 8편 (검사 안내 5 + 생활습관 3). url: 유튜브 원본 주소(비어 있으면 환자에게 보이지 않음).
-   play·thumb: 2026-11-21 재구성판(jaradacare.com/v/ko/X1~X8) — 환자 폰·대기 화면에서는 이 파일을 재생합니다. */
-const XV_BASE='https://jaradacare.com/v/ko/X';
+   play·thumb: 2026-11-21 재구성판(jarada-videos3/v/ko/X1~X8) — 환자 폰·대기 화면에서는 이 파일을 재생합니다. */
+const XV_BASE='https://ha5857-web.github.io/jarada-videos3/v/ko/X';
 const XVIDEOS=[
  {no:1,tag:'기본 채혈',title:'기본 채혈, 무엇을 보나요',url:'https://youtu.be/1e3s3qdJucU',proto:''},
  {no:2,tag:'성조숙증 확진검사',title:'성조숙증 확진검사 원리와 채혈 방법',url:'https://youtu.be/24LP8yoiLIc',proto:'gnrh'},
