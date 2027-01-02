@@ -575,6 +575,7 @@
       <div style="font-size:12px;font-weight:700;color:#6B5220;" id="batchGuideCount"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         <button class="btn btn-primary" style="font-size:11px;padding:6px 12px;background:#1E7B3A;border-color:#1E7B3A;" onclick="runBatchGuideSend()">📋 진료 후 안내 일괄 발송</button>
+        <button class="btn btn-outline" style="font-size:11px;padding:6px 12px;" onclick="runThirdEye()">👁 제3의 눈 검토</button>
         <button class="btn btn-outline" style="font-size:11px;padding:6px 12px;" onclick="clearBatchQueue('guide')">🗑 전체 비우기</button>
         <label style="font-size:11.5px;display:flex;align-items:center;gap:4px;"><input type="checkbox" id="batchGuideNotify" checked> 카톡으로도 알려주기</label>
       </div>
@@ -4328,6 +4329,7 @@ async function fvGuideGenerateAll(targets){
     }catch(e){ failed.push(p.name); }
   }
   guideRunning = false;
+  if(made.length) setTimeout(runThirdEye, 500);
   plog('안내 초안', `초안 ${made.length}명 완료 · 새 내용 없어 건너뜀 ${skipped.length}명 · 대상 아님(초진·치료시작·혈액·골연령 아님) ${notTarget}명 · flow 리포트 이미 있어 제외 ${flowDoneCnt}명 · 실패 ${failed.length}명 · 만든 이유: ${Object.keys(reasonCount).map(k=>k+' '+reasonCount[k]).join(', ')||'-'}`, [].concat(made.map(n=>'✔'+n), skipped.map(n=>'건너뜀:'+n), failed.map(n=>'실패:'+n), notTargetNames.slice(0,10).map(n=>'대상아님:'+n), flowDoneNames.map(n=>'flow작성됨:'+n)));
   const st = status();
   if(st){
@@ -4361,6 +4363,78 @@ async function fvPushVisitGuide(p, po){
     return !!(res && res.status === 'ok');
   }catch(e){ return false; }
 }
+/* ---- 👁 제3의 눈: 초안을 쓴 AI와 별도로 차트와 대조만 합니다. 초안·「확인 ✓」·발송은 건드리지 않아요 ---- */
+const TE_KEYS = [['summary','요약'],['labs','혈액검사'],['xray','뼈나이'],['direction','방향'],['nextDate','다음 진료'],['exercise','운동'],['nutrition','영양'],['sleep','수면']];
+let teRunning = false;
+function teDraftText(p){ const po = (p.guideDraft && p.guideDraft.post) || {}; return TE_KEYS.map(k=> po[k[0]] ? `[${k[1]}] ${po[k[0]]}` : '').filter(Boolean).join('\n'); }
+function teSig(p){ const t = teDraftText(p); let h = 0; for(let i=0;i<t.length;i++){ h = (h*31 + t.charCodeAt(i))|0; } return h + ':' + t.length; }
+function teFresh(p){ const r = p && p.guideDraft && p.guideDraft.review; return r && r.sig === teSig(p) ? r : null; }
+function teSource(p){
+  const recs = (p.records||[]).filter(r=>r && String(r.chartNoteRaw||'').trim()).sort((a,b)=> String(b.date||'').localeCompare(String(a.date||'')));
+  const chart = recs[0] ? String(recs[0].chartNoteRaw).slice(-5000) : '';
+  const lm = (p.records||[]).filter(r=> r && r.labMsg && r.labMsg.t).sort((a,b)=> String(b.labMsg.d||b.date).localeCompare(String(a.labMsg.d||a.date)))[0];
+  const added = String((p.guideDraft && p.guideDraft.added) || '');
+  if(!chart && !added && !lm) return '';
+  const igf = (()=>{ try{ return igfNoteFor(p, [chart, added].join('\n')) || ''; }catch(e){ return ''; } })();
+  return [`${p.sex==='M'?'남':'여'} / ${calcAge(p.dob)} / 오늘 ${todayStr()}`, fvGuideCompare(p), added ? '[오늘 새로 쓴 내용]\n' + added.slice(0,3000) : '',
+    lm ? `[보호자에게 이미 보낸 혈액검사 문자 ${lm.labMsg.d||lm.date}]\n` + String(lm.labMsg.t).slice(0,2000) : '', igf ? String(igf).slice(0,800) : '', chart ? '[차트]\n' + chart : ''].filter(Boolean).join('\n\n');
+}
+function teRules(p){
+  const t = teDraftText(p), out = [];
+  const other = patients.find(x=> x.id!==p.id && String(x.name||'').length>=3 && x.name!==p.name && t.includes(x.name));
+  if(other) out.push({ level:'red', text:`다른 아이 이름(${other.name})이 들어 있어요` });
+  const m = p.sex==='M' ? t.match(/초경|유방|가슴\s*멍울|난소|자궁/) : t.match(/고환|음경|변성기/);
+  if(m) out.push({ level:'red', text:`성별과 맞지 않는 말이 있어요: ${m[0]}` });
+  return out;
+}
+async function teCheckOne(id){
+  const p = getPatient(id); if(!p || !p.guideDraft) return null;
+  const sig = teSig(p), rules = teRules(p), source = teSource(p);
+  let level = '', issues = rules.slice();
+  if(!source) issues.push({ level:'yellow', text:'대조할 차트가 없어 AI 검토를 못 했어요' });
+  else{
+    const ac = new AbortController(), t = setTimeout(()=>ac.abort(), 70000);
+    try{
+      const res = await fetch(getApiUrl(), { method:'POST', signal: ac.signal, body: JSON.stringify({ action:'reviewguide', source, draft: teDraftText(p) }) });
+      const d = await res.json();
+      if(!d || d.via !== 'jarada-review') throw new Error('OLD');
+      if(d.status !== 'ok') throw new Error(d.message || '검토 실패');
+      level = d.level; issues = issues.concat(d.issues||[]);
+    } finally { clearTimeout(t); }
+  }
+  if(issues.some(x=>x.level==='red') || level==='red') level = 'red';
+  else if(issues.length || level!=='green') level = 'yellow';
+  const q = getPatient(id); if(!q || !q.guideDraft || teSig(q) !== sig) return null;   // 검토하는 동안 고쳤으면 버립니다
+  q.guideDraft.review = { level, issues, sig, at: Date.now() }; q.updatedAt = new Date().toISOString(); savePatients();
+  return level;
+}
+async function runThirdEye(){
+  if(teRunning) return;
+  const st = document.getElementById('batchGuideStatus'), say = (t,c)=>{ if(st){ st.style.color = c || 'var(--secondary)'; st.textContent = t; } };
+  if(!getApiUrl()){ say('👁 연동 설정의 백엔드 URL이 필요해요', 'var(--danger)'); return; }
+  const ids = patients.filter(p=>p.pendingGuideSend && p.guideDraft && !p.guideDraft.sentAt && !teFresh(p)).map(p=>p.id);
+  teRunning = true; let done = 0, fail = 0, streak = 0, why = '';
+  try{
+    for(const id of ids){
+      say(`👁 제3의 눈 검토 중… (${done+fail+1}/${ids.length})`);
+      try{ await teCheckOne(id); done++; streak = 0; }
+      catch(e){ fail++; streak++; why = e && e.message === 'OLD' ? '서버에 검토 기능이 아직 없어요' : (e && e.message) || '연결 오류'; if(streak>=3 || (e && e.message==='OLD')) break; }
+      renderBatchSendBar();
+    }
+  } finally { teRunning = false; }
+  renderBatchSendBar();
+  const all = patients.filter(p=>p.pendingGuideSend && p.guideDraft && !p.guideDraft.sentAt).map(teFresh);
+  const n = l => all.filter(r=>r && r.level===l).length;
+  say(`👁 검토 결과 🔴 ${n('red')} · 🟡 ${n('yellow')} · 🟢 ${n('green')}` + (fail ? ` · 못 한 ${fail}명 (${why})` : '') + ' — 🟢도 놓칠 수 있으니 읽어보고 보내세요.', fail ? 'var(--danger)' : '');
+}
+function teRenderModal(p){
+  const info = document.getElementById('ge_info'); if(!info) return;
+  let box = document.getElementById('ge_review');
+  if(!box){ box = document.createElement('div'); box.id = 'ge_review'; info.insertAdjacentElement('afterend', box); }
+  const r = teFresh(p);
+  box.style.cssText = 'font-size:12.5px;line-height:1.6;margin-bottom:10px;padding:8px 10px;border-radius:8px;white-space:pre-line;background:' + (!r?'#F3F3F3':r.level==='red'?'#FDECEA':r.level==='yellow'?'#FFF6DA':'#EAF7EE');
+  box.textContent = !r ? '👁 아직 검토 전이에요 (고친 초안은 「제3의 눈 검토」를 다시 눌러 주세요)' : r.level==='green' ? '👁 🟢 걸린 것 없음' : '👁 ' + r.issues.map(x=>(x.level==='red'?'🔴 ':'🟡 ')+x.text).join('\n');
+}
 async function runBatchGuideSend(){
   const queued = patients.filter(p=>p.pendingGuideSend && p.guideDraft && !p.guideDraft.sentAt);
   if(!queued.length) return;
@@ -4369,7 +4443,7 @@ async function runBatchGuideSend(){
   if(!api){ alert('연동 설정에서 백엔드 URL을 먼저 입력해주세요.'); return; }
   const nt = document.getElementById('batchGuideNotify'); const doNotify = !nt || nt.checked;
   const nFirst = queued.filter(fvGuideIsFirst).length, noPhone = queued.filter(p=>!p.phone).length;
-  if(!confirm(`진료 후 안내 ${queued.length}명을 한번에 보낼까요?\n· 초진 ${nFirst}명은 초진방(진료 후)으로, 재진 ${queued.length-nFirst}명은 환아 화면의 「오늘 진료 후 안내」로 올라가요\n· AI 초안이에요 — 이름을 눌러 내용을 확인·수정하셨는지 한 번 더 봐주세요${doNotify ? '\n· 카카오 알림톡으로 확인 안내도 함께 보내요' + (noPhone ? ` (연락처 없는 ${noPhone}명은 알림만 건너뛰어요)` : '') : ''}\n진행 중엔 화면을 벗어나지 말아주세요.`)) return;
+  if(!confirm(`진료 후 안내 ${queued.length}명을 한번에 보낼까요?${(n=>n?`\n⚠️ 제3의 눈 🔴 ${n}명이 아직 걸려 있어요`:'')(queued.filter(p=>(teFresh(p)||{}).level==='red').length)}\n· 초진 ${nFirst}명은 초진방(진료 후)으로, 재진 ${queued.length-nFirst}명은 환아 화면의 「오늘 진료 후 안내」로 올라가요\n· AI 초안이에요 — 이름을 눌러 내용을 확인·수정하셨는지 한 번 더 봐주세요${doNotify ? '\n· 카카오 알림톡으로 확인 안내도 함께 보내요' + (noPhone ? ` (연락처 없는 ${noPhone}명은 알림만 건너뛰어요)` : '') : ''}\n진행 중엔 화면을 벗어나지 말아주세요.`)) return;
   const st = document.getElementById('batchGuideStatus');
   let ok = 0; const failed = [];
   batchSendRunning = true;
@@ -4515,6 +4589,7 @@ function guideEdit(id){
   document.getElementById('ge_title').innerHTML = `📋 ${escapeHtml(p.name||'')}${(()=>{ const c = String(p.chartNo||'').trim(); return c ? ` <span role="button" data-chart="${escapeHtml(c)}" onclick="copyChartNo(this.dataset.chart, this)" title="누르면 등록번호가 복사돼요" style="cursor:pointer;display:inline-block;font-size:14px;font-weight:800;padding:2px 10px;margin:0 2px;border-radius:10px;background:#F3ECFA;color:#6B3FA0;border:1px solid #E1D2F0;vertical-align:middle;">${escapeHtml(c)}</span>` : ' <span style="font-size:12px;font-weight:600;color:var(--secondary);">(등록번호 없음)</span>'; })()} · ${fvGuideIsFirst(p) ? '초진' : '재진'} 진료 후 안내 초안`;
   const g = p.guideDraft;
   document.getElementById('ge_info').textContent = (g.ai ? 'AI가 이전 차트와 비교해 정리한 초안이에요.' : 'AI 없이 차트 표기로 정리한 초안이에요.') + (g.count ? ` 새로 추가된 ${g.count}줄을 근거로 썼어요.` : '') + (g.warn ? ' ※ ' + g.warn : '') + ' 꼭 읽어보고 고친 뒤 보내세요.';
+  teRenderModal(p);
   const _cb = document.getElementById('ge_complete'), _cn = document.getElementById('ge_completeNote');
   if(_cb){ _cb.style.display = fvGuideIsFirst(p) ? '' : 'none'; }
   if(_cn){ _cn.textContent = fvGuideIsFirst(p) ? '누르면 ① 환자 앱 초진방에 진료 후 안내가 올라가고 ② 성장 리포트 PDF가 만들어져 환자가 받을 수 있고 ③ flow 인쇄 대상으로 넘어가요.' : '재진 환자는 환자 앱에 PDF를 올리는 자리가 아직 없어서, 위 「저장」만 쓸 수 있어요.'; }
@@ -8917,7 +8992,7 @@ function renderBatchSendBar(){
   if(countEl) countEl.innerHTML = `<div>📋 그래프 일괄 발송 대기: ${chartQueued.length}명</div><div style="margin-top:3px;font-size:11.5px;line-height:1.9;">${chartQueued.map(p=>chip('chart',p)).join('')}</div>`;
   const guideCountEl = document.getElementById('batchGuideCount');
   if(guideCountEl){
-    const gchip = p => `<span class="gq-chip${p.guideDraft.okAt?' ok':''}" style="display:inline-flex;align-items:center;gap:4px;margin:2px 4px 2px 0;padding:2px 4px 2px 8px;background:${p.guideDraft.okAt?'#EAF7EE':'#fff'};border:1px solid #BFE0C8;border-radius:12px;font-weight:600;"><span role="button" class="gq-name" title="초안 확인·수정" onclick="guideEdit('${p.id}')" style="cursor:pointer;text-decoration:underline dotted;">${p.guideDraft.okAt?'✓ ':''}${escapeHtml(p.name||'')}</span>${cnum(p)}<span style="font-size:10px;color:${fvGuideIsFirst(p)?'#7B4FA3':'#C0392B'};font-weight:700;">${fvGuideReason(p)||'수동'}${p.guideDraft.edited?'·수정':''}</span><b role="button" class="gq-x" title="이 환아만 대기에서 빼기" onclick="removeFromQueue('guide','${p.id}')" style="cursor:pointer;padding:0 5px;color:#B2452F;">✕</b></span>`;
+    const gchip = p => `<span class="gq-chip${p.guideDraft.okAt?' ok':''}" style="display:inline-flex;align-items:center;gap:4px;margin:2px 4px 2px 0;padding:2px 4px 2px 8px;background:${p.guideDraft.okAt?'#EAF7EE':'#fff'};border:1px solid #BFE0C8;border-radius:12px;font-weight:600;"><span role="button" class="gq-name" title="초안 확인·수정" onclick="guideEdit('${p.id}')" style="cursor:pointer;text-decoration:underline dotted;">${(r=>r?{red:'🔴',yellow:'🟡',green:'🟢'}[r.level]:'')(teFresh(p))}${p.guideDraft.okAt?'✓ ':''}${escapeHtml(p.name||'')}</span>${cnum(p)}<span style="font-size:10px;color:${fvGuideIsFirst(p)?'#7B4FA3':'#C0392B'};font-weight:700;">${fvGuideReason(p)||'수동'}${p.guideDraft.edited?'·수정':''}</span><b role="button" class="gq-x" title="이 환아만 대기에서 빼기" onclick="removeFromQueue('guide','${p.id}')" style="cursor:pointer;padding:0 5px;color:#B2452F;">✕</b></span>`;
     const gOk = guideQueued.filter(p=>p.guideDraft.okAt).length;
     guideCountEl.innerHTML = `<div>📋 성장리포트·진료 후 안내 일괄 발송 대기: ${guideQueued.length}명${gOk?` <span style="color:#2B7A4B;">(✓ 확인 ${gOk})</span>`:''} <span style="font-weight:400;font-size:11px;">(이름을 누르면 초안을 보고 고칠 수 있어요 · 등록번호를 누르면 복사돼요)</span></div>${guideQueued.length?`<button type="button" class="gq-start" onclick="guideEdit('${(guideQueued.find(p=>!p.guideDraft.okAt)||guideQueued[0]).id}')">${gOk>=guideQueued.length?'✓ 모두 확인했어요 · 다시 보기':gOk?'✏️ 남은 '+(guideQueued.length-gOk)+'명 이어서 확인':'✏️ 첫 아이부터 차례로 확인하기'}</button>`:''}<div style="margin-top:3px;font-size:11.5px;line-height:1.9;">${guideQueued.map(gchip).join('')}</div>`;
   }
